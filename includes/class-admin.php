@@ -286,7 +286,7 @@ class Sidcraft_RankBoost_Admin {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
 			wp_nonce_field( 'sidcraft_rankboost_action' );
 			echo '<input type="hidden" name="action" value="sidcraft_rankboost_action"><input type="hidden" name="lid" value="' . esc_attr( $id ) . '">';
-			echo '<input type="url" class="regular-text" name="new_url" value="' . esc_attr( $it['suggest'] ) . '" placeholder="' . esc_attr__( 'New address', 'sidcraft-search-boost-suite' ) . '" style="width:100%;max-width:340px"><br>';
+			echo '<input type="text" class="regular-text" name="new_url" value="' . esc_attr( $it['suggest'] ) . '" placeholder="' . esc_attr__( 'New address, or #anchor-id', 'sidcraft-search-boost-suite' ) . '" style="width:100%;max-width:340px"><br>';
 			echo '<button class="button button-primary" name="do" value="link_replace">' . esc_html__( 'Use this address', 'sidcraft-search-boost-suite' ) . '</button> ';
 			if ( $it['internal'] ) { echo '<button class="button" name="do" value="link_redirect" title="' . esc_attr__( 'Keeps the link as it is and sends anyone who follows it to the new address', 'sidcraft-search-boost-suite' ) . '">' . esc_html__( 'Redirect old address', 'sidcraft-search-boost-suite' ) . '</button> '; }
 			echo '<button class="button" name="do" value="link_unlink" formnovalidate data-sidcraft-confirm="' . esc_attr__( 'Remove this link from the page? The words stay.', 'sidcraft-search-boost-suite' ) . '">' . esc_html__( 'Remove link', 'sidcraft-search-boost-suite' ) . '</button> ';

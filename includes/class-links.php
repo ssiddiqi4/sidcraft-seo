@@ -332,6 +332,7 @@ class Sidcraft_RankBoost_Links {
 		}
 		if ( '' === $new ) { return __( 'Type or choose a new address first.', 'sidcraft-search-boost-suite' ); }
 		if ( 'redirect' === $how ) {
+			if ( 0 === strpos( $new, '#' ) ) { return __( 'A redirect needs a page address, not an #anchor. Use “Use this address” instead.', 'sidcraft-search-boost-suite' ); }
 			if ( ! $it['internal'] ) { return __( 'Redirects only work for addresses on your own site.', 'sidcraft-search-boost-suite' ); }
 			if ( ! Sidcraft_RankBoost_Redirects::add( $it['url'], $new ) ) { return __( 'Could not save that redirect: check the address.', 'sidcraft-search-boost-suite' ); }
 			foreach ( $items as $k => $o ) { if ( $o['url'] === $it['url'] ) { unset( $items[ $k ] ); } }

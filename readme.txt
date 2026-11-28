@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.2.2
+Stable tag: 2.2.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -170,6 +170,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 2.2.3 =
+* Fixed: on the Broken Links tab, the new-address box refused anything that was not a full web address. It now also accepts an #anchor (a CSS ID such as #open-menu-buy-tickets) and paths such as /tickets/. Redirects still need a real page address.
 
 = 2.2.2 =
 * Fixed: Broken Links reported working links as broken. Links to your own pages that redirect to a live page (for example an old address or a changed permalink) were listed as "Only works through a redirect". The checker now follows the redirect and lists a link only when the page it finally reaches is missing. Entries of that kind from earlier scans are hidden at once; run a new scan to refresh the rest.
