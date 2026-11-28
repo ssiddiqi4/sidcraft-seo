@@ -223,8 +223,31 @@ class Sidcraft_RankBoost_Links {
 
 	/* ---------- repairing ---------- */
 
+	/** Every way the address may be written in the page: full, other scheme, with or without www, protocol-relative, site-relative; plain, HTML-escaped and JSON-escaped. */
 	private static function variants( $url ) {
-		return array_unique( array( $url, str_replace( '&', '&amp;', $url ), str_replace( '/', '\\/', $url ) ) );
+		$bases = array( $url );
+		$p     = wp_parse_url( $url );
+		if ( ! empty( $p['host'] ) ) {
+			$host  = $p['host'];
+			$bare  = preg_replace( '#^www\.#i', '', $host );
+			$rest  = ( isset( $p['path'] ) ? $p['path'] : '' ) . ( isset( $p['query'] ) ? '?' . $p['query'] : '' ) . ( isset( $p['fragment'] ) ? '#' . $p['fragment'] : '' );
+			$port  = isset( $p['port'] ) ? ':' . $p['port'] : '';
+			foreach ( array( 'https', 'http' ) as $sch ) {
+				foreach ( array( $bare, 'www.' . $bare ) as $h ) { $bases[] = $sch . '://' . $h . $port . $rest; }
+			}
+			foreach ( array( $bare, 'www.' . $bare ) as $h ) { $bases[] = '//' . $h . $port . $rest; }
+			// The scan turns a site-relative address into a full one, so also look for the short form on this site.
+			$home = preg_replace( '#^www\.#i', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+			if ( $bare === $home && '' !== $rest && '/' === $rest[0] ) { $bases[] = $rest; }
+		}
+		$out = array();
+		foreach ( array_unique( $bases ) as $b ) {
+			$out[] = $b;
+			$out[] = str_replace( '&', '&amp;', $b );
+			$out[] = str_replace( '&', '&#038;', $b );
+			$out[] = str_replace( '/', '\\/', $b );
+		}
+		return array_values( array_unique( $out ) );
 	}
 
 	/** Swap one link address for another in the post's text and layout. Returns how many places changed. */
@@ -234,8 +257,8 @@ class Sidcraft_RankBoost_Links {
 		$count = 0;
 		$text  = $post->post_content;
 		foreach ( self::variants( $old ) as $v ) {
-			$nv = ( false !== strpos( $v, '\\/' ) ) ? str_replace( '/', '\\/', $new ) : ( false !== strpos( $v, '&amp;' ) ? str_replace( '&', '&amp;', $new ) : $new );
-			foreach ( array( '"', "'" ) as $q ) { $text = str_replace( $q . $v . $q, $q . $nv . $q, $text, $c ); $count += $c; }
+			$nv = ( false !== strpos( $v, '\\/' ) ) ? str_replace( '/', '\\/', $new ) : ( false !== strpos( $v, '&amp;' ) ? str_replace( '&', '&amp;', $new ) : ( false !== strpos( $v, '&#038;' ) ? str_replace( '&', '&#038;', $new ) : $new ) );
+			foreach ( array( '"', "'", '\\"' ) as $q ) { $text = str_replace( $q . $v . $q, $q . $nv . $q, $text, $c ); $count += $c; }
 		}
 		if ( $text !== $post->post_content ) { wp_update_post( array( 'ID' => $post_id, 'post_content' => wp_slash( $text ) ) ); }
 		$doc = get_post_meta( $post_id, '_sidsyn_document_data', true );
@@ -243,7 +266,7 @@ class Sidcraft_RankBoost_Links {
 			$d2 = $doc;
 			foreach ( self::variants( $old ) as $v ) {
 				$nv  = ( false !== strpos( $v, '\\/' ) ) ? str_replace( '/', '\\/', $new ) : $new;
-				$d2  = str_replace( '"' . $v . '"', '"' . $nv . '"', $d2, $c ); $count += $c;
+				foreach ( array( '"', '\\"' ) as $q ) { $d2 = str_replace( $q . $v . $q, $q . $nv . $q, $d2, $c ); $count += $c; }
 			}
 			if ( $d2 !== $doc ) { update_post_meta( $post_id, '_sidsyn_document_data', wp_slash( $d2 ) ); }
 		}
@@ -316,16 +339,21 @@ class Sidcraft_RankBoost_Links {
 	private static function repair_same( $items, $it, $how, $new ) {
 		$new = esc_url_raw( trim( $new ) );
 		if ( 'replace_all' === $how && '' === $new ) { return __( 'Type or choose a new address first.', 'sidcraft-search-boost-suite' ); }
-		$pages = 0;
+		$pages  = 0;
+		$missed = 0;
 		foreach ( $items as $k => $o ) {
 			if ( $o['url'] !== $it['url'] || ! current_user_can( 'edit_post', $o['post_id'] ) ) { continue; }
-			if ( 'replace_all' === $how ) { self::replace( $o['post_id'], $o['url'], $new ); } else { self::unlink( $o['post_id'], $o['url'] ); }
-			unset( $items[ $k ] );
-			++$pages;
+			$changed = 'replace_all' === $how ? self::replace( $o['post_id'], $o['url'], $new ) : self::unlink( $o['post_id'], $o['url'] );
+			if ( $changed ) { unset( $items[ $k ] ); ++$pages; } else { ++$missed; }
 		}
 		self::save_items( $items );
 		/* translators: %d: number of pages */
-		return sprintf( _n( 'Done: fixed on %d page.', 'Done: fixed on %d pages.', $pages, 'sidcraft-search-boost-suite' ), $pages );
+		$msg = sprintf( _n( 'Done: fixed on %d page.', 'Done: fixed on %d pages.', $pages, 'sidcraft-search-boost-suite' ), $pages );
+		if ( $missed ) {
+			/* translators: %d: number of pages */
+			$msg .= ' ' . sprintf( _n( 'On %d page the link could not be found in the page text (it may come from a theme, widget or another plugin), so it was left as it is.', 'On %d pages the link could not be found in the page text (it may come from a theme, widget or another plugin), so they were left as they are.', $missed, 'sidcraft-search-boost-suite' ), $missed );
+		}
+		return $msg;
 	}
 
 	/** Apply one repair to one list entry. Returns a short message. */
