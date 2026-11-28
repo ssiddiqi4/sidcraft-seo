@@ -277,6 +277,8 @@ class Sidcraft_RankBoost_Admin {
 			echo '<span class="description"> ' . esc_html__( 'Only addresses that then lead to a published page are changed.', 'sidcraft-search-boost-suite' ) . '</span></form>';
 		}
 		$reasons = Sidcraft_RankBoost_Links::reasons();
+		$same    = array();
+		foreach ( $items as $it ) { $same[ $it['url'] ] = isset( $same[ $it['url'] ] ) ? $same[ $it['url'] ] + 1 : 1; }
 		echo '<table class="widefat striped" style="margin-top:12px"><thead><tr><th>' . esc_html__( 'Broken link', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Problem', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Found on', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Fix it', 'sidcraft-search-boost-suite' ) . '</th></tr></thead><tbody>';
 		foreach ( array_slice( $items, 0, 100, true ) as $id => $it ) {
 			$post = get_post( $it['post_id'] );
@@ -289,6 +291,10 @@ class Sidcraft_RankBoost_Admin {
 			echo '<input type="text" class="regular-text" name="new_url" value="' . esc_attr( $it['suggest'] ) . '" placeholder="' . esc_attr__( 'New address, or #anchor-id', 'sidcraft-search-boost-suite' ) . '" style="width:100%;max-width:340px"><br>';
 			echo '<button class="button button-primary" name="do" value="link_replace">' . esc_html__( 'Use this address', 'sidcraft-search-boost-suite' ) . '</button> ';
 			if ( $it['internal'] ) { echo '<button class="button" name="do" value="link_redirect" title="' . esc_attr__( 'Keeps the link as it is and sends anyone who follows it to the new address', 'sidcraft-search-boost-suite' ) . '">' . esc_html__( 'Redirect old address', 'sidcraft-search-boost-suite' ) . '</button> '; }
+			if ( $same[ $it['url'] ] > 1 ) {
+				/* translators: %d: number of pages that contain the same link */
+				echo '<button class="button button-primary" name="do" value="link_replace_all" data-sidcraft-confirm="' . esc_attr( sprintf( __( 'Use this address on all %d pages that contain this link?', 'sidcraft-search-boost-suite' ), $same[ $it['url'] ] ) ) . '">' . esc_html( sprintf( __( 'Use for all %d pages', 'sidcraft-search-boost-suite' ), $same[ $it['url'] ] ) ) . '</button> ';
+			}
 			echo '<button class="button" name="do" value="link_unlink" formnovalidate data-sidcraft-confirm="' . esc_attr__( 'Remove this link from the page? The words stay.', 'sidcraft-search-boost-suite' ) . '">' . esc_html__( 'Remove link', 'sidcraft-search-boost-suite' ) . '</button> ';
 			echo '<button class="button-link" name="do" value="link_ignore" formnovalidate>' . esc_html__( 'Ignore', 'sidcraft-search-boost-suite' ) . '</button>';
 			echo '</form></td></tr>';
@@ -702,6 +708,8 @@ class Sidcraft_RankBoost_Admin {
 				/* translators: %d: number of items */
 				$msg = sprintf( _n( '%d item moved to the Archive.', '%d items moved to the Archive.', $n, 'sidcraft-search-boost-suite' ), $n );
 				break;
+			case 'link_replace_all':
+			case 'link_unlink_all':
 			case 'link_replace':
 			case 'link_redirect':
 			case 'link_unlink':

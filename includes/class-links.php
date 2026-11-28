@@ -312,6 +312,22 @@ class Sidcraft_RankBoost_Links {
 		self::save_items( $items );
 	}
 
+	/** Apply one fix to every page that holds the same broken address. No re-check is run per page, so it stays quick on large sites. */
+	private static function repair_same( $items, $it, $how, $new ) {
+		$new = esc_url_raw( trim( $new ) );
+		if ( 'replace_all' === $how && '' === $new ) { return __( 'Type or choose a new address first.', 'sidcraft-search-boost-suite' ); }
+		$pages = 0;
+		foreach ( $items as $k => $o ) {
+			if ( $o['url'] !== $it['url'] || ! current_user_can( 'edit_post', $o['post_id'] ) ) { continue; }
+			if ( 'replace_all' === $how ) { self::replace( $o['post_id'], $o['url'], $new ); } else { self::unlink( $o['post_id'], $o['url'] ); }
+			unset( $items[ $k ] );
+			++$pages;
+		}
+		self::save_items( $items );
+		/* translators: %d: number of pages */
+		return sprintf( _n( 'Done: fixed on %d page.', 'Done: fixed on %d pages.', $pages, 'sidcraft-search-boost-suite' ), $pages );
+	}
+
 	/** Apply one repair to one list entry. Returns a short message. */
 	public static function repair( $id, $how, $new = '' ) {
 		$items = self::items();
@@ -323,6 +339,7 @@ class Sidcraft_RankBoost_Links {
 			update_option( self::IGNORED, array_values( array_unique( $ign ) ), false );
 			return __( 'Link ignored. It will not be listed again.', 'sidcraft-search-boost-suite' );
 		}
+		if ( in_array( $how, array( 'replace_all', 'unlink_all' ), true ) ) { return self::repair_same( $items, $it, $how, $new ); }
 		if ( ! current_user_can( 'edit_post', $it['post_id'] ) ) { return __( 'You are not allowed to edit that page.', 'sidcraft-search-boost-suite' ); }
 		$new = esc_url_raw( trim( $new ) );
 		if ( 'unlink' === $how ) {
