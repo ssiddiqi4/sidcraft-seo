@@ -190,6 +190,7 @@ class Sidcraft_RankBoost_Admin {
 		echo '<button type="button" class="button" id="sidcraft-search-boost-suite-run" style="margin:0 8px 8px 0">' . esc_html__( 'Run audit now', 'sidcraft-search-boost-suite' ) . '</button>';
 		self::button( 'alt', __( 'Fix missing image alt text now', 'sidcraft-search-boost-suite' ) );
 		echo '</p><p id="sidcraft-search-boost-suite-progress" hidden style="max-width:520px"><progress id="sidcraft-search-boost-suite-bar" value="0" max="1" style="width:100%;height:18px"></progress><br><span id="sidcraft-search-boost-suite-txt" class="description"></span></p>';
+		Sidcraft_RankBoost_Other::render();
 	}
 
 	private static function tab_pages() {

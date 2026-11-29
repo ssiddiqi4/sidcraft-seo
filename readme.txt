@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.3.1
+Stable tag: 2.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -170,6 +170,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 2.3.2 =
+* New: a "More from Sidcraft" card with links to the author's other free plugins on WordPress.org (on the Overview tab). It is plain text and links; nothing is fetched or sent.
 
 = 2.3.1 =
 * Fixed: Broken Links fixes (single and "Use for all N pages") changed nothing when the page wrote the address differently from how the scan reported it, for example a site-relative link such as /buy-tickets/, a link without https, with or without www, a protocol-relative link or one stored in a page-builder layout. All of these forms are now found and replaced.

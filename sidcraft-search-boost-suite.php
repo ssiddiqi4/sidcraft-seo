@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           2.3.1
+ * Version:           2.3.2
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SIDCRAFT_RANKBOOST_VERSION', '2.3.1' );
+define( 'SIDCRAFT_RANKBOOST_VERSION', '2.3.2' );
 define( 'SIDCRAFT_RANKBOOST_FILE', __FILE__ );
 define( 'SIDCRAFT_RANKBOOST_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -51,6 +51,7 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-dbbackup.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-leftovers.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-perf.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-speed-admin.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-other-plugins.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-admin.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/visitors/class-settings.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/visitors/class-db.php';
