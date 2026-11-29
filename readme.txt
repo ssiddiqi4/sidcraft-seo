@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.1
+Stable tag: 2.4.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -170,6 +170,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 2.4.2 =
+* New: "Generate sitemap now & notify search engines" button on the Overview and Settings tabs. It rebuilds the sitemap and sends every address to IndexNow in one click, then reports how many addresses were included.
 
 = 2.4.1 =
 * New: automatic search-engine signal. A few minutes after the sitemap is first created, and then every week, the plugin sends every sitemap address to IndexNow (Bing, Yandex, Seznam, Naver). New and edited category and tag pages are now sent the moment they change, like posts already were. Switch off under Settings > "Send the whole sitemap to IndexNow…".

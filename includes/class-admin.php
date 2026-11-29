@@ -224,8 +224,9 @@ class Sidcraft_RankBoost_Admin {
 			echo ' <em>' . esc_html( sprintf( __( 'Last sent %1$s ago (%2$d addresses).', 'sidcraft-search-boost-suite' ), human_time_diff( $sent['time'] ), $sent['count'] ) ) . '</em>';
 		}
 		echo '</li></ol>';
-		self::button( 'sitemap_submit', __( 'Send all addresses to IndexNow', 'sidcraft-search-boost-suite' ), array(), 'button button-primary' );
-		self::button( 'sitemap_rebuild', __( 'Rebuild sitemap now', 'sidcraft-search-boost-suite' ) );
+		self::button( 'sitemap_now', __( 'Generate sitemap now & notify search engines', 'sidcraft-search-boost-suite' ), array(), 'button button-primary' );
+		self::button( 'sitemap_submit', __( 'Only send addresses to IndexNow', 'sidcraft-search-boost-suite' ) );
+		self::button( 'sitemap_rebuild', __( 'Only rebuild sitemap', 'sidcraft-search-boost-suite' ) );
 		echo ' <a class="button" href="' . esc_url( $url ) . '" target="_blank" rel="noopener" style="margin-bottom:8px">' . esc_html__( 'Open sitemap', 'sidcraft-search-boost-suite' ) . '</a>';
 		echo '</div>';
 	}
@@ -682,6 +683,11 @@ class Sidcraft_RankBoost_Admin {
 		echo '</tbody></table>';
 		submit_button();
 		echo '</form>';
+		if ( Sidcraft_RankBoost_Sitemap::own() ) {
+			echo '<h2>' . esc_html__( 'Sitemap', 'sidcraft-search-boost-suite' ) . '</h2><p>';
+			self::button( 'sitemap_now', __( 'Generate sitemap now & notify search engines', 'sidcraft-search-boost-suite' ), array(), 'button button-primary' );
+			echo '</p>';
+		}
 	}
 
 	/* ---------- actions ---------- */
@@ -698,6 +704,16 @@ class Sidcraft_RankBoost_Admin {
 				set_transient( 'sidcraft_rankboost_resume', 1, 10 * MINUTE_IN_SECONDS );
 				wp_schedule_single_event( time() + 60, 'sidcraft_rankboost_audit_more' );
 				$msg = __( 'Audit started. It runs a few pages at a time while this page is open.', 'sidcraft-search-boost-suite' );
+				break;
+			case 'sitemap_now':
+				Sidcraft_RankBoost_Sitemap::bump();
+				$sm   = Sidcraft_RankBoost_Sitemap::stats();
+				Sidcraft_RankBoost_Sitemap::xml( 'index' );
+				/* translators: %d: number of addresses */
+				$msg  = sprintf( _n( 'Sitemap generated: %d address.', 'Sitemap generated: %d addresses.', $sm['urls'], 'sidcraft-search-boost-suite' ), $sm['urls'] );
+				$sent = Sidcraft_RankBoost_IndexNow::submit_all();
+				if ( is_wp_error( $sent ) ) { $msg .= ' ' . $sent->get_error_message(); }
+				else { $msg .= ' ' . __( 'Bing, Yandex and the other IndexNow search engines were told. For Google, add the sitemap address once in Search Console.', 'sidcraft-search-boost-suite' ); }
 				break;
 			case 'sitemap_rebuild':
 				Sidcraft_RankBoost_Sitemap::bump();
