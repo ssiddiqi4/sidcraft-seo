@@ -17,6 +17,7 @@ class Sidcraft_RankBoost_Sitemap {
 				add_action( $hook, array( __CLASS__, 'bump' ) );
 			}
 			add_action( self::CRON, array( 'Sidcraft_RankBoost_IndexNow', 'cron_send' ) );
+			add_action( self::WRITE, array( __CLASS__, 'write_files' ) );
 			if ( Sidcraft_RankBoost_Settings::on( 'sitemap_autosend' ) ) {
 				if ( ! wp_next_scheduled( self::CRON ) ) { wp_schedule_event( time() + 10 * MINUTE_IN_SECONDS, 'weekly', self::CRON ); }
 			} else {
@@ -107,12 +108,14 @@ class Sidcraft_RankBoost_Sitemap {
 
 	/* ---------- own sitemap generator ---------- */
 
-	const CRON = 'sidcraft_rankboost_sitemap_send';
+	const CRON  = 'sidcraft_rankboost_sitemap_send';
+	const WRITE = 'sidcraft_rankboost_sitemap_write';
+	const MARK  = '<!-- Sidcraft Search Boost Suite sitemap -->';
 	const PER_FILE = 1000; // URLs per child sitemap (the limit is 50,000; smaller files load fast).
 
 	/** Address of the index ("index") or of a child file such as "p-page-1". */
 	public static function file_url( $name ) {
-		if ( get_option( 'permalink_structure' ) ) {
+		if ( get_option( 'permalink_structure' ) || self::file_mode() ) {
 			return home_url( '/' . ( 'index' === $name ? 'sitemap.xml' : 'sitemap-' . $name . '.xml' ) );
 		}
 		return add_query_arg( 'sidcraft_sitemap', $name, home_url( '/' ) );
@@ -120,7 +123,12 @@ class Sidcraft_RankBoost_Sitemap {
 
 	private static function x( $s ) { return htmlspecialchars( (string) $s, ENT_XML1 | ENT_QUOTES, 'UTF-8' ); }
 
-	public static function bump() { update_option( 'sidcraft_rankboost_sm_ver', (string) microtime( true ), false ); }
+	public static function bump() {
+		update_option( 'sidcraft_rankboost_sm_ver', (string) microtime( true ), false );
+		if ( self::file_mode() && ! wp_next_scheduled( self::WRITE ) ) { wp_schedule_single_event( time() + 30, self::WRITE ); }
+	}
+
+	public static function file_mode() { return self::own() && Sidcraft_RankBoost_Settings::on( 'sitemap_file' ); }
 
 	public static function meta_changed( $meta_id, $post_id, $key ) {
 		if ( '_sidcraft_rankboost_noindex' === $key ) { self::bump(); }
@@ -219,10 +227,10 @@ class Sidcraft_RankBoost_Sitemap {
 
 	/** XML for "index" or a child name such as "p-page-1"; cached until something changes. */
 	public static function xml( $name ) {
-		$key = 'sidcraft_rb_sm_' . md5( get_option( 'sidcraft_rankboost_sm_ver', '0' ) . '|' . $name . '|' . ( get_option( 'permalink_structure' ) ? 1 : 0 ) . '|' . home_url() );
+		$key = 'sidcraft_rb_sm_' . md5( get_option( 'sidcraft_rankboost_sm_ver', '0' ) . '|' . $name . '|' . ( get_option( 'permalink_structure' ) ? 1 : 0 ) . ( self::file_mode() ? 'f' : '' ) . '|' . home_url() );
 		$hit = get_transient( $key );
 		if ( is_string( $hit ) && '' !== $hit ) { return $hit; }
-		$x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+		$x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . self::MARK . "\n";
 		if ( 'index' === $name ) {
 			$x .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 			foreach ( self::files() as $f ) { $x .= '<sitemap><loc>' . self::x( self::file_url( $f[0] . '-' . $f[1] . '-' . $f[2] ) ) . "</loc></sitemap>\n"; }
@@ -270,6 +278,53 @@ class Sidcraft_RankBoost_Sitemap {
 		status_header( 200 );
 		echo $xml; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- XML built with every value escaped.
 		exit;
+	}
+
+	/**
+	 * Writes real sitemap.xml and sitemap-*.xml files into the site folder.
+	 * Returns array( 'files' => n ) or WP_Error. Never overwrites a file that is not ours.
+	 */
+	public static function write_files() {
+		if ( ! self::file_mode() ) { return new WP_Error( 'off', __( 'Writing sitemap files is switched off.', 'sidcraft-search-boost-suite' ) ); }
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( 'direct' !== get_filesystem_method( array(), get_home_path() ) ) { return new WP_Error( 'fs', __( 'The site folder is not writable from WordPress here. The sitemap is still served automatically at the same address.', 'sidcraft-search-boost-suite' ) ); }
+		WP_Filesystem();
+		global $wp_filesystem;
+		$dir  = trailingslashit( get_home_path() );
+		$jobs = array( 'sitemap.xml' => 'index' );
+		foreach ( self::files() as $f ) { $n = $f[0] . '-' . $f[1] . '-' . $f[2]; $jobs[ 'sitemap-' . $n . '.xml' ] = $n; }
+		foreach ( $jobs as $file => $name ) {
+			$path = $dir . $file;
+			if ( $wp_filesystem->exists( $path ) && false === strpos( (string) $wp_filesystem->get_contents( $path ), self::MARK ) ) {
+				/* translators: %s: file name */
+				return new WP_Error( 'foreign', sprintf( __( 'A file named %s already exists in your site folder and was not created by this plugin, so it was left alone. Delete or rename it, then try again.', 'sidcraft-search-boost-suite' ), $file ) );
+			}
+		}
+		foreach ( $jobs as $file => $name ) {
+			$xml = self::xml( $name );
+			if ( '' === $xml || ! $wp_filesystem->put_contents( $dir . $file, $xml, 0644 ) ) { return new WP_Error( 'write', __( 'Could not write the sitemap file. Check that the site folder is writable.', 'sidcraft-search-boost-suite' ) ); }
+		}
+		$old = get_option( 'sidcraft_rankboost_sm_written', array() );
+		foreach ( array_diff( is_array( $old ) ? $old : array(), array_keys( $jobs ) ) as $gone ) { // child files that no longer exist
+			$p = $dir . basename( $gone );
+			if ( 0 === strpos( basename( $gone ), 'sitemap-' ) && $wp_filesystem->exists( $p ) && false !== strpos( (string) $wp_filesystem->get_contents( $p ), self::MARK ) ) { $wp_filesystem->delete( $p ); }
+		}
+		update_option( 'sidcraft_rankboost_sm_written', array_keys( $jobs ), false );
+		return array( 'files' => count( $jobs ) );
+	}
+
+	/** Removes the files this plugin wrote (used when the plugin is deactivated). */
+	public static function delete_files() {
+		require_once ABSPATH . 'wp-admin/includes/file.php';
+		if ( 'direct' !== get_filesystem_method( array(), get_home_path() ) ) { return; }
+		WP_Filesystem();
+		global $wp_filesystem;
+		$old = get_option( 'sidcraft_rankboost_sm_written', array() );
+		foreach ( is_array( $old ) ? $old : array() as $file ) {
+			$p = trailingslashit( get_home_path() ) . basename( $file );
+			if ( $wp_filesystem->exists( $p ) && false !== strpos( (string) $wp_filesystem->get_contents( $p ), self::MARK ) ) { $wp_filesystem->delete( $p ); }
+		}
+		delete_option( 'sidcraft_rankboost_sm_written' );
 	}
 
 	/** All sitemap URLs (for the submit button). */

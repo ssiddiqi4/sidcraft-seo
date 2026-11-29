@@ -208,7 +208,8 @@ class Sidcraft_RankBoost_Admin {
 		echo '<p style="margin-top:0"><strong>' . esc_html__( 'Your sitemap address', 'sidcraft-search-boost-suite' ) . '</strong><br><input type="text" readonly class="large-text code" value="' . esc_attr( $url ) . '" onclick="this.select()"> ';
 		/* translators: 1: number of addresses, 2: number of sitemap files */
 		echo '<span class="description">' . esc_html( sprintf( __( '%1$d addresses in %2$d sitemap files. It updates by itself when you publish, edit or hide a page.', 'sidcraft-search-boost-suite' ), $stats['urls'], $stats['files'] ) ) . '</span></p>';
-		if ( file_exists( ABSPATH . 'sitemap.xml' ) ) {
+		$real = trailingslashit( get_home_path() ) . 'sitemap.xml';
+		if ( file_exists( $real ) && false === strpos( (string) file_get_contents( $real ), Sidcraft_RankBoost_Sitemap::MARK ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading a local file to see whether it is ours.
 			echo '<p style="color:#b32d2e"><strong>' . esc_html__( 'A real file named sitemap.xml exists in your site folder, so the server shows that old file instead of this one. Delete it (or rename it) to use the automatic sitemap.', 'sidcraft-search-boost-suite' ) . '</strong></p>';
 		}
 		echo '<ol style="margin-left:18px"><li>' . esc_html__( 'Robots.txt already points search engines to it. Nothing to do.', 'sidcraft-search-boost-suite' ) . '</li>';
@@ -649,6 +650,7 @@ class Sidcraft_RankBoost_Admin {
 			'sitemap'      => __( 'XML sitemap (dates, no noindex pages, listed in robots.txt)', 'sidcraft-search-boost-suite' ),
 			'sitemap_own'  => __( 'Create our own /sitemap.xml (instead of the WordPress one) so it can be submitted to search engines', 'sidcraft-search-boost-suite' ),
 			'sitemap_autosend' => __( 'Send the whole sitemap to IndexNow search engines (Bing, Yandex…) once after it is created and then every week', 'sidcraft-search-boost-suite' ),
+			'sitemap_file' => __( 'Also write real sitemap.xml files into the site folder (recommended; works on every server)', 'sidcraft-search-boost-suite' ),
 			'sitemap_images' => __( 'Include each page’s featured image in the sitemap', 'sidcraft-search-boost-suite' ),
 			'auto_redirects' => __( 'Create 301 redirects automatically when a page address changes', 'sidcraft-search-boost-suite' ),
 			'fuzzy_404'    => __( 'Repair near-miss broken URLs by redirecting to the closest page', 'sidcraft-search-boost-suite' ),
@@ -711,6 +713,11 @@ class Sidcraft_RankBoost_Admin {
 				Sidcraft_RankBoost_Sitemap::xml( 'index' );
 				/* translators: %d: number of addresses */
 				$msg  = sprintf( _n( 'Sitemap generated: %d address.', 'Sitemap generated: %d addresses.', $sm['urls'], 'sidcraft-search-boost-suite' ), $sm['urls'] );
+				if ( Sidcraft_RankBoost_Sitemap::file_mode() ) {
+					$w = Sidcraft_RankBoost_Sitemap::write_files();
+					/* translators: %d: number of files */
+					$msg .= ' ' . ( is_wp_error( $w ) ? $w->get_error_message() : sprintf( _n( '%d file written to your site folder (sitemap.xml).', '%d files written to your site folder (sitemap.xml and its parts).', $w['files'], 'sidcraft-search-boost-suite' ), $w['files'] ) );
+				}
 				$sent = Sidcraft_RankBoost_IndexNow::submit_all();
 				if ( is_wp_error( $sent ) ) { $msg .= ' ' . $sent->get_error_message(); }
 				else { $msg .= ' ' . __( 'Bing, Yandex and the other IndexNow search engines were told. For Google, add the sitemap address once in Search Console.', 'sidcraft-search-boost-suite' ); }
@@ -718,6 +725,7 @@ class Sidcraft_RankBoost_Admin {
 			case 'sitemap_rebuild':
 				Sidcraft_RankBoost_Sitemap::bump();
 				$msg = __( 'Sitemap rebuilt.', 'sidcraft-search-boost-suite' );
+				if ( Sidcraft_RankBoost_Sitemap::file_mode() ) { $w = Sidcraft_RankBoost_Sitemap::write_files(); $msg .= ' ' . ( is_wp_error( $w ) ? $w->get_error_message() : __( 'Files written.', 'sidcraft-search-boost-suite' ) ); }
 				break;
 			case 'sitemap_submit':
 				$res = Sidcraft_RankBoost_IndexNow::submit_all();

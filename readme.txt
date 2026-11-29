@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.2
+Stable tag: 2.4.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -170,6 +170,10 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 2.4.3 =
+* New: real sitemap files. "Generate sitemap now" (and every content change, within a minute) writes `sitemap.xml` and its part files (`sitemap-p-post-1.xml` …) into the site folder, so the sitemap exists as a normal file on any server, with any rewrite setup. Files not created by this plugin are never overwritten, stale part files are removed, and the files are deleted when the plugin is deactivated. Switch off with "Also write real sitemap.xml files" in Settings; the sitemap is then served automatically as before.
+* The weekly IndexNow send rewrites the files first.
 
 = 2.4.2 =
 * New: "Generate sitemap now & notify search engines" button on the Overview and Settings tabs. It rebuilds the sitemap and sends every address to IndexNow in one click, then reports how many addresses were included.

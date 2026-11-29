@@ -62,6 +62,7 @@ class Sidcraft_RankBoost_IndexNow {
 	/** Weekly (and once shortly after the sitemap is first created): send every sitemap address. */
 	public static function cron_send() {
 		if ( ! Sidcraft_RankBoost_Settings::on( 'indexnow' ) || ! Sidcraft_RankBoost_Settings::on( 'sitemap_autosend' ) || ! Sidcraft_RankBoost_Sitemap::own() ) { return; }
+		Sidcraft_RankBoost_Sitemap::write_files();
 		self::submit_all();
 	}
 

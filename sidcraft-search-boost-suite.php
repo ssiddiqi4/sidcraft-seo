@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           2.4.2
+ * Version:           2.4.3
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -66,7 +66,7 @@ register_activation_hook( __FILE__, array( 'Sidcraft_RankBoost_Redirects', 'inst
 register_activation_hook( __FILE__, array( 'Sidcraft_RankBoost_Audit', 'schedule' ) );
 register_activation_hook( __FILE__, array( 'Sidcraft_VS_DB', 'install' ) );
 register_deactivation_hook( __FILE__, array( 'Sidcraft_RankBoost_Audit', 'unschedule' ) );
-register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_send' ); } );
+register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_send' ); wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_write' ); Sidcraft_RankBoost_Sitemap::delete_files(); } );
 register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( 'sidcraft_vs_purge' ); } );
 register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( Sidcraft_RankBoost_DbClean::HOOK ); wp_clear_scheduled_hook( Sidcraft_RankBoost_Cache::CLEAR_HOOK ); wp_clear_scheduled_hook( Sidcraft_RankBoost_Cache::HOOK, array( 0 ) ); Sidcraft_RankBoost_Cache::clear_all(); wp_clear_scheduled_hook( Sidcraft_RankBoost_Unlinked::EVENT ); } );
 

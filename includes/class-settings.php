@@ -16,6 +16,7 @@ class Sidcraft_RankBoost_Settings {
 			'sitemap'            => 1,
 			'sitemap_own'        => 1,     // build our own /sitemap.xml (index + posts, pages, taxonomies) and list it in robots.txt.
 			'sitemap_autosend'   => 1,     // tell IndexNow search engines about the whole sitemap after the first start and then every week.
+			'sitemap_file'       => 1,     // also write real sitemap.xml files into the site folder (works on every server).
 			'sitemap_images'     => 1,     // featured image of each page inside the sitemap.
 			'auto_redirects'     => 1,     // 301 when a slug changes, and fix near-miss 404s.
 			'fuzzy_404'          => 1,
