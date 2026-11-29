@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 class Sidcraft_RankBoost_Sitemap {
 
 	public static function init() {
-		if ( ! Sidcraft_RankBoost_Settings::on( 'sitemap' ) ) { wp_clear_scheduled_hook( self::CRON ); return; }
+		if ( ! Sidcraft_RankBoost_Settings::on( 'sitemap' ) ) { add_action( 'init', function () { wp_clear_scheduled_hook( self::CRON ); } ); return; }
 		// Never override WordPress or another plugin's decision to switch sitemaps off
 		// (for example when Settings > Reading > "Discourage search engines" is on).
 		if ( self::own() ) {
@@ -18,11 +18,7 @@ class Sidcraft_RankBoost_Sitemap {
 			}
 			add_action( self::CRON, array( 'Sidcraft_RankBoost_IndexNow', 'cron_send' ) );
 			add_action( self::WRITE, array( __CLASS__, 'write_files' ) );
-			if ( Sidcraft_RankBoost_Settings::on( 'sitemap_autosend' ) ) {
-				if ( ! wp_next_scheduled( self::CRON ) ) { wp_schedule_event( time() + 10 * MINUTE_IN_SECONDS, 'weekly', self::CRON ); }
-			} else {
-				wp_clear_scheduled_hook( self::CRON );
-			}
+			add_action( 'init', array( __CLASS__, 'plan_send' ) ); // not earlier: scheduling reads the cron schedules, which other plugins translate.
 			foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
 				add_action( $hook, array( __CLASS__, 'meta_changed' ), 10, 3 );
 			}
@@ -126,6 +122,15 @@ class Sidcraft_RankBoost_Sitemap {
 	public static function bump() {
 		update_option( 'sidcraft_rankboost_sm_ver', (string) microtime( true ), false );
 		if ( self::file_mode() && ! wp_next_scheduled( self::WRITE ) ) { wp_schedule_single_event( time() + 30, self::WRITE ); }
+	}
+
+	/** Keep the weekly "tell the search engines" event in line with the setting. */
+	public static function plan_send() {
+		if ( Sidcraft_RankBoost_Settings::on( 'sitemap_autosend' ) ) {
+			if ( ! wp_next_scheduled( self::CRON ) ) { wp_schedule_event( time() + 10 * MINUTE_IN_SECONDS, 'weekly', self::CRON ); }
+		} else {
+			wp_clear_scheduled_hook( self::CRON );
+		}
 	}
 
 	public static function file_mode() { return self::own() && Sidcraft_RankBoost_Settings::on( 'sitemap_file' ); }
