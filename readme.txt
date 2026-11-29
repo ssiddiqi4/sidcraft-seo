@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.4
+Stable tag: 2.4.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -170,6 +170,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 2.4.5 =
+* New: a "Search Boost" menu in the top admin bar, on the site and in the dashboard: Clear page cache, Clear minified files, Clear both, Preload cache now, Generate sitemap & notify search engines, and a link to the dashboard. After an action you return to the page you were on and see the result. Administrators only. It replaces the single "Clear page cache" admin-bar link.
 
 = 2.4.4 =
 * Changed: the "Generate sitemap now & notify search engines" button is now at the top of the Settings tab, next to an "Open sitemap" button.

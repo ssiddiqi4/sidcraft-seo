@@ -73,7 +73,6 @@ class Sidcraft_RankBoost_Cache {
 		}
 		add_action( self::HOOK, array( __CLASS__, 'preload_step' ) );
 		add_action( self::CLEAR_HOOK, array( __CLASS__, 'scheduled_clear' ) );
-		add_action( 'admin_bar_menu', array( __CLASS__, 'bar' ), 90 );
 	}
 
 	/** Decide whether this page may be saved, and if so catch its HTML. */
@@ -148,10 +147,5 @@ class Sidcraft_RankBoost_Cache {
 		foreach ( $ids as $id ) { $urls[] = get_permalink( $id ); }
 		foreach ( $urls as $u ) { wp_remote_get( $u, array( 'timeout' => 5, 'redirection' => 0, 'user-agent' => 'SidcraftRankBoost-Preload', 'cookies' => array() ) ); }
 		if ( count( $ids ) === $per && $offset < 150 ) { wp_schedule_single_event( time() + 45, self::HOOK, array( $offset + $per ) ); }
-	}
-
-	public static function bar( $bar ) {
-		if ( ! current_user_can( 'manage_options' ) || is_admin() || ! Sidcraft_RankBoost_Speed::all()['cache'] ) { return; }
-		$bar->add_node( array( 'id' => 'sidcraft-search-boost-suite-cache', 'title' => esc_html__( 'Clear page cache', 'sidcraft-search-boost-suite' ), 'href' => wp_nonce_url( admin_url( 'admin-post.php?action=sidcraft_rankboost_speed&do=clear_cache&back=front' ), 'sidcraft_rankboost_speed' ) ) );
 	}
 }

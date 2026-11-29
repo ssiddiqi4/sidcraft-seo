@@ -236,6 +236,8 @@ class Sidcraft_RankBoost_Speed_Admin {
 			case 'save_db': Sidcraft_RankBoost_Speed::save( wp_unslash( $_POST ), 'db' ); $sec = 'database'; $msg = __( 'Saved.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			case 'save_debug': Sidcraft_RankBoost_Speed::save( wp_unslash( $_POST ), 'debug' ); $sec = 'debug'; $msg = __( 'Saved.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			case 'clear_cache': $n = Sidcraft_RankBoost_Cache::clear_all(); $msg = sprintf( /* translators: %d: number of files */ __( 'Page cache cleared (%d files).', 'sidcraft-search-boost-suite' ), $n ); break;
+			case 'clear_everything': $n = Sidcraft_RankBoost_Cache::clear_all() + Sidcraft_RankBoost_Minify::clear(); $msg = sprintf( /* translators: %d: number of files */ __( 'Page cache and minified files cleared (%d files).', 'sidcraft-search-boost-suite' ), $n ); break;
+			case 'sitemap_now': $msg = Sidcraft_RankBoost_Sitemap::generate_now(); break;
 			case 'preload': wp_schedule_single_event( time() + 5, Sidcraft_RankBoost_Cache::HOOK, array( 0 ) ); $msg = __( 'Preloading has started in the background.', 'sidcraft-search-boost-suite' ); break;
 			case 'clear_min': $n = Sidcraft_RankBoost_Minify::clear(); Sidcraft_RankBoost_Cache::clear_all(); $msg = sprintf( /* translators: %d: number of files */ __( 'Minified files removed (%d). They are made again when needed.', 'sidcraft-search-boost-suite' ), $n ); break;
 			case 'db_run':
@@ -260,6 +262,10 @@ class Sidcraft_RankBoost_Speed_Admin {
 		}
 		// phpcs:enable WordPress.Security.NonceVerification.Missing
 		if ( isset( $_GET['back'] ) && 'front' === sanitize_key( wp_unslash( $_GET['back'] ) ) ) { wp_safe_redirect( home_url( '/' ) ); exit; }
+		if ( isset( $_GET['back'] ) && 'ref' === sanitize_key( wp_unslash( $_GET['back'] ) ) ) { // from the top admin bar: return to the page you were on, with the result.
+			Sidcraft_RankBoost_Bar::remember( $msg );
+			wp_safe_redirect( wp_get_referer() ? wp_get_referer() : admin_url() ); exit;
+		}
 		wp_safe_redirect( self::url( $sec, array( 'done' => rawurlencode( $msg ) ) ) );
 		exit;
 	}

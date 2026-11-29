@@ -327,6 +327,24 @@ class Sidcraft_RankBoost_Sitemap {
 		delete_option( 'sidcraft_rankboost_sm_written' );
 	}
 
+	/** Rebuild, write the files and tell the search engines. Returns the message to show. */
+	public static function generate_now() {
+		self::bump();
+		$sm = self::stats();
+		self::xml( 'index' );
+		/* translators: %d: number of addresses */
+		$msg = sprintf( _n( 'Sitemap generated: %d address.', 'Sitemap generated: %d addresses.', $sm['urls'], 'sidcraft-search-boost-suite' ), $sm['urls'] );
+		if ( self::file_mode() ) {
+			$w = self::write_files();
+			/* translators: %d: number of files */
+			$msg .= ' ' . ( is_wp_error( $w ) ? $w->get_error_message() : sprintf( _n( '%d file written to your site folder (sitemap.xml).', '%d files written to your site folder (sitemap.xml and its parts).', $w['files'], 'sidcraft-search-boost-suite' ), $w['files'] ) );
+		}
+		$sent = Sidcraft_RankBoost_IndexNow::submit_all();
+		if ( is_wp_error( $sent ) ) { $msg .= ' ' . $sent->get_error_message(); }
+		else { $msg .= ' ' . __( 'Bing, Yandex and the other IndexNow search engines were told. For Google, add the sitemap address once in Search Console.', 'sidcraft-search-boost-suite' ); }
+		return $msg;
+	}
+
 	/** All sitemap URLs (for the submit button). */
 	public static function all_urls( $max = 50000 ) {
 		$urls = array();

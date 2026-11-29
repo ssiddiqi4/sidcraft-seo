@@ -708,19 +708,7 @@ class Sidcraft_RankBoost_Admin {
 				$msg = __( 'Audit started. It runs a few pages at a time while this page is open.', 'sidcraft-search-boost-suite' );
 				break;
 			case 'sitemap_now':
-				Sidcraft_RankBoost_Sitemap::bump();
-				$sm   = Sidcraft_RankBoost_Sitemap::stats();
-				Sidcraft_RankBoost_Sitemap::xml( 'index' );
-				/* translators: %d: number of addresses */
-				$msg  = sprintf( _n( 'Sitemap generated: %d address.', 'Sitemap generated: %d addresses.', $sm['urls'], 'sidcraft-search-boost-suite' ), $sm['urls'] );
-				if ( Sidcraft_RankBoost_Sitemap::file_mode() ) {
-					$w = Sidcraft_RankBoost_Sitemap::write_files();
-					/* translators: %d: number of files */
-					$msg .= ' ' . ( is_wp_error( $w ) ? $w->get_error_message() : sprintf( _n( '%d file written to your site folder (sitemap.xml).', '%d files written to your site folder (sitemap.xml and its parts).', $w['files'], 'sidcraft-search-boost-suite' ), $w['files'] ) );
-				}
-				$sent = Sidcraft_RankBoost_IndexNow::submit_all();
-				if ( is_wp_error( $sent ) ) { $msg .= ' ' . $sent->get_error_message(); }
-				else { $msg .= ' ' . __( 'Bing, Yandex and the other IndexNow search engines were told. For Google, add the sitemap address once in Search Console.', 'sidcraft-search-boost-suite' ); }
+				$msg = Sidcraft_RankBoost_Sitemap::generate_now();
 				break;
 			case 'sitemap_rebuild':
 				Sidcraft_RankBoost_Sitemap::bump();
