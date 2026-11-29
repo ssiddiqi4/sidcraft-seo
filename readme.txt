@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.3.2
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,7 +23,7 @@ Sidcraft Search Boost Suite is an independent plugin by Suhaib Siddiqi. It is no
 * **Canonical address and robots rules.** Search results, 404 pages, date archives, attachment pages and thin tag pages are kept out of search results.
 * **Social sharing cards** for Facebook, LinkedIn and X, using the featured image, the first image in the page, or a default image.
 * **Structured data (JSON-LD).** Organization, WebSite with search box, WebPage, BlogPosting, BreadcrumbList, and FAQPage whenever a page has question-style headings followed by answers.
-* **Sitemap improvements.** Builds on the sitemap WordPress already provides (`/wp-sitemap.xml`): last-modified dates, noindex pages removed, `/sitemap.xml` redirected to it, and the sitemap address added to robots.txt.
+* **Sitemap generator.** Builds its own `/sitemap.xml` (an index plus files for pages, posts, custom post types and categories/tags, with last-modified dates and featured images). Noindex, password-protected and thin pages are left out. It updates by itself, is listed in robots.txt, and the Overview tab shows how to submit it to Google Search Console and Bing Webmaster Tools, plus a button that sends every address to IndexNow.
 * **Image alt text.** Written for every image that has none: new uploads, the existing media library and images inside page content. Camera-roll names such as "IMG_1234" fall back to the page title. Images you marked as decorative are left alone.
 * **Excerpts.** A short excerpt for posts that have none. Excerpts you wrote are never changed.
 * **Internal links.** Posts that link to no other page get a short "You may also like" list of related posts.
@@ -113,7 +113,7 @@ Sidcraft Search Boost Suite detects it and stops printing titles, descriptions, 
 
 = Does it add a sitemap? =
 
-It improves the sitemap WordPress already creates at `/wp-sitemap.xml`, and makes `/sitemap.xml` redirect to it. If you use another plugin that provides a sitemap, turn the sitemap option off.
+Yes. It creates `/sitemap.xml` itself (and turns off the duplicate WordPress sitemap) and adds it to robots.txt. Submit that address once in Google Search Console and Bing Webmaster Tools; the Overview tab has the links and a button that sends all addresses to IndexNow. To keep the WordPress sitemap instead, untick "Create our own /sitemap.xml" in Settings. If another SEO plugin provides a sitemap, this one steps aside automatically.
 
 = Which structured data does it add? =
 
@@ -171,7 +171,12 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 == Changelog ==
 
-= 2.3.2 =
+= 2.4.0 =
+* New: sitemap generator. The plugin now builds `/sitemap.xml` itself: a sitemap index with separate files for each post type and taxonomy (1,000 addresses per file), last-modified dates, featured images, and no noindex, password-protected or empty/thin archive pages. It is cached and refreshes whenever you publish, edit, hide or delete something.
+* New: Overview shows the sitemap address, how many addresses it holds, links for Google Search Console and Bing Webmaster Tools, a "Send all addresses to IndexNow" button and a warning if an old physical sitemap.xml file hides the automatic one.
+* Changed: with the generator on, the duplicate WordPress sitemap (`/wp-sitemap.xml`) is switched off and redirects to `/sitemap.xml`. Untick "Create our own /sitemap.xml" in Settings to go back to the previous behaviour.
+
+= 2.4.0 =
 * New: a "More from Sidcraft" card with links to the author's other free plugins on WordPress.org (on the Overview tab). It is plain text and links; nothing is fetched or sent.
 
 = 2.3.1 =

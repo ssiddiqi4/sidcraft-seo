@@ -62,4 +62,27 @@ class Sidcraft_RankBoost_IndexNow {
 		update_option( 'sidcraft_rankboost_indexnow_last', array( 'time' => time(), 'count' => count( $urls ) ), false );
 		self::$queue = array();
 	}
+
+	/** Sends every sitemap address to IndexNow in batches. Returns array( count, code ) or WP_Error. */
+	public static function submit_all() {
+		if ( ! self::allowed() ) { return new WP_Error( 'paused', __( 'IndexNow is paused here because this looks like a local, staging or private site.', 'sidcraft-search-boost-suite' ) ); }
+		$urls = Sidcraft_RankBoost_Sitemap::all_urls( 50000 );
+		if ( ! $urls ) { return new WP_Error( 'empty', __( 'There are no addresses to send yet.', 'sidcraft-search-boost-suite' ) ); }
+		$code = 0;
+		foreach ( array_chunk( $urls, 10000 ) as $chunk ) {
+			$res = wp_remote_post( 'https://api.indexnow.org/indexnow', array(
+				'timeout' => 20,
+				'headers' => array( 'Content-Type' => 'application/json; charset=utf-8' ),
+				'body'    => wp_json_encode( array( 'host' => wp_parse_url( home_url(), PHP_URL_HOST ), 'key' => self::key(), 'keyLocation' => self::key_url(), 'urlList' => $chunk ) ),
+			) );
+			if ( is_wp_error( $res ) ) { return $res; }
+			$code = (int) wp_remote_retrieve_response_code( $res );
+			if ( $code < 200 || $code > 299 ) {
+				/* translators: %d: HTTP status code */
+				return new WP_Error( 'http', sprintf( __( 'The search engines answered with code %d. Check that the key file opens in your browser, then try again.', 'sidcraft-search-boost-suite' ), $code ) );
+			}
+		}
+		update_option( 'sidcraft_rankboost_sitemap_sent', array( 'time' => time(), 'count' => count( $urls ), 'code' => $code ), false );
+		return array( 'count' => count( $urls ), 'code' => $code );
+	}
 }

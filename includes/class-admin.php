@@ -190,7 +190,44 @@ class Sidcraft_RankBoost_Admin {
 		echo '<button type="button" class="button" id="sidcraft-search-boost-suite-run" style="margin:0 8px 8px 0">' . esc_html__( 'Run audit now', 'sidcraft-search-boost-suite' ) . '</button>';
 		self::button( 'alt', __( 'Fix missing image alt text now', 'sidcraft-search-boost-suite' ) );
 		echo '</p><p id="sidcraft-search-boost-suite-progress" hidden style="max-width:520px"><progress id="sidcraft-search-boost-suite-bar" value="0" max="1" style="width:100%;height:18px"></progress><br><span id="sidcraft-search-boost-suite-txt" class="description"></span></p>';
+		self::sitemap_card();
 		Sidcraft_RankBoost_Other::render();
+	}
+
+	/** Sitemap address, what is in it and how to get it to search engines. */
+	private static function sitemap_card() {
+		echo '<h2>' . esc_html__( 'Sitemap for search engines', 'sidcraft-search-boost-suite' ) . '</h2>';
+		if ( ! Sidcraft_RankBoost_Sitemap::own() ) {
+			echo '<p class="description" style="max-width:760px">' . esc_html__( 'Sidcraft is not building its own sitemap on this site (the option is off, another SEO plugin provides one, or the site is set to discourage search engines). Submit the address shown under Status instead.', 'sidcraft-search-boost-suite' ) . '</p>';
+			return;
+		}
+		$url   = Sidcraft_RankBoost_Sitemap::index_url();
+		$stats = Sidcraft_RankBoost_Sitemap::stats();
+		$sent  = get_option( 'sidcraft_rankboost_sitemap_sent' );
+		echo '<div style="max-width:760px;background:#fff;border:1px solid #dcdcde;padding:12px 16px">';
+		echo '<p style="margin-top:0"><strong>' . esc_html__( 'Your sitemap address', 'sidcraft-search-boost-suite' ) . '</strong><br><input type="text" readonly class="large-text code" value="' . esc_attr( $url ) . '" onclick="this.select()"> ';
+		/* translators: 1: number of addresses, 2: number of sitemap files */
+		echo '<span class="description">' . esc_html( sprintf( __( '%1$d addresses in %2$d sitemap files. It updates by itself when you publish, edit or hide a page.', 'sidcraft-search-boost-suite' ), $stats['urls'], $stats['files'] ) ) . '</span></p>';
+		if ( file_exists( ABSPATH . 'sitemap.xml' ) ) {
+			echo '<p style="color:#b32d2e"><strong>' . esc_html__( 'A real file named sitemap.xml exists in your site folder, so the server shows that old file instead of this one. Delete it (or rename it) to use the automatic sitemap.', 'sidcraft-search-boost-suite' ) . '</strong></p>';
+		}
+		echo '<ol style="margin-left:18px"><li>' . esc_html__( 'Robots.txt already points search engines to it. Nothing to do.', 'sidcraft-search-boost-suite' ) . '</li>';
+		echo '<li>' . wp_kses_post( sprintf(
+			/* translators: 1: Google Search Console link, 2: Bing Webmaster Tools link */
+			__( 'Paste the address once into %1$s (Sitemaps) and %2$s (Sitemaps). Google and Bing then re-read it on their own; the old “ping” addresses no longer exist.', 'sidcraft-search-boost-suite' ),
+			'<a href="https://search.google.com/search-console/sitemaps" target="_blank" rel="noopener">Google Search Console</a>',
+			'<a href="https://www.bing.com/webmasters/sitemaps" target="_blank" rel="noopener">Bing Webmaster Tools</a>'
+		) ) . '</li>';
+		echo '<li>' . esc_html__( 'Optional: send every address in the sitemap to Bing, Yandex and other IndexNow search engines right now.', 'sidcraft-search-boost-suite' );
+		if ( is_array( $sent ) ) {
+			/* translators: 1: time ago, 2: number of addresses */
+			echo ' <em>' . esc_html( sprintf( __( 'Last sent %1$s ago (%2$d addresses).', 'sidcraft-search-boost-suite' ), human_time_diff( $sent['time'] ), $sent['count'] ) ) . '</em>';
+		}
+		echo '</li></ol>';
+		self::button( 'sitemap_submit', __( 'Send all addresses to IndexNow', 'sidcraft-search-boost-suite' ), array(), 'button button-primary' );
+		self::button( 'sitemap_rebuild', __( 'Rebuild sitemap now', 'sidcraft-search-boost-suite' ) );
+		echo ' <a class="button" href="' . esc_url( $url ) . '" target="_blank" rel="noopener" style="margin-bottom:8px">' . esc_html__( 'Open sitemap', 'sidcraft-search-boost-suite' ) . '</a>';
+		echo '</div>';
 	}
 
 	private static function tab_pages() {
@@ -608,7 +645,9 @@ class Sidcraft_RankBoost_Admin {
 			'title_suffix' => __( 'Add the site name to page titles when it fits', 'sidcraft-search-boost-suite' ),
 			'social_cards' => __( 'Social sharing cards (Facebook, LinkedIn, X)', 'sidcraft-search-boost-suite' ),
 			'schema'       => __( 'Structured data (organization, article, breadcrumbs, FAQ)', 'sidcraft-search-boost-suite' ),
-			'sitemap'      => __( 'Improve the XML sitemap (dates, hide noindex pages)', 'sidcraft-search-boost-suite' ),
+			'sitemap'      => __( 'XML sitemap (dates, no noindex pages, listed in robots.txt)', 'sidcraft-search-boost-suite' ),
+			'sitemap_own'  => __( 'Create our own /sitemap.xml (instead of the WordPress one) so it can be submitted to search engines', 'sidcraft-search-boost-suite' ),
+			'sitemap_images' => __( 'Include each page’s featured image in the sitemap', 'sidcraft-search-boost-suite' ),
 			'auto_redirects' => __( 'Create 301 redirects automatically when a page address changes', 'sidcraft-search-boost-suite' ),
 			'fuzzy_404'    => __( 'Repair near-miss broken URLs by redirecting to the closest page', 'sidcraft-search-boost-suite' ),
 			'junk_block'   => __( 'Block for good an address that asks for a junk path such as /-/-/-/-/-/-/ (Block needs Sidcraft BotVanguard)', 'sidcraft-search-boost-suite' ),
@@ -658,6 +697,16 @@ class Sidcraft_RankBoost_Admin {
 				set_transient( 'sidcraft_rankboost_resume', 1, 10 * MINUTE_IN_SECONDS );
 				wp_schedule_single_event( time() + 60, 'sidcraft_rankboost_audit_more' );
 				$msg = __( 'Audit started. It runs a few pages at a time while this page is open.', 'sidcraft-search-boost-suite' );
+				break;
+			case 'sitemap_rebuild':
+				Sidcraft_RankBoost_Sitemap::bump();
+				$msg = __( 'Sitemap rebuilt.', 'sidcraft-search-boost-suite' );
+				break;
+			case 'sitemap_submit':
+				$res = Sidcraft_RankBoost_IndexNow::submit_all();
+				if ( is_wp_error( $res ) ) { $msg = $res->get_error_message(); break; }
+				/* translators: %d: number of addresses */
+				$msg = sprintf( _n( '%d address sent to IndexNow.', '%d addresses sent to IndexNow.', $res['count'], 'sidcraft-search-boost-suite' ), $res['count'] );
 				break;
 			case 'fix':
 				$what = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : '';

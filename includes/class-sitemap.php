@@ -8,6 +8,19 @@ class Sidcraft_RankBoost_Sitemap {
 		if ( ! Sidcraft_RankBoost_Settings::on( 'sitemap' ) ) { return; }
 		// Never override WordPress or another plugin's decision to switch sitemaps off
 		// (for example when Settings > Reading > "Discourage search engines" is on).
+		if ( self::own() ) {
+			// Our own /sitemap.xml replaces the WordPress one, so search engines are given a single sitemap.
+			add_filter( 'wp_sitemaps_enabled', '__return_false' );
+			add_action( 'template_redirect', array( __CLASS__, 'serve' ), 0 );
+			add_filter( 'robots_txt', array( __CLASS__, 'robots' ), 20, 2 );
+			foreach ( array( 'transition_post_status', 'deleted_post', 'created_term', 'edited_term', 'delete_term', 'update_option_' . Sidcraft_RankBoost_Settings::OPTION ) as $hook ) {
+				add_action( $hook, array( __CLASS__, 'bump' ) );
+			}
+			foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
+				add_action( $hook, array( __CLASS__, 'meta_changed' ), 10, 3 );
+			}
+			return;
+		}
 		add_filter( 'wp_sitemaps_posts_entry', array( __CLASS__, 'entry' ), 10, 2 );
 		add_filter( 'wp_sitemaps_posts_query_args', array( __CLASS__, 'query' ), 10, 2 );
 		add_filter( 'wp_sitemaps_add_provider', array( __CLASS__, 'provider' ), 10, 2 );
@@ -46,8 +59,19 @@ class Sidcraft_RankBoost_Sitemap {
 		return $args;
 	}
 
-	/** The URL WordPress itself uses for the sitemap index, so subdirectory and plain-permalink installs work. */
+	/** True when Sidcraft builds the sitemap itself (no other SEO plugin, option on, site is public). */
+	public static function own() {
+		return Sidcraft_RankBoost_Settings::on( 'sitemap' ) && Sidcraft_RankBoost_Settings::on( 'sitemap_own' ) && ! Sidcraft_RankBoost_Util::other_seo_plugin() && (bool) get_option( 'blog_public' );
+	}
+
+	/** The sitemap address to give search engines. */
 	public static function index_url() {
+		if ( self::own() ) { return self::file_url( 'index' ); }
+		return self::core_index_url();
+	}
+
+	/** The URL WordPress itself uses for the sitemap index, so subdirectory and plain-permalink installs work. */
+	public static function core_index_url() {
 		if ( function_exists( 'wp_sitemaps_enabled' ) && ! wp_sitemaps_enabled() ) { return ''; }
 		$url = function_exists( 'get_sitemap_url' ) ? get_sitemap_url( 'index' ) : '';
 		return $url ? $url : '';
@@ -73,5 +97,188 @@ class Sidcraft_RankBoost_Sitemap {
 			$output .= "\nSitemap: " . $index . "\n";
 		}
 		return $output;
+	}
+
+	/* ---------- own sitemap generator ---------- */
+
+	const PER_FILE = 1000; // URLs per child sitemap (the limit is 50,000; smaller files load fast).
+
+	/** Address of the index ("index") or of a child file such as "p-page-1". */
+	public static function file_url( $name ) {
+		if ( get_option( 'permalink_structure' ) ) {
+			return home_url( '/' . ( 'index' === $name ? 'sitemap.xml' : 'sitemap-' . $name . '.xml' ) );
+		}
+		return add_query_arg( 'sidcraft_sitemap', $name, home_url( '/' ) );
+	}
+
+	private static function x( $s ) { return htmlspecialchars( (string) $s, ENT_XML1 | ENT_QUOTES, 'UTF-8' ); }
+
+	public static function bump() { update_option( 'sidcraft_rankboost_sm_ver', (string) microtime( true ), false ); }
+
+	public static function meta_changed( $meta_id, $post_id, $key ) {
+		if ( '_sidcraft_rankboost_noindex' === $key ) { self::bump(); }
+	}
+
+	public static function post_types() {
+		$types = array_diff( Sidcraft_RankBoost_Util::post_types(), array( 'attachment' ) );
+		return array_values( (array) apply_filters( 'sidcraft_rankboost_sitemap_post_types', $types ) );
+	}
+
+	public static function tax_names() {
+		$tx = get_taxonomies( array( 'public' => true ), 'names' );
+		unset( $tx['post_format'] );
+		return array_values( (array) apply_filters( 'sidcraft_rankboost_sitemap_taxonomies', array_values( $tx ) ) );
+	}
+
+	private static function post_args( $type ) {
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- keeps noindex pages out of the sitemap.
+		return array(
+			'post_type' => $type, 'post_status' => 'publish', 'has_password' => false, 'orderby' => 'ID', 'order' => 'ASC',
+			'ignore_sticky_posts' => true, 'update_post_term_cache' => false, 'lazy_load_term_meta' => false,
+			'meta_query' => array( array( 'key' => '_sidcraft_rankboost_noindex', 'compare' => 'NOT EXISTS' ) ),
+		);
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
+	}
+
+	private static function thin( $tax ) { return 'post_tag' === $tax && Sidcraft_RankBoost_Settings::on( 'noindex_thin_tags' ); }
+
+	public static function thin_clause( $clauses ) { $clauses['where'] .= ' AND tt.count >= 2'; return $clauses; }
+
+	/** How many child files a post type or taxonomy needs. */
+	private static function pages( $kind, $name ) {
+		if ( 'p' === $kind ) {
+			$q = new WP_Query( array_merge( self::post_args( $name ), array( 'posts_per_page' => 1, 'fields' => 'ids', 'update_post_meta_cache' => false ) ) );
+			$n = (int) $q->found_posts;
+		} else {
+			if ( self::thin( $name ) ) { add_filter( 'terms_clauses', array( __CLASS__, 'thin_clause' ) ); }
+			$n = (int) wp_count_terms( array( 'taxonomy' => $name, 'hide_empty' => true ) );
+			remove_filter( 'terms_clauses', array( __CLASS__, 'thin_clause' ) );
+		}
+		return (int) ceil( $n / self::PER_FILE );
+	}
+
+	/** Every child file as array of [ kind, name, number ]. */
+	public static function files() {
+		$out   = array();
+		$types = self::post_types();
+		foreach ( $types as $i => $t ) {
+			if ( ! post_type_exists( $t ) ) { continue; }
+			$n = self::pages( 'p', $t );
+			if ( 0 === $i && 0 === $n ) { $n = 1; } // keeps the home page listed on a brand-new site.
+			for ( $k = 1; $k <= $n; $k++ ) { $out[] = array( 'p', $t, $k ); }
+		}
+		foreach ( self::tax_names() as $t ) {
+			if ( ! taxonomy_exists( $t ) ) { continue; }
+			$n = self::pages( 't', $t );
+			for ( $k = 1; $k <= $n; $k++ ) { $out[] = array( 't', $t, $k ); }
+		}
+		return $out;
+	}
+
+	/** Entries of one child file: array of [ loc, lastmod, images[] ]. */
+	public static function entries( $kind, $name, $num ) {
+		$rows = array();
+		if ( 'p' === $kind ) {
+			$images = Sidcraft_RankBoost_Settings::on( 'sitemap_images' );
+			$q = new WP_Query( array_merge( self::post_args( $name ), array( 'posts_per_page' => self::PER_FILE, 'paged' => $num, 'no_found_rows' => true, 'update_post_meta_cache' => $images ) ) );
+			if ( $images ) { $ids = array_filter( array_map( 'get_post_thumbnail_id', $q->posts ) ); if ( $ids ) { _prime_post_caches( $ids, false, true ); } }
+			foreach ( $q->posts as $p ) {
+				$loc = get_permalink( $p );
+				if ( ! $loc ) { continue; }
+				$img = array();
+				if ( $images && has_post_thumbnail( $p ) ) { $u = wp_get_attachment_url( get_post_thumbnail_id( $p ) ); if ( $u ) { $img[] = $u; } }
+				$rows[ $loc ] = array( $loc, get_post_modified_time( 'c', true, $p ), $img );
+			}
+			$types = self::post_types();
+			if ( 1 === (int) $num && $types && $types[0] === $name ) {
+				$home = home_url( '/' );
+				if ( ! isset( $rows[ $home ] ) ) {
+					$latest = get_posts( array( 'post_type' => $types, 'post_status' => 'publish', 'numberposts' => 1, 'orderby' => 'modified', 'order' => 'DESC', 'fields' => 'ids', 'no_found_rows' => true ) );
+					$rows   = array( $home => array( $home, $latest ? get_post_modified_time( 'c', true, $latest[0] ) : '', array() ) ) + $rows;
+				}
+			}
+		} else {
+			if ( self::thin( $name ) ) { add_filter( 'terms_clauses', array( __CLASS__, 'thin_clause' ) ); }
+			$terms = get_terms( array( 'taxonomy' => $name, 'hide_empty' => true, 'number' => self::PER_FILE, 'offset' => ( $num - 1 ) * self::PER_FILE, 'orderby' => 'term_id', 'order' => 'ASC' ) );
+			remove_filter( 'terms_clauses', array( __CLASS__, 'thin_clause' ) );
+			if ( is_wp_error( $terms ) ) { return array(); }
+			foreach ( $terms as $t ) {
+				$loc = get_term_link( $t );
+				if ( is_string( $loc ) ) { $rows[ $loc ] = array( $loc, '', array() ); }
+			}
+		}
+		return array_values( $rows );
+	}
+
+	/** XML for "index" or a child name such as "p-page-1"; cached until something changes. */
+	public static function xml( $name ) {
+		$key = 'sidcraft_rb_sm_' . md5( get_option( 'sidcraft_rankboost_sm_ver', '0' ) . '|' . $name . '|' . ( get_option( 'permalink_structure' ) ? 1 : 0 ) . '|' . home_url() );
+		$hit = get_transient( $key );
+		if ( is_string( $hit ) && '' !== $hit ) { return $hit; }
+		$x = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
+		if ( 'index' === $name ) {
+			$x .= '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+			foreach ( self::files() as $f ) { $x .= '<sitemap><loc>' . self::x( self::file_url( $f[0] . '-' . $f[1] . '-' . $f[2] ) ) . "</loc></sitemap>\n"; }
+			$x .= '</sitemapindex>' . "\n";
+		} else {
+			if ( ! preg_match( '/^([pt])-([a-z0-9_-]+)-(\d+)$/', $name, $m ) ) { return ''; }
+			$ok = 'p' === $m[1] ? in_array( $m[2], self::post_types(), true ) : in_array( $m[2], self::tax_names(), true );
+			if ( ! $ok || (int) $m[3] < 1 ) { return ''; }
+			$rows = self::entries( $m[1], $m[2], (int) $m[3] );
+			if ( ! $rows && (int) $m[3] > 1 ) { return ''; }
+			$x .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+			foreach ( $rows as $r ) {
+				$x .= '<url><loc>' . self::x( $r[0] ) . '</loc>' . ( $r[1] ? '<lastmod>' . self::x( $r[1] ) . '</lastmod>' : '' );
+				foreach ( $r[2] as $img ) { $x .= '<image:image><image:loc>' . self::x( $img ) . '</image:loc></image:image>'; }
+				$x .= "</url>\n";
+			}
+			$x .= '</urlset>' . "\n";
+		}
+		set_transient( $key, $x, 12 * HOUR_IN_SECONDS );
+		return $x;
+	}
+
+	/** Answers /sitemap.xml and /sitemap-<name>.xml (or ?sidcraft_sitemap=<name>) with the XML and nothing else. */
+	public static function serve() {
+		$name = '';
+		if ( isset( $_GET['sidcraft_sitemap'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification -- public read-only address.
+			$name = sanitize_text_field( wp_unslash( $_GET['sidcraft_sitemap'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
+		} else {
+			$path = isset( $_SERVER['REQUEST_URI'] ) ? wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '';
+			$home = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
+			$rel  = '/' . ltrim( substr( (string) $path, strlen( $home ) ), '/' );
+			if ( '/sitemap.xml' === $rel ) { $name = 'index'; }
+			elseif ( preg_match( '#^/sitemap-([pt]-[a-z0-9_-]+-\d+)\.xml$#', $rel, $m ) ) { $name = $m[1]; }
+			elseif ( in_array( $rel, array( '/sitemap_index.xml', '/sitemap-index.xml', '/wp-sitemap.xml' ), true ) ) { wp_safe_redirect( self::file_url( 'index' ), 301 ); exit; }
+		}
+		if ( '' === $name ) { return; }
+		$xml = self::xml( $name );
+		if ( '' === $xml ) { return; } // not ours: WordPress shows its normal 404.
+		$etag = '"' . md5( $xml ) . '"';
+		header( 'Content-Type: application/xml; charset=UTF-8' );
+		header( 'X-Robots-Tag: noindex, follow' );
+		header( 'Cache-Control: public, max-age=3600' );
+		header( 'ETag: ' . $etag );
+		if ( isset( $_SERVER['HTTP_IF_NONE_MATCH'] ) && trim( sanitize_text_field( wp_unslash( $_SERVER['HTTP_IF_NONE_MATCH'] ) ) ) === $etag ) { status_header( 304 ); exit; }
+		status_header( 200 );
+		echo $xml; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- XML built with every value escaped.
+		exit;
+	}
+
+	/** All sitemap URLs (for the submit button). */
+	public static function all_urls( $max = 50000 ) {
+		$urls = array();
+		foreach ( self::files() as $f ) {
+			foreach ( self::entries( $f[0], $f[1], $f[2] ) as $r ) { $urls[ $r[0] ] = true; if ( count( $urls ) >= $max ) { break 2; } }
+		}
+		return array_keys( $urls );
+	}
+
+	/** Totals shown on the Overview tab. */
+	public static function stats() {
+		$files = self::files();
+		$urls  = 0;
+		foreach ( $files as $f ) { $urls += count( self::entries( $f[0], $f[1], $f[2] ) ); }
+		return array( 'files' => count( $files ), 'urls' => $urls );
 	}
 }

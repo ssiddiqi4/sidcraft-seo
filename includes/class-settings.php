@@ -14,6 +14,8 @@ class Sidcraft_RankBoost_Settings {
 			'social_cards'       => 1,
 			'schema'             => 1,
 			'sitemap'            => 1,
+			'sitemap_own'        => 1,     // build our own /sitemap.xml (index + posts, pages, taxonomies) and list it in robots.txt.
+			'sitemap_images'     => 1,     // featured image of each page inside the sitemap.
 			'auto_redirects'     => 1,     // 301 when a slug changes, and fix near-miss 404s.
 			'fuzzy_404'          => 1,
 			'junk_block'         => 1,     // block for good an address that asks for a junk path such as /-/-/-/-/-/-/-/ (needs Sidcraft BotVanguard).

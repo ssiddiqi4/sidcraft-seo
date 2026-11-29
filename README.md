@@ -1,6 +1,6 @@
 # Sidcraft Search Boost Suite
 
-Hands-off SEO for WordPress pages and posts: automatic titles, descriptions, social cards, structured data, sitemap tweaks, redirects, image alt text, a daily audit with one-click fixes, a Broken Links tab (with a folder fix), a Broken URLs tab, an Unlinked & Archive tab and rule-based suggestions. No AI service is used.
+Hands-off SEO for WordPress pages and posts: automatic titles, descriptions, social cards, structured data, an automatic sitemap.xml you can submit to search engines, redirects, image alt text, a daily audit with one-click fixes, a Broken Links tab (with a folder fix), a Broken URLs tab, an Unlinked & Archive tab and rule-based suggestions. No AI service is used.
 
 - WordPress.org readme: [`readme.txt`](readme.txt)
 - Requires WordPress 6.2+ and PHP 7.4+
