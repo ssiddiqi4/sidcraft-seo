@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           2.4.3
+ * Version:           2.4.4
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi

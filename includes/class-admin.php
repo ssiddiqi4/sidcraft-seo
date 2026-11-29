@@ -643,6 +643,11 @@ class Sidcraft_RankBoost_Admin {
 
 	private static function tab_settings() {
 		$o = Sidcraft_RankBoost_Settings::all();
+		if ( Sidcraft_RankBoost_Sitemap::own() ) {
+			echo '<p style="margin:14px 0">';
+			self::button( 'sitemap_now', __( 'Generate sitemap now & notify search engines', 'sidcraft-search-boost-suite' ), array(), 'button button-primary' );
+			echo '<a class="button" href="' . esc_url( Sidcraft_RankBoost_Sitemap::index_url() ) . '" target="_blank" rel="noopener" style="margin-bottom:8px">' . esc_html__( 'Open sitemap', 'sidcraft-search-boost-suite' ) . '</a></p>';
+		}
 		$boxes = array(
 			'title_suffix' => __( 'Add the site name to page titles when it fits', 'sidcraft-search-boost-suite' ),
 			'social_cards' => __( 'Social sharing cards (Facebook, LinkedIn, X)', 'sidcraft-search-boost-suite' ),
@@ -685,11 +690,6 @@ class Sidcraft_RankBoost_Admin {
 		echo '</tbody></table>';
 		submit_button();
 		echo '</form>';
-		if ( Sidcraft_RankBoost_Sitemap::own() ) {
-			echo '<h2>' . esc_html__( 'Sitemap', 'sidcraft-search-boost-suite' ) . '</h2><p>';
-			self::button( 'sitemap_now', __( 'Generate sitemap now & notify search engines', 'sidcraft-search-boost-suite' ), array(), 'button button-primary' );
-			echo '</p>';
-		}
 	}
 
 	/* ---------- actions ---------- */
