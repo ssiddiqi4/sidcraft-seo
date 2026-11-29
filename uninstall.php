@@ -22,7 +22,7 @@ function sidcraft_rankboost_uninstall() {
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'sidcraft_rankboost_redirects' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removing our own tables.
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'sidcraft_rankboost_404' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removing our own tables.
 		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->postmeta} WHERE meta_key LIKE %s", $wpdb->esc_like( '_sidcraft_rankboost_' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- removing our own post meta.
-		foreach ( array( 'sidcraft_rankboost_settings', 'sidcraft_rankboost_db_version', 'sidcraft_rankboost_indexnow_key', 'sidcraft_rankboost_indexnow_last', 'sidcraft_rankboost_last_run', 'sidcraft_rankboost_links_items', 'sidcraft_rankboost_links_state', 'sidcraft_rankboost_links_ignored' ) as $option_name ) {
+		foreach ( array( 'sidcraft_rankboost_settings', 'sidcraft_rankboost_db_version', 'sidcraft_rankboost_indexnow_key', 'sidcraft_rankboost_indexnow_last', 'sidcraft_rankboost_sm_ver', 'sidcraft_rankboost_sitemap_sent', 'sidcraft_rankboost_last_run', 'sidcraft_rankboost_links_items', 'sidcraft_rankboost_links_state', 'sidcraft_rankboost_links_ignored' ) as $option_name ) {
 			delete_option( $option_name );
 		}
 	}
