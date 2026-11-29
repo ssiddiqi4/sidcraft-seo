@@ -218,7 +218,7 @@ class Sidcraft_RankBoost_Admin {
 			'<a href="https://search.google.com/search-console/sitemaps" target="_blank" rel="noopener">Google Search Console</a>',
 			'<a href="https://www.bing.com/webmasters/sitemaps" target="_blank" rel="noopener">Bing Webmaster Tools</a>'
 		) ) . '</li>';
-		echo '<li>' . esc_html__( 'Optional: send every address in the sitemap to Bing, Yandex and other IndexNow search engines right now.', 'sidcraft-search-boost-suite' );
+		echo '<li>' . esc_html__( 'Bing, Yandex and other IndexNow search engines are told automatically when you publish or edit a page, and the whole sitemap is re-sent every week. You can also send everything right now.', 'sidcraft-search-boost-suite' );
 		if ( is_array( $sent ) ) {
 			/* translators: 1: time ago, 2: number of addresses */
 			echo ' <em>' . esc_html( sprintf( __( 'Last sent %1$s ago (%2$d addresses).', 'sidcraft-search-boost-suite' ), human_time_diff( $sent['time'] ), $sent['count'] ) ) . '</em>';
@@ -647,6 +647,7 @@ class Sidcraft_RankBoost_Admin {
 			'schema'       => __( 'Structured data (organization, article, breadcrumbs, FAQ)', 'sidcraft-search-boost-suite' ),
 			'sitemap'      => __( 'XML sitemap (dates, no noindex pages, listed in robots.txt)', 'sidcraft-search-boost-suite' ),
 			'sitemap_own'  => __( 'Create our own /sitemap.xml (instead of the WordPress one) so it can be submitted to search engines', 'sidcraft-search-boost-suite' ),
+			'sitemap_autosend' => __( 'Send the whole sitemap to IndexNow search engines (Bing, Yandex…) once after it is created and then every week', 'sidcraft-search-boost-suite' ),
 			'sitemap_images' => __( 'Include each page’s featured image in the sitemap', 'sidcraft-search-boost-suite' ),
 			'auto_redirects' => __( 'Create 301 redirects automatically when a page address changes', 'sidcraft-search-boost-suite' ),
 			'fuzzy_404'    => __( 'Repair near-miss broken URLs by redirecting to the closest page', 'sidcraft-search-boost-suite' ),

@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 class Sidcraft_RankBoost_Sitemap {
 
 	public static function init() {
-		if ( ! Sidcraft_RankBoost_Settings::on( 'sitemap' ) ) { return; }
+		if ( ! Sidcraft_RankBoost_Settings::on( 'sitemap' ) ) { wp_clear_scheduled_hook( self::CRON ); return; }
 		// Never override WordPress or another plugin's decision to switch sitemaps off
 		// (for example when Settings > Reading > "Discourage search engines" is on).
 		if ( self::own() ) {
@@ -15,6 +15,12 @@ class Sidcraft_RankBoost_Sitemap {
 			add_filter( 'robots_txt', array( __CLASS__, 'robots' ), 20, 2 );
 			foreach ( array( 'transition_post_status', 'deleted_post', 'created_term', 'edited_term', 'delete_term', 'update_option_' . Sidcraft_RankBoost_Settings::OPTION ) as $hook ) {
 				add_action( $hook, array( __CLASS__, 'bump' ) );
+			}
+			add_action( self::CRON, array( 'Sidcraft_RankBoost_IndexNow', 'cron_send' ) );
+			if ( Sidcraft_RankBoost_Settings::on( 'sitemap_autosend' ) ) {
+				if ( ! wp_next_scheduled( self::CRON ) ) { wp_schedule_event( time() + 10 * MINUTE_IN_SECONDS, 'weekly', self::CRON ); }
+			} else {
+				wp_clear_scheduled_hook( self::CRON );
 			}
 			foreach ( array( 'added_post_meta', 'updated_post_meta', 'deleted_post_meta' ) as $hook ) {
 				add_action( $hook, array( __CLASS__, 'meta_changed' ), 10, 3 );
@@ -101,6 +107,7 @@ class Sidcraft_RankBoost_Sitemap {
 
 	/* ---------- own sitemap generator ---------- */
 
+	const CRON = 'sidcraft_rankboost_sitemap_send';
 	const PER_FILE = 1000; // URLs per child sitemap (the limit is 50,000; smaller files load fast).
 
 	/** Address of the index ("index") or of a child file such as "p-page-1". */

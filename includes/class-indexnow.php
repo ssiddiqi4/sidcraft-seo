@@ -10,6 +10,8 @@ class Sidcraft_RankBoost_IndexNow {
 		if ( ! Sidcraft_RankBoost_Settings::on( 'indexnow' ) ) { return; }
 		add_action( 'template_redirect', array( __CLASS__, 'serve_key' ), 0 );
 		add_action( 'transition_post_status', array( __CLASS__, 'queue' ), 10, 3 );
+		add_action( 'created_term', array( __CLASS__, 'queue_term' ), 10, 3 );
+		add_action( 'edited_term', array( __CLASS__, 'queue_term' ), 10, 3 );
 		add_action( 'shutdown', array( __CLASS__, 'send' ) );
 	}
 
@@ -50,6 +52,19 @@ class Sidcraft_RankBoost_IndexNow {
 		if ( $url ) { self::$queue[ $url ] = true; }
 	}
 
+	/** A new or changed category/tag page is in the sitemap too, so tell the search engines about it. */
+	public static function queue_term( $term_id, $tt_id, $taxonomy ) {
+		if ( ! in_array( $taxonomy, Sidcraft_RankBoost_Sitemap::tax_names(), true ) ) { return; }
+		$url = get_term_link( (int) $term_id, $taxonomy );
+		if ( is_string( $url ) ) { self::$queue[ $url ] = true; }
+	}
+
+	/** Weekly (and once shortly after the sitemap is first created): send every sitemap address. */
+	public static function cron_send() {
+		if ( ! Sidcraft_RankBoost_Settings::on( 'indexnow' ) || ! Sidcraft_RankBoost_Settings::on( 'sitemap_autosend' ) || ! Sidcraft_RankBoost_Sitemap::own() ) { return; }
+		self::submit_all();
+	}
+
 	public static function send() {
 		if ( ! self::$queue || ! self::allowed() ) { return; }
 		$urls = array_slice( array_keys( self::$queue ), 0, 100 );
@@ -83,6 +98,7 @@ class Sidcraft_RankBoost_IndexNow {
 			}
 		}
 		update_option( 'sidcraft_rankboost_sitemap_sent', array( 'time' => time(), 'count' => count( $urls ), 'code' => $code ), false );
+		update_option( 'sidcraft_rankboost_indexnow_last', array( 'time' => time(), 'count' => count( $urls ) ), false );
 		return array( 'count' => count( $urls ), 'code' => $code );
 	}
 }
