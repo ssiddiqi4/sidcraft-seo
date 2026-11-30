@@ -37,6 +37,10 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-bulk.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-migrate.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sidebar.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-files.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-google.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-gsc.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-cwv.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-insights.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-breadcrumbs.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-multilang.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sitemap.php';
@@ -89,6 +93,8 @@ add_action(
 		Sidcraft_RankBoost_Related::init();
 		Sidcraft_RankBoost_Breadcrumbs::init();
 		Sidcraft_RankBoost_Files::init();
+		Sidcraft_RankBoost_Gsc::init();
+		Sidcraft_RankBoost_Cwv::init();
 		Sidcraft_RankBoost_IndexNow::init();
 		Sidcraft_RankBoost_Audit::init();
 		Sidcraft_RankBoost_Links::init();
@@ -104,6 +110,7 @@ add_action(
 		if ( is_admin() ) {
 			Sidcraft_RankBoost_Admin::init();
 			Sidcraft_RankBoost_Bulk::init();
+			Sidcraft_RankBoost_Insights::init();
 			Sidcraft_RankBoost_Migrate::init();
 			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['appearance'] = __( 'Search appearance', 'sidcraft-search-boost-suite' ); return $t; } );
 			add_action( 'sidcraft_rankboost_render_tab_appearance', array( 'Sidcraft_RankBoost_Templates', 'render_tab' ) );
