@@ -15,6 +15,7 @@ class Sidcraft_RankBoost_Llm {
 	/** provider => array( label, default model, key field ) */
 	public static function providers() {
 		return array(
+			'wp'         => array( __( 'WordPress AI connectors (WordPress 7.0 or newer, no key needed here)', 'sidcraft-search-boost-suite' ), '' ),
 			'openai'     => array( 'OpenAI (ChatGPT)', 'gpt-4o-mini' ),
 			'anthropic'  => array( 'Anthropic (Claude)', 'claude-haiku-5-5' ),
 			'gemini'     => array( 'Google Gemini', 'gemini-2.5-flash' ),
@@ -52,8 +53,14 @@ class Sidcraft_RankBoost_Llm {
 		return $o;
 	}
 
+	/** The AI connection built into WordPress 7.0 and newer, set up once for the whole site under Settings. */
+	public static function wp_available() {
+		if ( ! function_exists( 'wp_ai_client_prompt' ) || ( function_exists( 'wp_supports_ai' ) && ! wp_supports_ai() ) ) { return false; }
+		try { return (bool) wp_ai_client_prompt( 'ping' )->is_supported_for_text_generation(); } catch ( \Throwable $e ) { return false; }
+	}
+
 	public static function key( $provider ) { $a = self::all(); return Sidcraft_RankBoost_Secret::dec( $a[ 'key_' . $provider ] ?? '' ); }
-	public static function has_key( $provider ) { return '' !== self::key( $provider ) && ( 'custom' !== $provider || '' !== self::all()['custom_base'] ); }
+	public static function has_key( $provider ) { if ( 'wp' === $provider ) { return self::wp_available(); } return '' !== self::key( $provider ) && ( 'custom' !== $provider || '' !== self::all()['custom_base'] ); }
 	public static function model( $provider ) {
 		$a = self::all(); $m = (string) ( $a['models'][ $provider ] ?? '' );
 		if ( '' === $m && $provider === $a['provider'] ) { $m = (string) $a['model']; }
@@ -102,9 +109,11 @@ class Sidcraft_RankBoost_Llm {
 	 */
 	public static function text( $system, $user, array $o = array() ) {
 		$p = $o['provider'] ?? self::main(); if ( '' === $p || ! self::has_key( $p ) ) { return new WP_Error( 'sbs_nokey', __( 'Add an AI key in the AI Setup tab first.', 'sidcraft-search-boost-suite' ) ); }
+		if ( 'wp' === $p ) { return self::wp_text( $system, $user, $o ); }
 		$m = $o['model'] ?? self::model( $p ); $max = (int) ( $o['max'] ?? 1500 ); $k = self::key( $p ); $img = $o['image'] ?? null;
 		if ( 'anthropic' === $p ) {
 			$content = $img ? array( array( 'type' => 'image', 'source' => array( 'type' => 'base64', 'media_type' => $img[0], 'data' => $img[1] ) ), array( 'type' => 'text', 'text' => $user ) ) : $user;
+			// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- the site owner's own key for a service they chose; the WordPress AI connectors option above needs no key.
 			$j = self::post( 'https://api.anthropic.com/v1/messages', array( 'x-api-key' => $k, 'anthropic-version' => '2023-06-01' ), array( 'model' => $m, 'max_tokens' => $max, 'system' => $system, 'messages' => array( array( 'role' => 'user', 'content' => $content ) ) ) );
 			if ( is_wp_error( $j ) ) { return $j; }
 			$t = ''; foreach ( (array) ( $j['content'] ?? array() ) as $b ) { if ( 'text' === ( $b['type'] ?? '' ) ) { $t .= (string) $b['text']; } }
@@ -113,11 +122,13 @@ class Sidcraft_RankBoost_Llm {
 		if ( 'gemini' === $p ) {
 			$parts = array( array( 'text' => $user ) ); if ( $img ) { array_unshift( $parts, array( 'inline_data' => array( 'mime_type' => $img[0], 'data' => $img[1] ) ) ); }
 			$cfg = array( 'maxOutputTokens' => $max ); if ( ! empty( $o['json'] ) ) { $cfg['responseMimeType'] = 'application/json'; }
+			// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- the site owner's own key for a service they chose.
 			$j = self::post( 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $m ) . ':generateContent', array( 'x-goog-api-key' => $k ), array( 'systemInstruction' => array( 'parts' => array( array( 'text' => $system ) ) ), 'contents' => array( array( 'role' => 'user', 'parts' => $parts ) ), 'generationConfig' => $cfg ) );
 			if ( is_wp_error( $j ) ) { return $j; }
 			return self::done( self::gemini_text( $j ) );
 		}
 		// OpenAI, Perplexity and OpenAI-compatible services share the chat format.
+		// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- the site owner's own key for a service they chose.
 		$url = 'openai' === $p ? 'https://api.openai.com/v1/chat/completions' : ( 'perplexity' === $p ? 'https://api.perplexity.ai/chat/completions' : self::all()['custom_base'] . '/chat/completions' );
 		$uc = $img ? array( array( 'type' => 'text', 'text' => $user ), array( 'type' => 'image_url', 'image_url' => array( 'url' => 'data:' . $img[0] . ';base64,' . $img[1] ) ) ) : $user;
 		$body = array( 'model' => $m, 'messages' => array( array( 'role' => 'system', 'content' => $system ), array( 'role' => 'user', 'content' => $uc ) ) );
@@ -126,6 +137,19 @@ class Sidcraft_RankBoost_Llm {
 		$j = self::post( $url, array( 'Authorization' => 'Bearer ' . $k ), $body );
 		if ( is_wp_error( $j ) ) { return $j; }
 		return self::done( (string) ( $j['choices'][0]['message']['content'] ?? '' ) );
+	}
+
+	/** Text from the connection built into WordPress. It uses whichever service the site owner connected under Settings. */
+	private static function wp_text( $system, $user, array $o ) {
+		if ( ! empty( $o['image'] ) ) { return new WP_Error( 'sbs_img', __( 'Picture descriptions need your own key for OpenAI, Anthropic or Gemini (AI Setup).', 'sidcraft-search-boost-suite' ) ); }
+		if ( ! self::allowed() ) { return new WP_Error( 'sbs_cap', sprintf( /* translators: %d: requests per day */ __( 'The daily limit of %d AI requests is used up. Raise it in AI Setup or try again tomorrow.', 'sidcraft-search-boost-suite' ), (int) self::all()['daily_cap'] ) ); }
+		self::count();
+		try {
+			$b = wp_ai_client_prompt( $user )->using_system_instruction( $system )->using_max_tokens( (int) ( $o['max'] ?? 1500 ) );
+			if ( ! empty( $o['json'] ) ) { $b = $b->as_json_response(); }
+			$t = $b->generate_text();
+		} catch ( \Throwable $e ) { return new WP_Error( 'sbs_wp', $e->getMessage() ); }
+		return is_wp_error( $t ) ? $t : self::done( (string) $t );
 	}
 
 	public static function gemini_text( array $j ) { $t = ''; foreach ( (array) ( $j['candidates'][0]['content']['parts'] ?? array() ) as $part ) { $t .= (string) ( $part['text'] ?? '' ); } return $t; }

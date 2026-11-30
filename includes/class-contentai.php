@@ -180,8 +180,10 @@ class Sidcraft_RankBoost_ContentAI {
 
 	/** Pages with no custom title or description (newest first). */
 	public static function missing_meta( $offset = 0 ) {
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- an administrator-only list of at most 30 pages per request.
 		$q = new WP_Query( array( 'post_type' => Sidcraft_RankBoost_Util::post_types(), 'post_status' => 'publish', 'posts_per_page' => 30, 'offset' => (int) $offset, 'orderby' => 'modified', 'order' => 'DESC', 'no_found_rows' => true, 'fields' => 'ids',
 			'meta_query' => array( 'relation' => 'OR', array( 'key' => '_sidcraft_rankboost_desc', 'compare' => 'NOT EXISTS' ), array( 'key' => '_sidcraft_rankboost_desc', 'value' => '' ) ) ) );
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		$o = array(); foreach ( $q->posts as $id ) { $o[] = array( 'id' => (int) $id, 'title' => get_the_title( $id ), 'seo_title' => (string) get_post_meta( $id, '_sidcraft_rankboost_title', true ), 'desc' => '' ); }
 		return $o;
 	}
@@ -196,8 +198,10 @@ class Sidcraft_RankBoost_ContentAI {
 
 	/** Images in the library with no description. */
 	public static function missing_alt( $offset = 0 ) {
+		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- an administrator-only list of at most 30 pictures per request.
 		$q = new WP_Query( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp' ), 'posts_per_page' => 30, 'offset' => (int) $offset, 'no_found_rows' => true, 'fields' => 'ids',
 			'meta_query' => array( 'relation' => 'OR', array( 'key' => '_wp_attachment_image_alt', 'compare' => 'NOT EXISTS' ), array( 'key' => '_wp_attachment_image_alt', 'value' => '' ) ) ) );
+		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		$o = array(); foreach ( $q->posts as $id ) { $t = wp_get_attachment_image_src( $id, 'thumbnail' ); $o[] = array( 'id' => (int) $id, 'thumb' => $t ? $t[0] : '', 'name' => wp_basename( (string) get_attached_file( $id ) ) ); }
 		return $o;
 	}

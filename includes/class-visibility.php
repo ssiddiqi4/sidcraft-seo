@@ -105,6 +105,7 @@ class Sidcraft_RankBoost_Visibility {
 			$j = null;
 			foreach ( array( 'web_search', 'web_search_preview', '' ) as $tool ) {
 				$body = array( 'model' => $m, 'input' => $prompt ); if ( '' !== $tool ) { $body['tools'] = array( array( 'type' => $tool ) ); }
+				// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- brand-visibility checks must ask each service with its own web search and citations, which the WordPress AI client does not return.
 				$j = Sidcraft_RankBoost_Llm::post( 'https://api.openai.com/v1/responses', array( 'Authorization' => 'Bearer ' . $k ), $body, 120 );
 				if ( ! is_wp_error( $j ) || 400 !== (int) ( $j->get_error_data()['status'] ?? 0 ) ) { $web = '' !== $tool; break; }
 			}
@@ -116,6 +117,7 @@ class Sidcraft_RankBoost_Visibility {
 			$j = null; $web = true;
 			foreach ( array( true, false ) as $tools ) {
 				$body = array( 'contents' => array( array( 'role' => 'user', 'parts' => array( array( 'text' => $prompt ) ) ) ) ); if ( $tools ) { $body['tools'] = array( array( 'google_search' => new stdClass() ) ); }
+				// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- brand-visibility checks must ask each service with its own web search and citations, which the WordPress AI client does not return.
 				$j = Sidcraft_RankBoost_Llm::post( 'https://generativelanguage.googleapis.com/v1beta/models/' . rawurlencode( $m ) . ':generateContent', array( 'x-goog-api-key' => $k ), $body, 120 );
 				if ( ! is_wp_error( $j ) || 400 !== (int) ( $j->get_error_data()['status'] ?? 0 ) ) { $web = $tools; break; }
 			}
@@ -127,6 +129,7 @@ class Sidcraft_RankBoost_Visibility {
 			$j = null; $web = true;
 			foreach ( array( true, false ) as $tools ) {
 				$body = array( 'model' => $m, 'max_tokens' => 1500, 'messages' => array( array( 'role' => 'user', 'content' => $prompt ) ) ); if ( $tools ) { $body['tools'] = array( array( 'type' => 'web_search_20250305', 'name' => 'web_search', 'max_uses' => 3 ) ); }
+				// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- brand-visibility checks must ask each service with its own web search and citations, which the WordPress AI client does not return.
 				$j = Sidcraft_RankBoost_Llm::post( 'https://api.anthropic.com/v1/messages', array( 'x-api-key' => $k, 'anthropic-version' => '2023-06-01' ), $body, 120 );
 				if ( ! is_wp_error( $j ) || 400 !== (int) ( $j->get_error_data()['status'] ?? 0 ) ) { $web = $tools; break; }
 			}
@@ -138,6 +141,7 @@ class Sidcraft_RankBoost_Visibility {
 			return array( $text, self::norm_sources( $src ), $web );
 		}
 		// Perplexity answers from live search by design and lists its sources.
+		// phpcs:ignore PluginCheck.CodeAnalysis.AIProvider.DirectIntegration -- brand-visibility checks must ask each service with its own web search and citations, which the WordPress AI client does not return.
 		$j = Sidcraft_RankBoost_Llm::post( 'https://api.perplexity.ai/chat/completions', array( 'Authorization' => 'Bearer ' . $k ), array( 'model' => $m, 'messages' => array( array( 'role' => 'user', 'content' => $prompt ) ) ), 120 );
 		if ( is_wp_error( $j ) ) { return $j; }
 		foreach ( (array) ( $j['search_results'] ?? array() ) as $c ) { if ( ! empty( $c['url'] ) ) { $src[] = array( 'u' => (string) $c['url'], 't' => (string) ( $c['title'] ?? '' ) ); } }

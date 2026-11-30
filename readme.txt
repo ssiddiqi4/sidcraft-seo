@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.1.0
+Stable tag: 3.1.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,7 +51,7 @@ No other external services are used. No data is collected by the plugin author.
 
 The service-account file and the keys are stored encrypted with the salts in your wp-config.php and are never shown again.
 
-**AI features (Content AI, Link Genius, AI Visibility; all off until you add your own key under AI Setup).** You choose the service and pay it directly. Requests are made only when you press a button, or when you switch on the scheduled AI Visibility check.
+**AI features (Content AI, Link Genius, AI Visibility; all off until you pick a service under AI Setup: the AI connection built into WordPress 7.0+, or your own key).** You choose the service and pay it directly. Requests are made only when you press a button, or when you switch on the scheduled AI Visibility check.
 
 * **OpenAI** (`https://api.openai.com/`), **Anthropic** (`https://api.anthropic.com/`), **Google Gemini** (`https://generativelanguage.googleapis.com/`), **Perplexity** (`https://api.perplexity.ai/`), or an OpenAI-compatible address you type in: the text you type or the page text you select (capped in length) is sent with your key to write titles, descriptions, articles, anchors and keyword variations. Bulk image descriptions send a reduced copy of each image you pick. AI Visibility sends only the questions you list, and a short passage about your brand from each answer to judge its tone. Terms and privacy are those of the service you choose: https://openai.com/policies, https://www.anthropic.com/legal, https://ai.google.dev/gemini-api/terms, https://www.perplexity.ai/hub/legal
 * **Serper.dev** (`https://google.serper.dev/`) or **Brave Search API** (`https://api.search.brave.com/`), only if you add a key: the keyword you research is sent to get the current top results. Your server then reads those public pages (it sends them an ordinary page request) to measure length, headings and links. Terms: https://serper.dev/terms and https://brave.com/search/api/
@@ -218,6 +218,10 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.1.1 =
+* New: "WordPress AI connectors" option in AI Setup. On WordPress 7.0 or newer it uses the AI service the site owner connected for all of WordPress, so no key is stored by this plugin.
+* Plugin Check clean-up: translator comments, notes on the optional direct connections, bounded admin-only list queries.
 
 = 3.1.0 =
 * New: Content AI (45 writing tools, keyword and search-result research, long-form drafts, bulk titles/descriptions, bulk image descriptions, RankBot assistant, editor sidebar AI tab).
