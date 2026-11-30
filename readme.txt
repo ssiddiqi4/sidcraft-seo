@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.0.2
+Stable tag: 3.0.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -199,6 +199,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.0.3 =
+* The shop setting now reads "Sidcraft Commerce or WooCommerce", with Sidcraft Commerce linking to its page on WordPress.org.
 
 = 3.0.2 =
 * New: Sidcraft Commerce for Sidcraft Page Builder products (price, stock, SKU, brand, ratings) and events (dates, venue, online or in person, ticket prices, sold out) get structured data automatically, like WooCommerce products. The setting is now called "Shop products and events".
