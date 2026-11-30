@@ -36,6 +36,9 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-templates.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-bulk.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-migrate.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sidebar.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-files.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-breadcrumbs.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-multilang.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sitemap.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-adminbar.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-redirects.php';
@@ -84,6 +87,8 @@ add_action(
 		Sidcraft_RankBoost_Images::init();
 		Sidcraft_RankBoost_Hygiene::init();
 		Sidcraft_RankBoost_Related::init();
+		Sidcraft_RankBoost_Breadcrumbs::init();
+		Sidcraft_RankBoost_Files::init();
 		Sidcraft_RankBoost_IndexNow::init();
 		Sidcraft_RankBoost_Audit::init();
 		Sidcraft_RankBoost_Links::init();
@@ -104,6 +109,11 @@ add_action(
 			add_action( 'sidcraft_rankboost_render_tab_appearance', array( 'Sidcraft_RankBoost_Templates', 'render_tab' ) );
 			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['schema'] = __( 'Schema', 'sidcraft-search-boost-suite' ); return $t; } );
 			add_action( 'sidcraft_rankboost_render_tab_schema', array( 'Sidcraft_RankBoost_SchemaBuilder', 'render_tab' ) );
+			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['files'] = __( 'Robots, llms.txt & feeds', 'sidcraft-search-boost-suite' ); return $t; } );
+			add_action( 'sidcraft_rankboost_render_tab_files', array( 'Sidcraft_RankBoost_Files', 'render_tab' ) );
+			add_action( 'admin_init', function () { register_setting( 'sidcraft_rankboost_files_group', Sidcraft_RankBoost_Files::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_Files', 'sanitize' ), 'default' => Sidcraft_RankBoost_Files::defaults() ) ); } );
+			add_action( 'sidcraft_rankboost_appearance_after', array( 'Sidcraft_RankBoost_Breadcrumbs', 'render_settings' ) );
+			add_action( 'admin_init', function () { register_setting( 'sidcraft_rankboost_bc_group', Sidcraft_RankBoost_Breadcrumbs::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_Breadcrumbs', 'sanitize' ), 'default' => Sidcraft_RankBoost_Breadcrumbs::defaults() ) ); } );
 			add_action( 'admin_init', function () { register_setting( 'sidcraft_rankboost_biz_group', Sidcraft_RankBoost_SchemaBuilder::SITE, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_SchemaBuilder', 'sanitize_site' ), 'default' => Sidcraft_RankBoost_SchemaBuilder::site_defaults() ) ); } );
 			Sidcraft_RankBoost_Speed_Admin::init();
 			Sidcraft_VS_Admin::init();
@@ -113,6 +123,7 @@ add_action(
 		if ( ! Sidcraft_RankBoost_Util::other_seo_plugin() ) {
 			Sidcraft_RankBoost_Meta::init();
 			Sidcraft_RankBoost_Templates::init();
+			Sidcraft_RankBoost_Multilang::init();
 			Sidcraft_RankBoost_Sidebar::init();
 			Sidcraft_RankBoost_Schema::init();
 			Sidcraft_RankBoost_SchemaBuilder::init();

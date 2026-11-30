@@ -167,6 +167,7 @@
 				el( comp.PanelBody, { title: __( 'Advanced', 'sidcraft-search-boost-suite' ), initialOpen: false },
 					el( comp.TextControl, { label: __( 'Canonical address', 'sidcraft-search-boost-suite' ), type: 'url', value: meta[ P + 'canonical' ] || '', placeholder: sel.link || '', onChange: function ( v ) { set( P + 'canonical', v ); } } ),
 					el( comp.ToggleControl, { label: __( 'Keep out of search results (noindex)', 'sidcraft-search-boost-suite' ), checked: !! meta[ P + 'noindex' ], onChange: function ( v ) { set( P + 'noindex', v ? '1' : '' ); } } ),
+					el( comp.TextareaControl, { label: __( 'Translations (hreflang)', 'sidcraft-search-boost-suite' ), help: __( 'One per line: fr-FR | https://example.com/fr/page. Not needed with Polylang or WPML.', 'sidcraft-search-boost-suite' ), rows: 3, value: meta[ '_sidcraft_rankboost_hreflang' ] || '', onChange: function ( v ) { set( '_sidcraft_rankboost_hreflang', v ); } } ),
 					el( comp.ToggleControl, { label: __( 'Do not add a “You may also like” list to this page', 'sidcraft-search-boost-suite' ), checked: !! meta[ P + 'no_related' ], onChange: function ( v ) { set( P + 'no_related', v ? '1' : '' ); } } ),
 					el( comp.ToggleControl, { label: __( 'Do not follow links on this page (nofollow)', 'sidcraft-search-boost-suite' ), checked: !! meta[ P + 'nofollow' ], onChange: function ( v ) { set( P + 'nofollow', v ? '1' : '' ); } } ) ),
 				el( SchemaPanel, { meta: meta, set: set } ) );

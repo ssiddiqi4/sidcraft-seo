@@ -194,22 +194,72 @@ class Sidcraft_RankBoost_Sitemap {
 			$n = self::pages( 't', $t );
 			for ( $k = 1; $k <= $n; $k++ ) { $out[] = array( 't', $t, $k ); }
 		}
+		if ( Sidcraft_RankBoost_Files::on( 'news_on' ) && self::news_ids() ) { $out[] = array( 'n', 'news', 1 ); }
+		if ( Sidcraft_RankBoost_Files::on( 'video_on' ) ) { $v = (int) ceil( count( self::video_ids() ) / self::PER_FILE ); for ( $k = 1; $k <= $v; $k++ ) { $out[] = array( 'v', 'video', $k ); } }
 		return $out;
+	}
+
+	/** Articles of the last two days for the Google News sitemap (newest first). */
+	public static function news_ids() {
+		$types = array_filter( array_map( 'trim', explode( ',', (string) Sidcraft_RankBoost_Files::get( 'news_types' ) ) ), 'post_type_exists' );
+		if ( ! $types ) { return array(); }
+		$q = new WP_Query( array_merge( self::post_args( $types ), array( 'posts_per_page' => 1000, 'fields' => 'ids', 'no_found_rows' => true, 'orderby' => 'date', 'order' => 'DESC', 'update_post_meta_cache' => false, 'date_query' => array( array( 'after' => '2 days ago', 'inclusive' => true ) ) ) ) );
+		return array_map( 'intval', $q->posts );
+	}
+
+	/** Pages that contain a video (YouTube, Vimeo or a video file), found once per sitemap build. */
+	public static function video_ids() {
+		static $cache = null; if ( null !== $cache && ! defined( 'SIDCRAFT_RANKBOOST_TESTING' ) ) { return $cache; }
+		global $wpdb; $types = self::post_types(); if ( ! $types ) { return $cache = array(); }
+		$in = implode( ',', array_fill( 0, count( $types ), '%s' ) );
+		$sql = "SELECT ID FROM {$wpdb->posts} WHERE post_status = 'publish' AND post_password = '' AND post_type IN ($in) AND (post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s OR post_content LIKE %s) ORDER BY ID ASC LIMIT 5000";
+		$ids = $wpdb->get_col( $wpdb->prepare( $sql, array_merge( $types, array( '%youtu%', '%vimeo.com%', '%<video%', '%wp:video%' ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- placeholders built from our own list of post types.
+		$out = array();
+		foreach ( (array) $ids as $id ) {
+			if ( '1' === (string) get_post_meta( $id, '_sidcraft_rankboost_noindex', true ) ) { continue; }
+			$p = get_post( $id ); if ( $p && Sidcraft_RankBoost_SchemaBuilder::find_videos( $p ) ) { $out[] = (int) $id; }
+		}
+		return $cache = $out;
 	}
 
 	/** Entries of one child file: array of [ loc, lastmod, images[] ]. */
 	public static function entries( $kind, $name, $num ) {
 		$rows = array();
+		if ( 'n' === $kind ) {
+			$lang = strtolower( substr( get_bloginfo( 'language' ), 0, 2 ) ); $pub = Sidcraft_RankBoost_Files::get( 'news_name' ) ?: Sidcraft_RankBoost_Meta::site_name();
+			foreach ( self::news_ids() as $id ) {
+				$p = get_post( $id ); $loc = $p ? get_permalink( $p ) : ''; if ( ! $loc ) { continue; }
+				$x = '<news:news><news:publication><news:name>' . self::x( $pub ) . '</news:name><news:language>' . self::x( $lang ) . '</news:language></news:publication><news:publication_date>' . self::x( get_post_time( 'c', true, $p ) ) . '</news:publication_date><news:title>' . self::x( wp_strip_all_tags( get_the_title( $p ) ) ) . '</news:title></news:news>';
+				$rows[ $loc ] = array( $loc, get_post_modified_time( 'c', true, $p ), array(), $x );
+			}
+			return array_values( $rows );
+		}
+		if ( 'v' === $kind ) {
+			$ids = array_slice( self::video_ids(), ( $num - 1 ) * self::PER_FILE, self::PER_FILE );
+			foreach ( $ids as $id ) {
+				$p = get_post( $id ); $loc = $p ? get_permalink( $p ) : ''; if ( ! $loc ) { continue; }
+				$img = Sidcraft_RankBoost_Util::post_image( $p ); $desc = Sidcraft_RankBoost_Util::truncate( Sidcraft_RankBoost_Meta::description_for_post( $p ), 2000 ); $x = '';
+				foreach ( Sidcraft_RankBoost_SchemaBuilder::find_videos( $p ) as $v ) {
+					$thumb = $v['thumb'] ?: ( $img['url'] ?? '' ); if ( '' === $thumb ) { continue; }
+					$x .= '<video:video><video:thumbnail_loc>' . self::x( $thumb ) . '</video:thumbnail_loc><video:title>' . self::x( wp_strip_all_tags( get_the_title( $p ) ) ) . '</video:title><video:description>' . self::x( $desc ?: get_the_title( $p ) ) . '</video:description>' . ( $v['embed'] ? '<video:player_loc>' . self::x( $v['embed'] ) . '</video:player_loc>' : '' ) . ( $v['content'] && ! $v['embed'] ? '<video:content_loc>' . self::x( $v['content'] ) . '</video:content_loc>' : '' ) . '<video:publication_date>' . self::x( get_post_time( 'c', true, $p ) ) . '</video:publication_date></video:video>';
+				}
+				if ( '' !== $x ) { $rows[ $loc ] = array( $loc, get_post_modified_time( 'c', true, $p ), array(), $x ); }
+			}
+			return array_values( $rows );
+		}
 		if ( 'p' === $kind ) {
-			$images = Sidcraft_RankBoost_Settings::on( 'sitemap_images' );
-			$q = new WP_Query( array_merge( self::post_args( $name ), array( 'posts_per_page' => self::PER_FILE, 'paged' => $num, 'no_found_rows' => true, 'update_post_meta_cache' => $images ) ) );
+			$images = Sidcraft_RankBoost_Settings::on( 'sitemap_images' ); $all_img = Sidcraft_RankBoost_Files::on( 'images_all' );
+			$q = new WP_Query( array_merge( self::post_args( $name ), Sidcraft_RankBoost_Multilang::sitemap_query_args(), array( 'posts_per_page' => self::PER_FILE, 'paged' => $num, 'no_found_rows' => true, 'update_post_meta_cache' => $images ) ) );
 			if ( $images ) { $ids = array_filter( array_map( 'get_post_thumbnail_id', $q->posts ) ); if ( $ids ) { _prime_post_caches( $ids, false, true ); } }
 			foreach ( $q->posts as $p ) {
 				$loc = get_permalink( $p );
 				if ( ! $loc ) { continue; }
 				$img = array();
 				if ( $images && has_post_thumbnail( $p ) ) { $u = wp_get_attachment_url( get_post_thumbnail_id( $p ) ); if ( $u ) { $img[] = $u; } }
-				$rows[ $loc ] = array( $loc, get_post_modified_time( 'c', true, $p ), $img );
+				if ( $all_img && '' !== $p->post_content && preg_match_all( '#<img[^>]+src=["\']([^"\']+\.(?:jpe?g|png|gif|webp|avif))(?:\?[^"\']*)?["\']#i', $p->post_content, $im ) ) {
+					foreach ( $im[1] as $u ) { $u = 0 === strpos( $u, '//' ) ? 'https:' . $u : ( 0 === strpos( $u, '/' ) ? home_url( $u ) : $u ); if ( 0 === strpos( $u, 'http' ) && ! in_array( $u, $img, true ) && count( $img ) < 10 ) { $img[] = $u; } }
+				}
+				$rows[ $loc ] = array( $loc, get_post_modified_time( 'c', true, $p ), $img, Sidcraft_RankBoost_Multilang::sitemap_links( $p->ID ) );
 			}
 			$types = self::post_types();
 			if ( 1 === (int) $num && $types && $types[0] === $name ) {
@@ -243,15 +293,16 @@ class Sidcraft_RankBoost_Sitemap {
 			foreach ( self::files() as $f ) { $x .= '<sitemap><loc>' . self::x( self::file_url( $f[0] . '-' . $f[1] . '-' . $f[2] ) ) . "</loc></sitemap>\n"; }
 			$x .= '</sitemapindex>' . "\n";
 		} else {
-			if ( ! preg_match( '/^([pt])-([a-z0-9_-]+)-(\d+)$/', $name, $m ) ) { return ''; }
-			$ok = 'p' === $m[1] ? in_array( $m[2], self::post_types(), true ) : in_array( $m[2], self::tax_names(), true );
+			if ( ! preg_match( '/^([ptnv])-([a-z0-9_-]+)-(\d+)$/', $name, $m ) ) { return ''; }
+			$ok = 'p' === $m[1] ? in_array( $m[2], self::post_types(), true ) : ( 't' === $m[1] ? in_array( $m[2], self::tax_names(), true ) : ( 'n' === $m[1] ? ( 'news' === $m[2] && Sidcraft_RankBoost_Files::on( 'news_on' ) ) : ( 'video' === $m[2] && Sidcraft_RankBoost_Files::on( 'video_on' ) ) ) );
 			if ( ! $ok || (int) $m[3] < 1 ) { return ''; }
 			$rows = self::entries( $m[1], $m[2], (int) $m[3] );
 			if ( ! $rows && (int) $m[3] > 1 ) { return ''; }
-			$x .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
+			$x .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1" xmlns:xhtml="http://www.w3.org/1999/xhtml">' . "\n";
 			foreach ( $rows as $r ) {
 				$x .= '<url><loc>' . self::x( $r[0] ) . '</loc>' . ( $r[1] ? '<lastmod>' . self::x( $r[1] ) . '</lastmod>' : '' );
 				foreach ( $r[2] as $img ) { $x .= '<image:image><image:loc>' . self::x( $img ) . '</image:loc></image:image>'; }
+				if ( ! empty( $r[3] ) ) { $x .= $r[3]; }
 				$x .= "</url>\n";
 			}
 			$x .= '</urlset>' . "\n";
@@ -270,7 +321,7 @@ class Sidcraft_RankBoost_Sitemap {
 			$home = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' );
 			$rel  = '/' . ltrim( substr( (string) $path, strlen( $home ) ), '/' );
 			if ( '/sitemap.xml' === $rel ) { $name = 'index'; }
-			elseif ( preg_match( '#^/sitemap-([pt]-[a-z0-9_-]+-\d+)\.xml$#', $rel, $m ) ) { $name = $m[1]; }
+			elseif ( preg_match( '#^/sitemap-([ptnv]-[a-z0-9_-]+-\d+)\.xml$#', $rel, $m ) ) { $name = $m[1]; }
 			elseif ( in_array( $rel, array( '/sitemap_index.xml', '/sitemap-index.xml', '/wp-sitemap.xml' ), true ) ) { wp_safe_redirect( self::file_url( 'index' ), 301 ); exit; }
 		}
 		if ( '' === $name ) { return; }

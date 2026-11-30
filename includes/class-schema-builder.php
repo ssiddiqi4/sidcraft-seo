@@ -338,6 +338,7 @@ class Sidcraft_RankBoost_SchemaBuilder {
 			foreach ( array( 'title', 'desc', 'focus', 'canonical', 'noindex', 'nofollow', 'og_title', 'og_desc', 'og_image', 'no_related' ) as $k ) {
 				register_post_meta( $pt, '_sidcraft_rankboost_' . $k, array( 'single' => true, 'type' => 'string', 'show_in_rest' => true, 'default' => '', 'auth_callback' => function ( $allowed, $meta_key, $post_id ) { return current_user_can( 'edit_post', $post_id ); }, 'sanitize_callback' => in_array( $k, array( 'canonical', 'og_image' ), true ) ? 'esc_url_raw' : 'sanitize_text_field' ) );
 			}
+			register_post_meta( $pt, Sidcraft_RankBoost_Multilang::META, array( 'single' => true, 'type' => 'string', 'show_in_rest' => true, 'default' => '', 'auth_callback' => function ( $a, $k, $id ) { return current_user_can( 'edit_post', $id ); }, 'sanitize_callback' => 'sanitize_textarea_field' ) );
 			register_post_meta( $pt, self::META, array( 'single' => true, 'type' => 'string', 'show_in_rest' => true, 'default' => '', 'auth_callback' => function ( $a, $k, $id ) { return current_user_can( 'edit_post', $id ); }, 'sanitize_callback' => array( __CLASS__, 'clean_config' ) ) );
 			register_post_meta( $pt, self::LD, array( 'single' => true, 'type' => 'string', 'show_in_rest' => true, 'default' => '', 'auth_callback' => function ( $a, $k, $id ) { return current_user_can( 'unfiltered_html' ) || current_user_can( 'edit_post', $id ); }, 'sanitize_callback' => array( __CLASS__, 'clean_jsonld' ) ) );
 		}
