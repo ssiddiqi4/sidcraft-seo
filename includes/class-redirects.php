@@ -21,8 +21,12 @@ class Sidcraft_RankBoost_Redirects {
 			hits bigint(20) unsigned NOT NULL DEFAULT 0,
 			created datetime NOT NULL,
 			last_hit datetime NULL,
+			active_from datetime NULL,
+			active_to datetime NULL,
+			cat varchar(40) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
-			UNIQUE KEY source (source)
+			UNIQUE KEY source (source),
+			KEY cat (cat)
 		) $charset;" );
 		dbDelta( "CREATE TABLE " . self::table404() . " (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
@@ -31,6 +35,9 @@ class Sidcraft_RankBoost_Redirects {
 			last_seen datetime NOT NULL,
 			referrer varchar(250) NOT NULL DEFAULT '',
 			ips varchar(250) NOT NULL DEFAULT '',
+			first_seen datetime NULL,
+			ua varchar(250) NOT NULL DEFAULT '',
+			bot tinyint(1) NOT NULL DEFAULT 0,
 			PRIMARY KEY  (id),
 			UNIQUE KEY path (path)
 		) $charset;" );
@@ -66,7 +73,8 @@ class Sidcraft_RankBoost_Redirects {
 	 * Add or replace a redirect. $kind: exact (one address), prefix (everything that starts with the address; a * in the target
 	 * stands for the rest) or regex (a pattern; $1, $2 ... in the target). A $code of 410 or 451 needs no target.
 	 */
-	public static function add( $source, $target, $auto = 0, $code = 301, $kind = 'exact' ) {
+	/** $from, $to (local time, 'Y-m-d H:i' or 'Y-m-d\TH:i') and $cat: leave them out (false) to keep what is stored, or pass null / '' to clear. */
+	public static function add( $source, $target, $auto = 0, $code = 301, $kind = 'exact', $from = false, $to = false, $cat = false ) {
 		global $wpdb;
 		$kind = in_array( $kind, array( 'exact', 'prefix', 'regex' ), true ) ? $kind : 'exact';
 		$code = in_array( (int) $code, array( 301, 302, 307, 308, 410, 451 ), true ) ? (int) $code : 301;
@@ -86,15 +94,64 @@ class Sidcraft_RankBoost_Redirects {
 			'INSERT INTO %i (source, target, code, kind, auto, created) VALUES (%s, %s, %d, %s, %d, %s) ON DUPLICATE KEY UPDATE target = VALUES(target), code = VALUES(code), kind = VALUES(kind)',
 			self::table(), $src, $target, $code, $kind, (int) $auto, current_time( 'mysql', true )
 		) );
+		if ( false !== $from || false !== $to || false !== $cat ) {
+			$set = array();
+			if ( false !== $from ) { $set['active_from'] = self::dt( $from ); }
+			if ( false !== $to ) { $set['active_to'] = self::dt( $to ); }
+			if ( false !== $cat ) { $set['cat'] = substr( trim( sanitize_text_field( (string) $cat ) ), 0, 40 ); }
+			$wpdb->update( self::table(), $set, array( 'source' => $src ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		}
 		if ( 'exact' === $kind ) { $wpdb->delete( self::table404(), array( 'path' => $src ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 		else { self::rebuild_rules(); }
 		return true;
 	}
 
 	/** Pattern rules live in one small autoloaded option, so requests that match nothing cost no extra query. */
+
+	/** A local date-time typed on a form to UTC for the database, or null when empty or not a date. */
+	public static function dt( $v ) {
+		$v = trim( str_replace( 'T', ' ', (string) $v ) ); if ( '' === $v ) { return null; }
+		$ts = strtotime( $v ); if ( false === $ts ) { return null; }
+		return get_gmt_from_date( gmdate( 'Y-m-d H:i:s', $ts ) );
+	}
+	/** 'scheduled', 'expired' or 'active' for a row that may have a window. */
+	public static function window_state( $from, $to ) {
+		$now = gmdate( 'Y-m-d H:i:s' );
+		if ( ! empty( $from ) && $from > $now ) { return 'scheduled'; }
+		if ( ! empty( $to ) && $to < $now ) { return 'expired'; }
+		return 'active';
+	}
+	public static function update_meta( $id, $cat, $from, $to ) {
+		global $wpdb; $id = (int) $id; if ( $id < 1 ) { return false; }
+		$r = $wpdb->update( self::table(), array( 'cat' => substr( trim( sanitize_text_field( (string) $cat ) ), 0, 40 ), 'active_from' => self::dt( $from ), 'active_to' => self::dt( $to ) ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		self::rebuild_rules(); return false !== $r;
+	}
+	public static function categories() { global $wpdb; return (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT cat FROM %i WHERE cat <> '' ORDER BY cat ASC LIMIT 100", self::table() ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+
+	/* ---------- 404 monitor settings ---------- */
+
+	const M404 = 'sidcraft_rankboost_m404';
+	public static function m404_defaults() { return array( 'ignore_bots' => 0, 'ignore_paths' => '', 'days' => 90, 'max' => 1000 ); }
+	public static function m404() { $o = get_option( self::M404, array() ); return wp_parse_args( is_array( $o ) ? $o : array(), self::m404_defaults() ); }
+	public static function m404_sanitize( $in ) {
+		$in = is_array( $in ) ? $in : array(); $paths = array();
+		foreach ( preg_split( '/\R/', (string) ( $in['ignore_paths'] ?? '' ) ) as $l ) { $l = trim( sanitize_text_field( $l ) ); if ( '' !== $l && count( $paths ) < 100 ) { $paths[ $l ] = $l; } }
+		return array( 'ignore_bots' => empty( $in['ignore_bots'] ) ? 0 : 1, 'ignore_paths' => implode( "\n", $paths ), 'days' => max( 7, min( 365, (int) ( $in['days'] ?? 90 ) ) ), 'max' => max( 100, min( 5000, (int) ( $in['max'] ?? 1000 ) ) ) );
+	}
+	public static function is_bot( $ua ) { return '' === trim( (string) $ua ) || (bool) preg_match( '/bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|quora|pinterest|headless|python|curl|wget|java\/|go-http|libwww|scrapy|monitor|uptime|check|fetch|httpclient|okhttp|axios|node-fetch|postman|phantom|lighthouse|gtmetrix|pingdom/i', (string) $ua ); }
+	/** Paths to leave out of the list: a start ("/old/"), or a pattern with * for any text ("/*.php"). */
+	public static function path_ignored( $path ) {
+		foreach ( preg_split( '/\R/', (string) self::m404()['ignore_paths'] ) as $p ) {
+			$p = trim( $p ); if ( '' === $p ) { continue; }
+			if ( false !== strpos( $p, '*' ) ) { if ( preg_match( '#^' . str_replace( '\*', '.*', preg_quote( $p, '#' ) ) . '$#i', $path ) ) { return true; } }
+			elseif ( 0 === stripos( $path, $p ) ) { return true; }
+		}
+		return false;
+	}
+
 	public static function rebuild_rules() {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, source, target, code, kind FROM %i WHERE kind <> 'exact' ORDER BY id ASC LIMIT 500", self::table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, source, target, code, kind, active_from, active_to FROM %i WHERE kind <> 'exact' ORDER BY id ASC LIMIT 500", self::table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 		update_option( self::RULES, is_array( $rows ) ? $rows : array(), true );
 	}
 
@@ -103,6 +160,7 @@ class Sidcraft_RankBoost_Redirects {
 		$rules = get_option( self::RULES, array() ); if ( ! is_array( $rules ) || ! $rules ) { return null; }
 		$norm = self::normalize( $raw_path );
 		foreach ( $rules as $r ) {
+			if ( 'active' !== self::window_state( $r['active_from'] ?? null, $r['active_to'] ?? null ) ) { continue; }
 			if ( 'prefix' === $r['kind'] ) {
 				$p = (string) $r['source'];
 				if ( $norm === $p || 0 === strpos( $norm, $p . '/' ) ) {
@@ -127,10 +185,10 @@ class Sidcraft_RankBoost_Redirects {
 
 	/** CSV of all redirects: source,target,code,kind. */
 	public static function export_csv() {
-		global $wpdb; $out = "source,target,code,kind\n";
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT source, target, code, kind FROM %i ORDER BY id ASC', self::table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		global $wpdb; $out = "source,target,code,kind,category,from,to\n";
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT source, target, code, kind, cat, active_from, active_to FROM %i ORDER BY id ASC', self::table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 		$cell = function ( $v ) { $v = (string) $v; if ( '' !== $v && in_array( $v[0], array( '=', '+', '-', '@' ), true ) ) { $v = "'" . $v; } return '"' . str_replace( '"', '""', $v ) . '"'; };
-		foreach ( (array) $rows as $r ) { $out .= implode( ',', array( $cell( $r['source'] ), $cell( $r['target'] ), (int) $r['code'], $cell( $r['kind'] ) ) ) . "\n"; }
+		foreach ( (array) $rows as $r ) { $out .= implode( ',', array( $cell( $r['source'] ), $cell( $r['target'] ), (int) $r['code'], $cell( $r['kind'] ), $cell( $r['cat'] ), $cell( $r['active_from'] ? get_date_from_gmt( $r['active_from'], 'Y-m-d H:i' ) : '' ), $cell( $r['active_to'] ? get_date_from_gmt( $r['active_to'], 'Y-m-d H:i' ) : '' ) ) ) . "\n"; }
 		return $out;
 	}
 
@@ -145,7 +203,8 @@ class Sidcraft_RankBoost_Redirects {
 			$code = isset( $f[2] ) && is_numeric( $f[2] ) ? (int) $f[2] : 301; $kind = isset( $f[3] ) ? strtolower( trim( $f[3] ) ) : 'exact';
 			if ( $n > 5000 ) { break; }
 			if ( '' !== $tgt && 0 === strpos( $tgt, '/' ) ) { $tgt = home_url( $tgt ); }
-			self::add( $src, $tgt, 0, $code, $kind ) ? $added++ : $skipped++;
+			$cat = isset( $f[4] ) ? ltrim( trim( (string) $f[4] ), "'" ) : false; $from = isset( $f[5] ) && '' !== trim( (string) $f[5] ) ? trim( (string) $f[5] ) : false; $to = isset( $f[6] ) && '' !== trim( (string) $f[6] ) ? trim( (string) $f[6] ) : false;
+			self::add( $src, $tgt, 0, $code, $kind, $from, $to, $cat ) ? $added++ : $skipped++;
 		}
 		return array( $added, $skipped );
 	}
@@ -166,7 +225,8 @@ class Sidcraft_RankBoost_Redirects {
 		if ( self::skip_request() || 'GET' !== $method ) { return; }
 		global $wpdb;
 		$path = self::normalize( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
-		$row  = $wpdb->get_row( $wpdb->prepare( "SELECT id, target, code FROM %i WHERE source = %s AND kind = 'exact'", self::table(), $path ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table, redirect lookups must be live.
+		$now  = gmdate( 'Y-m-d H:i:s' );
+		$row  = $wpdb->get_row( $wpdb->prepare( "SELECT id, target, code FROM %i WHERE source = %s AND kind = 'exact' AND (active_from IS NULL OR active_from <= %s) AND (active_to IS NULL OR active_to >= %s)", self::table(), $path, $now, $now ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table, redirect lookups must be live.
 		if ( ! $row ) {
 			$m = self::match_rule( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
 			if ( ! $m ) { return; }
@@ -232,6 +292,8 @@ class Sidcraft_RankBoost_Redirects {
 		if ( self::is_gone( $path ) ) { status_header( 410 ); nocache_headers(); header( 'X-Robots-Tag: noindex' ); return; } // never existed here: tell search engines to forget it, and do not list it.
 		if ( preg_match( '#\.(?:jpe?g|png|gif|webp|svg|ico|css|js|map|woff2?|ttf|php|xml|txt|zip|pdf)$#', $path ) ) { return; }
 		if ( self::is_scanner_path( $path ) ) { return; } // bot probes are not worth logging or fixing.
+		$ua = isset( $_SERVER['HTTP_USER_AGENT'] ) ? substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ), 0, 250 ) : ''; $isbot = self::is_bot( $ua ) ? 1 : 0;
+		if ( ( $isbot && self::m404()['ignore_bots'] ) || self::path_ignored( $path ) ) { return; }
 		if ( Sidcraft_RankBoost_Settings::on( 'fuzzy_404' ) ) {
 			$target = self::guess( $path );
 			if ( $target ) {
@@ -244,8 +306,8 @@ class Sidcraft_RankBoost_Redirects {
 		$ref = isset( $_SERVER['HTTP_REFERER'] ) ? substr( esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ), 0, 250 ) : '';
 		$ips = self::remember_ip( $path );
 		$wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
-			'INSERT INTO %i (path, hits, last_seen, referrer, ips) VALUES (%s, 1, %s, %s, %s) ON DUPLICATE KEY UPDATE hits = hits + 1, last_seen = VALUES(last_seen), referrer = IF(VALUES(referrer) <> %s, VALUES(referrer), referrer), ips = VALUES(ips)',
-			self::table404(), $path, current_time( 'mysql', true ), $ref, $ips, ''
+			'INSERT INTO %i (path, hits, last_seen, referrer, ips, first_seen, ua, bot) VALUES (%s, 1, %s, %s, %s, %s, %s, %d) ON DUPLICATE KEY UPDATE hits = hits + 1, last_seen = VALUES(last_seen), ua = VALUES(ua), bot = LEAST(bot, VALUES(bot)), referrer = IF(VALUES(referrer) <> %s, VALUES(referrer), referrer), ips = VALUES(ips)',
+			self::table404(), $path, current_time( 'mysql', true ), $ref, $ips, current_time( 'mysql', true ), $ua, $isbot, ''
 		) );
 	}
 
@@ -332,8 +394,8 @@ class Sidcraft_RankBoost_Redirects {
 		foreach ( (array) $wpdb->get_results( $wpdb->prepare( 'SELECT id, path FROM %i LIMIT %d', self::table404(), 1000 ) ) as $row ) { // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 			if ( self::is_scanner_path( $row->path ) ) { self::delete_404( $row->id ); }
 		}
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE last_seen < %s', self::table404(), gmdate( 'Y-m-d H:i:s', time() - 90 * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
-		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id NOT IN (SELECT id FROM (SELECT id FROM %i ORDER BY hits DESC, last_seen DESC LIMIT 1000) t)', self::table404(), self::table404() ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE last_seen < %s', self::table404(), gmdate( 'Y-m-d H:i:s', time() - (int) self::m404()['days'] * DAY_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		$wpdb->query( $wpdb->prepare( 'DELETE FROM %i WHERE id NOT IN (SELECT id FROM (SELECT id FROM %i ORDER BY hits DESC, last_seen DESC LIMIT %d) t)', self::table404(), self::table404(), (int) self::m404()['max'] ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 	}
 
 	/* ---------- Junk paths (for example /-/-/-/-/-/-/) ---------- */

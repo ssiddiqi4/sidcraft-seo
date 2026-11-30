@@ -19,6 +19,7 @@ class Sidcraft_RankBoost_Sidebar {
 	}
 
 	public static function assets() {
+		if ( ! current_user_can( 'sidcraft_rankboost_edit_seo' ) ) { return; }
 		$s = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
 		if ( ! $s || ! in_array( (string) $s->post_type, Sidcraft_RankBoost_Util::post_types(), true ) ) { return; }
 		wp_enqueue_script( 'sidcraft-sbs-sidebar', plugins_url( 'includes/assets/sidebar.js', SIDCRAFT_RANKBOOST_FILE ), array( 'wp-plugins', 'wp-element', 'wp-components', 'wp-data', 'wp-core-data', 'wp-i18n', 'wp-api-fetch', 'wp-editor', 'wp-edit-post' ), SIDCRAFT_RANKBOOST_VERSION, true );

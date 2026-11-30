@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.2.0
+Stable tag: 3.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -51,6 +51,8 @@ No other external services are used. No data is collected by the plugin author.
 
 * **Google Indexing API** (`https://indexing.googleapis.com/`, sign-in at `https://oauth2.googleapis.com/token`), only if you tick it under Insights and choose content types: when a page of a chosen type is published, updated or unpublished, or when you press the button, its address is sent to Google with the service-account key you saved. Nothing else is sent. Terms: https://policies.google.com/terms and https://policies.google.com/privacy
 * **Rank tracker** uses the Search Console API described above: the phrases you list are sent to Google to read their daily position for your site.
+* **Competitor check** reads the public pages you type (from your server, with a request like a search engine's) and measures them. Only if you tick the AI box, the measurements (numbers, not page text) are sent to your chosen AI service. **URL inspection** uses the Search Console API described above and sends one of your page addresses to Google.
+
 The service-account file and the keys are stored encrypted with the salts in your wp-config.php and are never shown again.
 
 **AI features (Content AI, Link Genius, AI Visibility; all off until you pick a service under AI Setup: the AI connection built into WordPress 7.0+, or your own key).** You choose the service and pay it directly. Requests are made only when you press a button, or when you switch on the scheduled AI Visibility check.
@@ -145,6 +147,10 @@ No. Results are shown to you first. Articles are saved as drafts. Titles, descri
 
 A More SEO tab (verification codes, link rules, robots and noindex rules, social tags, image text formats, deleted-page handling, link counts, settings export and import), a primary category, Local SEO with several locations and a KML file, a sitemap page for visitors (`[sidcraft_sitemap]`), eight more structured-data types, the Google Indexing API for job and live-stream pages, and a Rank tracker fed by Search Console.
 
+= Can I let editors use some of the plugin without making them administrators? =
+
+Yes. On the Roles tab, give a role one or more areas (reports, content tools, redirects and 404s, search settings, editing SEO fields). People in that role see only those tabs and can use only those buttons and forms. Administrators always have everything, and AI and Google keys, speed and database tools, migration and the Roles tab stay administrators only.
+
 = Do I need to set anything up? =
 
 No. All automatic features are on by default. Settings exist only if you want to switch something off.
@@ -233,6 +239,16 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.3.0 =
+* New Roles tab: choose which user roles may use which parts of the plugin (reports, content tools, redirects and 404s, search settings, editing SEO fields). Administrators keep everything; AI and Google keys, speed and database tools, migration and the roles screen stay for administrators.
+* New Podcast tab: a podcast RSS feed for Apple Podcasts, Spotify and others, an episode box in the editor and PodcastEpisode structured data.
+* New Schema templates tab: write structured data once with variables and choose where it shows (content types, categories, single pages, the home page, address patterns, with "except" conditions), with a preview for any page.
+* Redirects can now have a start and end date and a category; CSV import and export carry both. The Broken URLs tab is now a fuller 404 monitor: first-seen date, robot detection, search and filters, bulk redirect or dismiss for everything that matches, CSV download, and settings for ignoring robots and paths and for how long to keep the list.
+* New Competitor check tab: compare one of your pages with up to three other pages side by side and see the gaps in plain words (optional AI action list; only numbers are sent).
+* New Search Console URL inspection on the Insights tab.
+* New Setup wizard (five steps) and an optional SEO score badge on pages (More SEO tab).
+* Support, only when the plugin is installed: bbPress (discussion structured data, forum trail, replies kept out of search results), BuddyPress (member and group titles and descriptions, profile data, private groups never indexed) and Web Stories (article structured data).
 
 = 3.2.0 =
 * New "More SEO" tab: site verification codes (Google, Bing, Baidu, Yandex, Pinterest, Norton, custom tags); nofollow and new-tab rules for links to other sites, with a never-change list; nofollow for image-file links; remove "category" from category addresses; advanced robots rules (snippet length, image and video preview, noarchive, nosnippet, noimageindex); noindex for empty categories and tags, page 2+ of long posts and archives, and password-protected pages; turn off date archives; capitalise titles; X card type and creator; Facebook app, admin, page and author tags; Slack link-preview labels; article section and tag tags; image alt and title formats; 410 or redirect when a published page is trashed; keep the modified date; link counts (incoming, outgoing); WordPress dashboard SEO box; export and import of settings.

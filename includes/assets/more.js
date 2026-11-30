@@ -37,4 +37,18 @@
 			} ).catch( function ( x ) { msg.textContent = x.message; r.disabled = false; } );
 		}
 	} );
+
+	// Search Console URL inspection.
+	document.addEventListener( 'click', function ( e ) {
+		var b = e.target.closest ? e.target.closest( '[data-ins]' ) : null; if ( ! b || ! window.sidcraftIns ) { return; }
+		var c = window.sidcraftIns, m = $( '#sbs-ins-msg' ), out = $( '#sbs-ins-out' ); m.textContent = '…'; out.textContent = '';
+		post( c, { action: 'sidcraft_rankboost_inspect', url: $( '#sbs-ins-url' ).value || c.home } ).then( function ( d ) {
+			m.textContent = '';
+			var rows = [ [ 'Index status', d.verdict_text + ( d.coverage ? ' (' + d.coverage + ')' : '' ) ], [ 'Last visit by Google', d.last_crawl || '–' ], [ 'Crawled as', d.crawled_as || '–' ], [ 'Robots.txt', d.robots || '–' ], [ 'Indexing allowed', d.indexing || '–' ], [ 'Page fetch', d.fetch || '–' ], [ 'Main address chosen by Google', d.google_canonical || '–' ], [ 'Main address you declared', d.user_canonical || '–' ], [ 'They match', null === d.canonical_match ? '–' : ( d.canonical_match ? 'Yes' : 'No: Google chose a different main address' ) ], [ 'Found in sitemaps', d.sitemaps.length ? d.sitemaps.join( ', ' ) : '–' ], [ 'Mobile', d.mobile || '–' ], [ 'Rich results', ( d.rich || '–' ) + ( d.rich_items.length ? ' (' + d.rich_items.join( ', ' ) + ')' : '' ) ] ];
+			var t = document.createElement( 'table' ); t.className = 'widefat striped'; t.style.maxWidth = '900px';
+			rows.forEach( function ( r ) { var tr = document.createElement( 'tr' ), th = document.createElement( 'th' ), td = document.createElement( 'td' ); th.textContent = r[ 0 ]; td.textContent = r[ 1 ]; tr.appendChild( th ); tr.appendChild( td ); t.appendChild( tr ); } );
+			out.appendChild( t );
+			if ( /^https:\/\/search\.google\.com\//.test( d.link ) ) { var p = document.createElement( 'p' ), a = document.createElement( 'a' ); a.href = d.link; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open in Search Console'; p.appendChild( a ); out.appendChild( p ); }
+		} ).catch( function ( x ) { m.textContent = x.message; } );
+	} );
 }() );

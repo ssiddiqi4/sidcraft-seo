@@ -76,7 +76,7 @@ class Sidcraft_RankBoost_Admin {
 	/* ---------- menu ---------- */
 
 	public static function menu() {
-		add_menu_page( 'Sidcraft Search Boost Suite', 'Sidcraft Search Boost Suite', 'manage_options', 'sidcraft-search-boost-suite', array( __CLASS__, 'page' ), 'dashicons-chart-line', 80 );
+		add_menu_page( 'Sidcraft Search Boost Suite', 'Sidcraft Search Boost Suite', 'sidcraft_rankboost_access', 'sidcraft-search-boost-suite', array( __CLASS__, 'page' ), 'dashicons-chart-line', 80 );
 	}
 
 	public static function register() {
@@ -89,17 +89,18 @@ class Sidcraft_RankBoost_Admin {
 		$settings = array_pop( $t ); $key = 'settings';
 		$t = array_merge( $t, (array) apply_filters( 'sidcraft_rankboost_tabs', array() ) );
 		$t[ $key ] = $settings;
-		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'moreseo', 'locations', 'insights', 'contentai', 'linkgenius', 'aivis', 'aisetup', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings' );
+		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'schematpl', 'podcast', 'moreseo', 'locations', 'insights', 'compete', 'contentai', 'linkgenius', 'aivis', 'aisetup', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings', 'roles', 'setup' );
 		$sorted = array(); foreach ( $order as $k ) { if ( isset( $t[ $k ] ) ) { $sorted[ $k ] = $t[ $k ]; unset( $t[ $k ] ); } }
-		return array_merge( $sorted, $t );
+		return Sidcraft_RankBoost_Roles::filter_tabs( array_merge( $sorted, $t ) );
 	}
 
 	private static function tab_speed() { Sidcraft_RankBoost_Speed_Admin::render(); }
 
 	public static function page() {
-		if ( ! current_user_can( 'manage_options' ) ) { return; }
+		if ( ! current_user_can( 'sidcraft_rankboost_access' ) ) { return; }
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( ! isset( self::tabs()[ $tab ] ) && ! in_array( $tab, array( 'suggest', 'edit' ), true ) ) { $tab = 'overview'; }
+		if ( ! Sidcraft_RankBoost_Roles::can_tab( $tab ) ) { $first = (string) key( self::tabs() ); if ( '' === $first || $first === $tab ) { echo '<div class="wrap"><p>' . esc_html__( 'You do not have access to this page.', 'sidcraft-search-boost-suite' ) . '</p></div>'; return; } $tab = $first; }
 		echo '<div class="wrap sidcraft-search-boost-suite-wrap"><h1>Sidcraft Search Boost Suite</h1><h2 class="nav-tab-wrapper">';
 		foreach ( self::tabs() as $k => $label ) {
 			printf( '<a class="nav-tab %s" href="%s">%s</a>', $k === $tab ? 'nav-tab-active' : '', esc_url( admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=' . $k ) ), esc_html( $label ) );
@@ -406,10 +407,11 @@ class Sidcraft_RankBoost_Admin {
 
 	private static function tab_urls() {
 		global $wpdb;
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY hits DESC, last_seen DESC LIMIT %d', Sidcraft_RankBoost_Redirects::table404(), 100 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		$rows = Sidcraft_RankBoost_RedirectsPlus::rows404( Sidcraft_RankBoost_RedirectsPlus::filters(), 100 );
 		echo '<p>' . esc_html__( 'Addresses on your site that visitors or search engines asked for but that do not exist. Each one is a dead end. Send it to the right page with a click and it is fixed for good.', 'sidcraft-search-boost-suite' ) . '</p>';
 		echo '<p class="description">' . esc_html__( 'Near misses are repaired automatically while the setting “Repair near-miss broken URLs” is on, so what is listed here is what could not be matched with confidence.', 'sidcraft-search-boost-suite' ) . '</p>';
 		self::gone_box();
+		Sidcraft_RankBoost_RedirectsPlus::render_404_panel();
 		if ( ! $rows ) {
 			echo '<div class="sidcraft-search-boost-suite-card sidcraft-search-boost-suite-tone-g" style="display:block;max-width:520px"><b>0</b>' . esc_html__( 'No broken URLs recorded. Nice.', 'sidcraft-search-boost-suite' ) . '</div>';
 			return;
@@ -429,7 +431,7 @@ class Sidcraft_RankBoost_Admin {
 		}
 		self::button( 'urls_dismiss_all', __( 'Dismiss all', 'sidcraft-search-boost-suite' ), array(), 'button', __( 'Remove every address from this list? An address comes back only if someone requests it again.', 'sidcraft-search-boost-suite' ) );
 		echo '</div>';
-		echo '<table class="widefat striped" style="margin-top:12px"><thead><tr><th>' . esc_html__( 'Broken URL', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Visits', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Last seen', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'IP address', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Came from', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Fix it', 'sidcraft-search-boost-suite' ) . '</th></tr></thead><tbody>';
+		echo '<table class="widefat striped" style="margin-top:12px"><thead><tr><th>' . esc_html__( 'Broken URL', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Visits', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'First seen', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Last seen', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'IP address', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Came from', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Fix it', 'sidcraft-search-boost-suite' ) . '</th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
 			$target = $sug[ $r->id ] ? $sug[ $r->id ] : home_url( '/' );
 			echo '<tr><td style="word-break:break-all"><code>' . esc_html( $r->path ) . '</code></td><td>' . (int) $r->hits . '</td><td>' . esc_html( wp_date( get_option( 'date_format' ), strtotime( $r->last_seen . ' UTC' ) ) ) . '</td><td>' . wp_kses( self::ip_cell( $r ), self::kses() ) . '</td><td style="word-break:break-all">';
@@ -627,33 +629,7 @@ class Sidcraft_RankBoost_Admin {
 		}
 	}
 
-	private static function tab_redirects() {
-		global $wpdb;
-		echo '<p>' . esc_html__( 'Redirects are created automatically when a page address changes, and near-miss broken URLs are repaired by themselves. You can also add your own, including patterns that cover many addresses, and import or export a list.', 'sidcraft-search-boost-suite' ) . '</p>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-bottom:10px">';
-		wp_nonce_field( 'sidcraft_rankboost_action' );
-		echo '<input type="hidden" name="action" value="sidcraft_rankboost_action"><input type="hidden" name="do" value="add_redirect">';
-		echo '<select name="kind"><option value="exact">' . esc_html__( 'One address', 'sidcraft-search-boost-suite' ) . '</option><option value="prefix">' . esc_html__( 'Everything starting with…', 'sidcraft-search-boost-suite' ) . '</option><option value="regex">' . esc_html__( 'Pattern (regex)', 'sidcraft-search-boost-suite' ) . '</option></select> ';
-		echo '<input type="text" name="source" placeholder="/old-address" class="regular-text"> → <input type="text" name="target" placeholder="https://example.com/new-address" class="regular-text"> ';
-		echo '<select name="code"><option value="301">301 ' . esc_html__( 'permanent', 'sidcraft-search-boost-suite' ) . '</option><option value="302">302 ' . esc_html__( 'temporary', 'sidcraft-search-boost-suite' ) . '</option><option value="307">307</option><option value="308">308</option><option value="410">410 ' . esc_html__( 'gone (no target needed)', 'sidcraft-search-boost-suite' ) . '</option><option value="451">451</option></select> <button class="button button-primary">' . esc_html__( 'Add redirect', 'sidcraft-search-boost-suite' ) . '</button></form>';
-		echo '<p class="description" style="max-width:860px">' . esc_html__( 'Examples. Everything starting with: /blog-old/ → /blog/* (the * is replaced by the rest of the address). Pattern: ^/product/(\\d+)/ → /shop/$1/ (use $1, $2 for the parts in brackets). Patterns are case-insensitive and are checked in the order they were added, after exact addresses.', 'sidcraft-search-boost-suite' ) . '</p>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" enctype="multipart/form-data" style="display:inline-block;margin:0 10px 8px 0">';
-		wp_nonce_field( 'sidcraft_rankboost_action' );
-		echo '<input type="hidden" name="action" value="sidcraft_rankboost_action"><input type="hidden" name="do" value="csv_import"><input type="file" name="csv" accept=".csv,text/csv"> <button class="button">' . esc_html__( 'Import CSV', 'sidcraft-search-boost-suite' ) . '</button> <span class="description">source,target,code,kind</span></form>';
-		self::button( 'csv_export', __( 'Export CSV', 'sidcraft-search-boost-suite' ) );
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT %d', Sidcraft_RankBoost_Redirects::table(), 300 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
-		echo '<h2>' . esc_html__( 'Redirects', 'sidcraft-search-boost-suite' ) . '</h2><table class="widefat striped"><thead><tr><th>' . esc_html__( 'From', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'To', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Type', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Used', 'sidcraft-search-boost-suite' ) . '</th><th></th></tr></thead><tbody>';
-		foreach ( $rows as $r ) {
-			$kind = isset( $r->kind ) ? $r->kind : 'exact';
-			echo '<tr><td>' . ( 'exact' === $kind ? '' : '<em>' . esc_html( $kind ) . '</em> ' ) . '<code>' . esc_html( $r->source ) . '</code></td><td>' . esc_html( '' !== $r->target ? $r->target : '—' ) . '</td><td>' . esc_html( (int) $r->code . ' · ' . ( $r->auto ? __( 'automatic', 'sidcraft-search-boost-suite' ) : __( 'manual', 'sidcraft-search-boost-suite' ) ) ) . '</td><td>' . (int) $r->hits . '</td><td>';
-			self::button( 'del_redirect', __( 'Delete', 'sidcraft-search-boost-suite' ), array( 'id' => $r->id ) );
-			echo '</td></tr>';
-		}
-		if ( ! $rows ) { echo '<tr><td colspan="5">' . esc_html__( 'None yet.', 'sidcraft-search-boost-suite' ) . '</td></tr>'; }
-		echo '</tbody></table>';
-		/* translators: %s: link to the Broken URLs tab */
-		echo '<p>' . wp_kses_post( sprintf( __( 'Addresses visitors reached that do not exist are listed under %s, where you can fix them.', 'sidcraft-search-boost-suite' ), '<a href="' . esc_url( admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=urls' ) ) . '">' . esc_html__( 'Broken URLs', 'sidcraft-search-boost-suite' ) . '</a>' ) ) . '</p>';
-	}
+	private static function tab_redirects() { Sidcraft_RankBoost_RedirectsPlus::render_redirects(); }
 
 	private static function tab_settings() {
 		$o = Sidcraft_RankBoost_Settings::all();
@@ -859,8 +835,14 @@ class Sidcraft_RankBoost_Admin {
 				break;
 			case 'add_redirect':
 				$tab = 'redirects';
-				$ok  = Sidcraft_RankBoost_Redirects::add( isset( $_POST['source'] ) ? sanitize_text_field( wp_unslash( $_POST['source'] ) ) : '', isset( $_POST['target'] ) ? esc_url_raw( wp_unslash( $_POST['target'] ) ) : '', 0, isset( $_POST['code'] ) ? (int) $_POST['code'] : 301, isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : 'exact' );
+				$ok  = Sidcraft_RankBoost_Redirects::add( isset( $_POST['source'] ) ? sanitize_text_field( wp_unslash( $_POST['source'] ) ) : '', isset( $_POST['target'] ) ? esc_url_raw( wp_unslash( $_POST['target'] ) ) : '', 0, isset( $_POST['code'] ) ? (int) $_POST['code'] : 301, isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : 'exact', ...Sidcraft_RankBoost_RedirectsPlus::window_args() );
 				$msg = $ok ? 'Redirect saved.' : 'Could not save: check both addresses (a pattern must be valid and not match everything).';
+				break;
+			case 'redirect_meta':
+			case 'urls_bulk':
+			case 'urls_csv':
+				$tab = 'redirect_meta' === $do ? 'redirects' : 'urls';
+				$msg = Sidcraft_RankBoost_RedirectsPlus::handle( $do );
 				break;
 			case 'csv_export':
 				nocache_headers(); header( 'Content-Type: text/csv; charset=utf-8' ); header( 'Content-Disposition: attachment; filename="redirects-' . gmdate( 'Y-m-d' ) . '.csv"' );
@@ -888,6 +870,7 @@ class Sidcraft_RankBoost_Admin {
 	/* ---------- post screen ---------- */
 
 	public static function metabox() {
+		if ( ! current_user_can( 'sidcraft_rankboost_edit_seo' ) ) { return; }
 		foreach ( Sidcraft_RankBoost_Util::post_types() as $pt ) { add_meta_box( 'sidcraft_rankboost_box', 'Sidcraft Search Boost Suite', array( __CLASS__, 'box' ), $pt, 'side', 'default' ); }
 	}
 
@@ -910,7 +893,7 @@ class Sidcraft_RankBoost_Admin {
 
 	public static function save_box( $post_id, $post ) {
 		if ( ! isset( $_POST['sidcraft_rankboost_box_nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['sidcraft_rankboost_box_nonce'] ) ), 'sidcraft_rankboost_box' ) ) { return; }
-		if ( wp_is_post_autosave( $post_id ) || ! current_user_can( 'edit_post', $post_id ) ) { return; }
+		if ( wp_is_post_autosave( $post_id ) || ! current_user_can( 'edit_post', $post_id ) || ! current_user_can( 'sidcraft_rankboost_edit_seo' ) ) { return; }
 		foreach ( array( 'title', 'desc', 'focus' ) as $k ) {
 			$v = isset( $_POST[ 'sidcraft_rankboost_' . $k ] ) ? sanitize_text_field( wp_unslash( $_POST[ 'sidcraft_rankboost_' . $k ] ) ) : '';
 			if ( '' === $v ) { delete_post_meta( $post_id, '_sidcraft_rankboost_' . $k ); } else { update_post_meta( $post_id, '_sidcraft_rankboost_' . $k, $v ); }

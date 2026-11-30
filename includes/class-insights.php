@@ -120,5 +120,6 @@ class Sidcraft_RankBoost_Insights {
 		echo '</tbody></table>'; submit_button( __( 'Save connection', 'sidcraft-search-boost-suite' ) ); echo '</form>';
 		Sidcraft_RankBoost_GIndex::render();
 		Sidcraft_RankBoost_RankTracker::render();
+		Sidcraft_RankBoost_Inspect::render();
 	}
 }
