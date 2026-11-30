@@ -112,7 +112,8 @@ class Sidcraft_RankBoost_Podcast {
 		foreach ( self::episodes() as $p ) {
 			$m = self::meta( $p->ID ); $a = self::audio_url( $p ); $sum = $m['summary'] ?: Sidcraft_RankBoost_Meta::auto_description_plain( $p ); $img = $m['image'] ?: (string) get_the_post_thumbnail_url( $p, 'full' );
 			$it = '<item><title>' . self::x( get_the_title( $p ) ) . '</title><link>' . esc_url( get_permalink( $p ) ) . '</link><guid isPermaLink="false">' . esc_xml( get_permalink( $p ) ) . '</guid><pubDate>' . esc_xml( get_post_time( 'r', true, $p ) ) . '</pubDate>';
-			$it .= '<description>' . self::cdata( wp_strip_all_tags( $sum ) ) . '</description><content:encoded>' . self::cdata( wp_kses_post( apply_filters( 'the_content', $p->post_content ) ) ) . '</content:encoded>';
+			$full = apply_filters( 'the_content', $p->post_content ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress's own filter for post text.
+			$it .= '<description>' . self::cdata( wp_strip_all_tags( $sum ) ) . '</description><content:encoded>' . self::cdata( wp_kses_post( $full ) ) . '</content:encoded>';
 			$it .= '<enclosure url="' . esc_url( $a ) . '" length="' . (int) self::length( $a ) . '" type="' . esc_attr( self::mime( $a ) ) . '"/><itunes:summary>' . self::x( $sum ) . '</itunes:summary>';
 			if ( '' !== $m['duration'] ) { $it .= '<itunes:duration>' . (int) self::seconds( $m['duration'] ) . '</itunes:duration>'; }
 			if ( '' !== $m['episode'] ) { $it .= '<itunes:episode>' . (int) $m['episode'] . '</itunes:episode>'; } if ( '' !== $m['season'] ) { $it .= '<itunes:season>' . (int) $m['season'] . '</itunes:season>'; }

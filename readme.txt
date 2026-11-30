@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.3.1
+Stable tag: 3.3.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -239,6 +239,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.3.2 =
+* Plugin Check clean-up (translator comment and placeholder order on the image-text help, notes on two core-hook and key-name warnings).
 
 = 3.3.1 =
 * Setup wizard: five more kinds of site: charity or non-profit; health (doctor, dental, pharmacy or clinic); showbiz (film festival, cinema or theater); religion (church, mosque, synagogue, temple or other place of worship); and real estate. The contact step lets you pick the exact kind, and your choice becomes the structured data of the site. New business kinds in the Schema tab: pharmacy, medical clinic, cinema, theater, entertainment or film festival, place of worship, church, mosque, synagogue, Hindu temple and Buddhist temple.

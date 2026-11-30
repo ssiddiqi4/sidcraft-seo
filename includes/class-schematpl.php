@@ -37,6 +37,7 @@ class Sidcraft_RankBoost_SchemaTpl {
 				}
 			}
 			$cond = function ( $list ) use ( $kinds ) { $o = array(); foreach ( array_slice( (array) $list, 0, 20 ) as $c ) { $k = isset( $c['kind'] ) ? sanitize_key( $c['kind'] ) : ''; if ( ! isset( $kinds[ $k ] ) ) { continue; } $v = trim( sanitize_text_field( (string) ( $c['value'] ?? '' ) ) ); if ( ! in_array( $k, array( 'all', 'front' ), true ) && '' === $v ) { continue; } $o[] = array( 'kind' => $k, 'value' => Sidcraft_RankBoost_Util::sub( $v, 0, 191 ) ); } return $o; };
+			// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- "exclude" is a key of this plugin's own template data, not a query parameter.
 			$out[] = array( 'id' => substr( preg_replace( '/[^a-z0-9]/', '', strtolower( (string) ( $t['id'] ?? '' ) ) ) ?: wp_generate_password( 6, false ), 0, 12 ), 'name' => $name, 'on' => empty( $t['on'] ) ? 0 : 1, 'json' => $json, 'include' => $cond( $t['include'] ?? array() ), 'exclude' => $cond( $t['exclude'] ?? array() ) );
 		}
 		return array( $out, $problems );
