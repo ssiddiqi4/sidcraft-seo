@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           3.3.3
+ * Version:           3.4.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SIDCRAFT_RANKBOOST_VERSION', '3.3.3' );
+define( 'SIDCRAFT_RANKBOOST_VERSION', '3.4.0' );
 define( 'SIDCRAFT_RANKBOOST_FILE', __FILE__ );
 define( 'SIDCRAFT_RANKBOOST_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -51,6 +51,7 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-ai-admin.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-roles.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-frontscore.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-wizard.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-help.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-compete.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-inspect.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-podcast.php';
@@ -155,6 +156,7 @@ add_action(
 			Sidcraft_RankBoost_Insights::init();
 			Sidcraft_RankBoost_AiAdmin::init();
 			Sidcraft_RankBoost_Wizard::init();
+			Sidcraft_RankBoost_Help::init();
 			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['moreseo'] = __( 'More SEO', 'sidcraft-search-boost-suite' ); $t['locations'] = __( 'Local SEO', 'sidcraft-search-boost-suite' ); $t['roles'] = __( 'Roles', 'sidcraft-search-boost-suite' ); $t['schematpl'] = __( 'Schema templates', 'sidcraft-search-boost-suite' ); $t['podcast'] = __( 'Podcast', 'sidcraft-search-boost-suite' ); $t['compete'] = __( 'Competitor check', 'sidcraft-search-boost-suite' ); $t['setup'] = __( 'Setup wizard', 'sidcraft-search-boost-suite' ); return $t; } );
 			add_action( 'sidcraft_rankboost_render_tab_moreseo', array( 'Sidcraft_RankBoost_Extras', 'render_tab' ) );
 			add_action( 'sidcraft_rankboost_render_tab_locations', array( 'Sidcraft_RankBoost_Locations', 'render_tab' ) );

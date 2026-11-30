@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.3.3
+Stable tag: 3.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -67,6 +67,7 @@ Keys are stored encrypted with the salts in your wp-config.php and are never sho
 1. Upload the `sidcraft-search-boost-suite` folder to `/wp-content/plugins/`, or install it from the Plugins screen.
 2. Activate **Sidcraft Search Boost Suite**.
 3. That is all. Open **Sidcraft Search Boost Suite** in the admin menu to see how your pages score, and press **Run audit now** to check everything straight away.
+4. Open the **Help** tab for the illustrated User Guide: browse by topic or search it. The same guide is in the plugin's `docs` folder (open `docs/index.html`).
 
 == Frequently Asked Questions ==
 
@@ -239,6 +240,10 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.4.0 =
+* New: a detailed, illustrated User Guide (34 pages with screenshots, in the `docs` folder) and a **Help** tab in the dashboard that shows it, with search and a sidebar to browse. Every screen also has a "Help for this screen" link to the matching guide page.
+* The guide works offline, loads nothing from other sites and follows light and dark mode.
 
 = 3.3.3 =
 * Fix: the Roles feature asked for translated text while WordPress was still starting, which WordPress 6.7 and newer report as "translation loading was triggered too early" (seen in Query Monitor). It now uses plain keys at that point and translates only when a screen is drawn.

@@ -133,6 +133,7 @@ class Sidcraft_RankBoost_Roles {
 	}
 
 	public static function can_tab( $tab ) {
+		if ( 'help' === $tab ) { return current_user_can( 'sidcraft_rankboost_access' ); }
 		if ( current_user_can( 'manage_options' ) && ! self::elevated_only() ) { return true; }
 		$a = self::tab_areas()[ $tab ] ?? ''; return '' !== $a && current_user_can( 'sidcraft_rankboost_' . $a );
 	}

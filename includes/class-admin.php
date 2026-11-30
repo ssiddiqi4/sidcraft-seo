@@ -89,7 +89,7 @@ class Sidcraft_RankBoost_Admin {
 		$settings = array_pop( $t ); $key = 'settings';
 		$t = array_merge( $t, (array) apply_filters( 'sidcraft_rankboost_tabs', array() ) );
 		$t[ $key ] = $settings;
-		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'schematpl', 'podcast', 'moreseo', 'locations', 'insights', 'compete', 'contentai', 'linkgenius', 'aivis', 'aisetup', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings', 'roles', 'setup' );
+		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'schematpl', 'podcast', 'moreseo', 'locations', 'insights', 'compete', 'contentai', 'linkgenius', 'aivis', 'aisetup', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings', 'roles', 'setup', 'help' );
 		$sorted = array(); foreach ( $order as $k ) { if ( isset( $t[ $k ] ) ) { $sorted[ $k ] = $t[ $k ]; unset( $t[ $k ] ); } }
 		return Sidcraft_RankBoost_Roles::filter_tabs( array_merge( $sorted, $t ) );
 	}
@@ -106,6 +106,7 @@ class Sidcraft_RankBoost_Admin {
 			printf( '<a class="nav-tab %s" href="%s">%s</a>', $k === $tab ? 'nav-tab-active' : '', esc_url( admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=' . $k ) ), esc_html( $label ) );
 		}
 		echo '</h2>';
+		if ( 'help' !== $tab ) { Sidcraft_RankBoost_Help::context_link( $tab ); }
 		if ( isset( $_GET['done'] ) ) { echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['done'] ) ) ) . '</p></div>'; } // phpcs:ignore WordPress.Security.NonceVerification
 		if ( method_exists( __CLASS__, 'tab_' . $tab ) ) { call_user_func( array( __CLASS__, 'tab_' . $tab ) ); } else { do_action( 'sidcraft_rankboost_render_tab_' . $tab ); }
 		echo '</div>';
