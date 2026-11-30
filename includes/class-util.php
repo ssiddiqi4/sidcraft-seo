@@ -12,6 +12,7 @@ class Sidcraft_RankBoost_Util {
 	public static function pos( $h, $n ) { return function_exists( 'mb_strpos' ) ? mb_strpos( (string) $h, (string) $n ) : strpos( (string) $h, (string) $n ); }
 	public static function ipos( $h, $n ) { return function_exists( 'mb_stripos' ) ? mb_stripos( (string) $h, (string) $n ) : stripos( (string) $h, (string) $n ); }
 	public static function rpos( $h, $n ) { return function_exists( 'mb_strrpos' ) ? mb_strrpos( (string) $h, (string) $n ) : strrpos( (string) $h, (string) $n ); }
+	public static function upper_first( $s ) { $s = (string) $s; return function_exists( 'mb_strtoupper' ) ? mb_strtoupper( mb_substr( $s, 0, 1 ) ) . mb_substr( $s, 1 ) : ucfirst( $s ); }
 	public static function lower( $s ) { return function_exists( 'mb_strtolower' ) ? mb_strtolower( (string) $s ) : strtolower( (string) $s ); }
 
 	/** Name of another active SEO plugin, or '' when there is none. */

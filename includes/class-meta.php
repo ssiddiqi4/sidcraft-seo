@@ -220,6 +220,7 @@ class Sidcraft_RankBoost_Meta {
 				}
 				$card = 'summary_large_image';
 			}
+			$card = apply_filters( 'sidcraft_rankboost_twitter_card', $card, $c );
 			if ( 'article' === $c['type'] && $c['post'] ) {
 				$out[] = '<meta property="article:published_time" content="' . esc_attr( get_the_date( 'c', $c['post'] ) ) . '" />';
 				$out[] = '<meta property="article:modified_time" content="' . esc_attr( get_the_modified_date( 'c', $c['post'] ) ) . '" />';

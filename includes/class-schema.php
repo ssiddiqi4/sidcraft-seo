@@ -75,7 +75,7 @@ class Sidcraft_RankBoost_Schema {
 				if ( $author ) { $art['author'] = array( '@type' => 'Person', 'name' => $author->display_name, 'url' => get_author_posts_url( $author->ID ) ); }
 				if ( ! empty( $c['image']['url'] ) ) { $art['image'] = array( $c['image']['url'] ); }
 				$cats = get_the_category( $post->ID );
-				if ( $cats ) { $art['articleSection'] = wp_list_pluck( $cats, 'name' ); }
+				if ( $cats ) { $pc = Sidcraft_RankBoost_Primary::term( $post, 'category' ); $names = wp_list_pluck( $cats, 'name' ); if ( $pc ) { $names = array_values( array_unique( array_merge( array( $pc->name ), $names ) ) ); } $art['articleSection'] = $names; }
 				$graph[] = $art;
 			}
 
@@ -95,7 +95,7 @@ class Sidcraft_RankBoost_Schema {
 		$anc   = array_reverse( get_post_ancestors( $post ) );
 		foreach ( $anc as $id ) { $items[] = array( 'name' => get_the_title( $id ), 'url' => get_permalink( $id ) ); }
 		if ( 'post' === $post->post_type ) {
-			$cats = get_the_category( $post->ID );
+			$cats = get_the_category( $post->ID ); $pc = Sidcraft_RankBoost_Primary::term( $post, 'category' ); if ( $pc ) { $cats = array( $pc ); }
 			if ( $cats ) { $items[] = array( 'name' => $cats[0]->name, 'url' => get_category_link( $cats[0] ) ); }
 		}
 		$items[] = array( 'name' => get_the_title( $post ), 'url' => $url );

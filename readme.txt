@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.1.2
+Stable tag: 3.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,6 +49,8 @@ No other external services are used. No data is collected by the plugin author.
 * **Chrome UX Report API** (`https://chromeuxreport.googleapis.com/`), only if you tick "check Core Web Vitals" and add a key: the address of up to 40 of your pages a day is sent to Google to get real-visitor speed data. Same terms and privacy links as above.
 * **Bing Webmaster API** (`https://ssl.bing.com/webmaster/api.svc/`), only if you add a key: your site address and API key are sent to Bing to read your top search phrases. Privacy: https://privacy.microsoft.com/privacystatement
 
+* **Google Indexing API** (`https://indexing.googleapis.com/`, sign-in at `https://oauth2.googleapis.com/token`), only if you tick it under Insights and choose content types: when a page of a chosen type is published, updated or unpublished, or when you press the button, its address is sent to Google with the service-account key you saved. Nothing else is sent. Terms: https://policies.google.com/terms and https://policies.google.com/privacy
+* **Rank tracker** uses the Search Console API described above: the phrases you list are sent to Google to read their daily position for your site.
 The service-account file and the keys are stored encrypted with the salts in your wp-config.php and are never shown again.
 
 **AI features (Content AI, Link Genius, AI Visibility; all off until you pick a service under AI Setup: the AI connection built into WordPress 7.0+, or your own key).** You choose the service and pay it directly. Requests are made only when you press a button, or when you switch on the scheduled AI Visibility check.
@@ -139,6 +141,10 @@ It does not write or improve your content. Short pages are flagged, not lengthen
 
 No. Results are shown to you first. Articles are saved as drafts. Titles, descriptions and image descriptions are saved only for the rows you tick. Link suggestions are added only when you press the button. Automatic link rules are yours; you can switch them off with one tick.
 
+= What did version 3.2 add? =
+
+A More SEO tab (verification codes, link rules, robots and noindex rules, social tags, image text formats, deleted-page handling, link counts, settings export and import), a primary category, Local SEO with several locations and a KML file, a sitemap page for visitors (`[sidcraft_sitemap]`), eight more structured-data types, the Google Indexing API for job and live-stream pages, and a Rank tracker fed by Search Console.
+
 = Do I need to set anything up? =
 
 No. All automatic features are on by default. Settings exist only if you want to switch something off.
@@ -227,6 +233,14 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.2.0 =
+* New "More SEO" tab: site verification codes (Google, Bing, Baidu, Yandex, Pinterest, Norton, custom tags); nofollow and new-tab rules for links to other sites, with a never-change list; nofollow for image-file links; remove "category" from category addresses; advanced robots rules (snippet length, image and video preview, noarchive, nosnippet, noimageindex); noindex for empty categories and tags, page 2+ of long posts and archives, and password-protected pages; turn off date archives; capitalise titles; X card type and creator; Facebook app, admin, page and author tags; Slack link-preview labels; article section and tag tags; image alt and title formats; 410 or redirect when a published page is trashed; keep the modified date; link counts (incoming, outgoing); WordPress dashboard SEO box; export and import of settings.
+* New primary category for posts (used by breadcrumbs, structured data, titles and %category% addresses).
+* New Local SEO tab: Locations content type with LocalBusiness structured data and a KML file (/locations.kml); shortcodes [sidcraft_contact], [sidcraft_locations] and [sidcraft_sitemap] (a sitemap page for visitors).
+* New structured data types: job posting, course, book, movie, software app, service, dataset, fact check.
+* New Google Indexing API (for job posting and live-stream pages) and a Rank tracker (daily position of chosen phrases from Search Console), both on the Insights tab.
+* New custom-field variables in templates: %%cf_fieldname%% (works with Advanced Custom Fields).
 
 = 3.1.2 =
 * The Overview card is now titled "Other plugins from the same author" and the readme lists the same plugins.

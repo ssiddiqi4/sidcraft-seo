@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           3.1.2
+ * Version:           3.2.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SIDCRAFT_RANKBOOST_VERSION', '3.1.2' );
+define( 'SIDCRAFT_RANKBOOST_VERSION', '3.2.0' );
 define( 'SIDCRAFT_RANKBOOST_FILE', __FILE__ );
 define( 'SIDCRAFT_RANKBOOST_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -48,6 +48,12 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-contentai.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-linkgenius.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-visibility.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-ai-admin.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-extras.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-primary.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-htmlsitemap.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-locations.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-gindex.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-ranktracker.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-autopilot.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-rest.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-breadcrumbs.php';
@@ -88,7 +94,7 @@ register_activation_hook( __FILE__, array( 'Sidcraft_RankBoost_Redirects', 'inst
 register_activation_hook( __FILE__, array( 'Sidcraft_RankBoost_Audit', 'schedule' ) );
 register_activation_hook( __FILE__, array( 'Sidcraft_VS_DB', 'install' ) );
 register_deactivation_hook( __FILE__, array( 'Sidcraft_RankBoost_Audit', 'unschedule' ) );
-register_deactivation_hook( __FILE__, function () { foreach ( array( 'sidcraft_rankboost_gsc_sync', 'sidcraft_rankboost_digest', 'sidcraft_rankboost_cwv', 'sidcraft_rankboost_vis_daily', 'sidcraft_rankboost_vis_more' ) as $h ) { wp_clear_scheduled_hook( $h ); } wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_send' ); wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_write' ); Sidcraft_RankBoost_Sitemap::delete_files(); } );
+register_deactivation_hook( __FILE__, function () { foreach ( array( 'sidcraft_rankboost_gsc_sync', 'sidcraft_rankboost_digest', 'sidcraft_rankboost_cwv', 'sidcraft_rankboost_vis_daily', 'sidcraft_rankboost_vis_more', 'sidcraft_rankboost_rt_sync' ) as $h ) { wp_clear_scheduled_hook( $h ); } wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_send' ); wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_write' ); Sidcraft_RankBoost_Sitemap::delete_files(); } );
 register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( 'sidcraft_vs_purge' ); } );
 register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( Sidcraft_RankBoost_DbClean::HOOK ); wp_clear_scheduled_hook( Sidcraft_RankBoost_Cache::CLEAR_HOOK ); wp_clear_scheduled_hook( Sidcraft_RankBoost_Cache::HOOK, array( 0 ) ); Sidcraft_RankBoost_Cache::clear_all(); wp_clear_scheduled_hook( Sidcraft_RankBoost_Unlinked::EVENT ); } );
 
@@ -119,6 +125,12 @@ add_action(
 		Sidcraft_RankBoost_ContentAI::init();
 		Sidcraft_RankBoost_LinkGenius::init();
 		Sidcraft_RankBoost_Visibility::init();
+		Sidcraft_RankBoost_Extras::init();
+		Sidcraft_RankBoost_Primary::init();
+		Sidcraft_RankBoost_HtmlSitemap::init();
+		Sidcraft_RankBoost_Locations::init();
+		Sidcraft_RankBoost_GIndex::init();
+		Sidcraft_RankBoost_RankTracker::init();
 		Sidcraft_VS_DB::maybe_upgrade();
 		Sidcraft_VS_Tracker::init();
 		if ( is_admin() ) {
@@ -126,6 +138,15 @@ add_action(
 			Sidcraft_RankBoost_Bulk::init();
 			Sidcraft_RankBoost_Insights::init();
 			Sidcraft_RankBoost_AiAdmin::init();
+			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['moreseo'] = __( 'More SEO', 'sidcraft-search-boost-suite' ); $t['locations'] = __( 'Local SEO', 'sidcraft-search-boost-suite' ); return $t; } );
+			add_action( 'sidcraft_rankboost_render_tab_moreseo', array( 'Sidcraft_RankBoost_Extras', 'render_tab' ) );
+			add_action( 'sidcraft_rankboost_render_tab_locations', array( 'Sidcraft_RankBoost_Locations', 'render_tab' ) );
+			add_action( 'admin_init', function () {
+				register_setting( 'sidcraft_rankboost_x_group', Sidcraft_RankBoost_Extras::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_Extras', 'sanitize' ), 'default' => Sidcraft_RankBoost_Extras::defaults() ) );
+				register_setting( 'sidcraft_rankboost_loc_group', Sidcraft_RankBoost_Locations::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_Locations', 'sanitize' ), 'default' => Sidcraft_RankBoost_Locations::defaults() ) );
+				register_setting( 'sidcraft_rankboost_gi_group', Sidcraft_RankBoost_GIndex::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_GIndex', 'sanitize' ), 'default' => Sidcraft_RankBoost_GIndex::defaults() ) );
+			} );
+			add_action( 'admin_enqueue_scripts', function ( $hook ) { $tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : ''; if ( false !== strpos( (string) $hook, 'sidcraft-search-boost-suite' ) && in_array( $tab, array( 'moreseo', 'insights' ), true ) ) { wp_enqueue_script( 'sidcraft-sbs-more', plugins_url( 'includes/assets/more.js', SIDCRAFT_RANKBOOST_FILE ), array(), SIDCRAFT_RANKBOOST_VERSION, true ); } } ); // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only.
 			Sidcraft_RankBoost_Migrate::init();
 			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['appearance'] = __( 'Search appearance', 'sidcraft-search-boost-suite' ); return $t; } );
 			add_action( 'sidcraft_rankboost_render_tab_appearance', array( 'Sidcraft_RankBoost_Templates', 'render_tab' ) );

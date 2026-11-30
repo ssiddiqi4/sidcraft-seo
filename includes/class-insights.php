@@ -118,5 +118,7 @@ class Sidcraft_RankBoost_Insights {
 		echo '<tr><th>' . esc_html__( 'Weekly report', 'sidcraft-search-boost-suite' ) . '</th><td><label><input type="checkbox" name="' . $n . '[digest_on]" value="1" ' . checked( ! empty( $o['digest_on'] ), true, false ) . '> ' . esc_html__( 'Email a weekly summary', 'sidcraft-search-boost-suite' ) . '</label> <input type="email" class="regular-text" name="' . $n . '[digest_email]" value="' . esc_attr( $o['digest_email'] ) . '" placeholder="' . esc_attr( get_option( 'admin_email' ) ) . '"></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '<tr><th>' . esc_html__( 'Minimum impressions', 'sidcraft-search-boost-suite' ) . '</th><td><input type="number" class="small-text" min="1" name="' . $n . '[min_impr]" value="' . (int) $o['min_impr'] . '"> <span class="description">' . esc_html__( 'for the “closest to page one” and click-rate lists', 'sidcraft-search-boost-suite' ) . '</span></td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '</tbody></table>'; submit_button( __( 'Save connection', 'sidcraft-search-boost-suite' ) ); echo '</form>';
+		Sidcraft_RankBoost_GIndex::render();
+		Sidcraft_RankBoost_RankTracker::render();
 	}
 }

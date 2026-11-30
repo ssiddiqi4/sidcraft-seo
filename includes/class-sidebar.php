@@ -25,7 +25,7 @@ class Sidcraft_RankBoost_Sidebar {
 		$types = array(); foreach ( Sidcraft_RankBoost_SchemaBuilder::types() as $k => $t ) { $types[ $k ] = array( 'label' => $t['label'], 'fields' => (object) $t['fields'] ); }
 		wp_add_inline_script( 'sidcraft-sbs-sidebar', 'window.sidcraftSbs=' . wp_json_encode( array(
 			'home' => home_url( '/' ), 'siteName' => Sidcraft_RankBoost_Meta::site_name(), 'sep' => trim( (string) Sidcraft_RankBoost_Settings::get( 'title_sep' ) ) ?: '|', 'favicon' => get_site_icon_url( 32 ),
-			'isEnglish' => 0 === strpos( determine_locale(), 'en' ), 'aiReady' => Sidcraft_RankBoost_Llm::ready(), 'aiSetup' => admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=aisetup' ), 'lgUrl' => admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=linkgenius' ), 'schemaTypes' => $types,
+			'isEnglish' => 0 === strpos( determine_locale(), 'en' ), 'lockOn' => (bool) Sidcraft_RankBoost_Extras::get( 'lock_on' ), 'aiReady' => Sidcraft_RankBoost_Llm::ready(), 'aiSetup' => admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=aisetup' ), 'lgUrl' => admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=linkgenius' ), 'schemaTypes' => $types,
 		) ) . ';', 'before' );
 		wp_set_script_translations( 'sidcraft-sbs-sidebar', 'sidcraft-search-boost-suite' );
 	}

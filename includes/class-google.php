@@ -53,29 +53,30 @@ class Sidcraft_RankBoost_Google {
 	private static function b64( $s ) { return rtrim( strtr( base64_encode( $s ), '+/', '-_' ), '=' ); }
 
 	/** The signed request for a Google access token (RS256 JWT). Returned for testing as well as used by token(). */
-	public static function assertion( array $acct, $now = null ) {
-		$now = $now ?: time();
+	public static function assertion( array $acct, $now = null, $scope = null ) {
+		$now = $now ?: time(); $scope = $scope ?: self::SCOPE;
 		$h = self::b64( wp_json_encode( array( 'alg' => 'RS256', 'typ' => 'JWT' ) ) );
-		$c = self::b64( wp_json_encode( array( 'iss' => $acct['client_email'], 'scope' => self::SCOPE, 'aud' => $acct['token_uri'] ?? 'https://oauth2.googleapis.com/token', 'iat' => $now, 'exp' => $now + 3600 ) ) );
+		$c = self::b64( wp_json_encode( array( 'iss' => $acct['client_email'], 'scope' => $scope, 'aud' => $acct['token_uri'] ?? 'https://oauth2.googleapis.com/token', 'iat' => $now, 'exp' => $now + 3600 ) ) );
 		$sig = ''; if ( ! openssl_sign( $h . '.' . $c, $sig, $acct['private_key'], OPENSSL_ALGO_SHA256 ) ) { return ''; }
 		return $h . '.' . $c . '.' . self::b64( $sig );
 	}
 
-	public static function token() {
-		$t = get_transient( 'sidcraft_rankboost_gtoken' ); if ( is_string( $t ) && '' !== $t ) { return $t; }
+	public static function token( $scope = null ) {
+		$tk = 'sidcraft_rankboost_gtoken' . ( $scope && self::SCOPE !== $scope ? '_' . md5( $scope ) : '' );
+		$t = get_transient( $tk ); if ( is_string( $t ) && '' !== $t ) { return $t; }
 		$a = self::account(); if ( ! $a ) { return new WP_Error( 'sbs_g', __( 'No Google key saved.', 'sidcraft-search-boost-suite' ) ); }
-		$as = self::assertion( $a ); if ( '' === $as ) { return new WP_Error( 'sbs_g', __( 'The private key in the file could not be used.', 'sidcraft-search-boost-suite' ) ); }
+		$as = self::assertion( $a, null, $scope ); if ( '' === $as ) { return new WP_Error( 'sbs_g', __( 'The private key in the file could not be used.', 'sidcraft-search-boost-suite' ) ); }
 		$r = wp_remote_post( $a['token_uri'] ?? 'https://oauth2.googleapis.com/token', array( 'timeout' => 15, 'body' => array( 'grant_type' => 'urn:ietf:params:oauth:grant-type:jwt-bearer', 'assertion' => $as ) ) );
 		if ( is_wp_error( $r ) ) { return $r; }
 		$j = json_decode( (string) wp_remote_retrieve_body( $r ), true );
 		if ( empty( $j['access_token'] ) ) { return new WP_Error( 'sbs_g', sprintf( /* translators: %s: Google's message */ __( 'Google refused the key: %s', 'sidcraft-search-boost-suite' ), (string) ( $j['error_description'] ?? $j['error'] ?? 'HTTP ' . wp_remote_retrieve_response_code( $r ) ) ) ); }
-		set_transient( 'sidcraft_rankboost_gtoken', $j['access_token'], max( 60, (int) ( $j['expires_in'] ?? 3600 ) - 120 ) );
+		set_transient( $tk, $j['access_token'], max( 60, (int) ( $j['expires_in'] ?? 3600 ) - 120 ) );
 		return $j['access_token'];
 	}
 
 	/** POST JSON to a Google API with the access token. Returns the decoded array or WP_Error. */
-	public static function api( $url, array $body ) {
-		$t = self::token(); if ( is_wp_error( $t ) ) { return $t; }
+	public static function api( $url, array $body, $scope = null ) {
+		$t = self::token( $scope ); if ( is_wp_error( $t ) ) { return $t; }
 		$r = wp_remote_post( $url, array( 'timeout' => 40, 'headers' => array( 'Authorization' => 'Bearer ' . $t, 'Content-Type' => 'application/json' ), 'body' => wp_json_encode( $body ) ) );
 		if ( is_wp_error( $r ) ) { return $r; }
 		$code = (int) wp_remote_retrieve_response_code( $r ); $j = json_decode( (string) wp_remote_retrieve_body( $r ), true );

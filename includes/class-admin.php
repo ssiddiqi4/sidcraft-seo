@@ -89,7 +89,7 @@ class Sidcraft_RankBoost_Admin {
 		$settings = array_pop( $t ); $key = 'settings';
 		$t = array_merge( $t, (array) apply_filters( 'sidcraft_rankboost_tabs', array() ) );
 		$t[ $key ] = $settings;
-		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'insights', 'contentai', 'linkgenius', 'aivis', 'aisetup', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings' );
+		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'moreseo', 'locations', 'insights', 'contentai', 'linkgenius', 'aivis', 'aisetup', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings' );
 		$sorted = array(); foreach ( $order as $k ) { if ( isset( $t[ $k ] ) ) { $sorted[ $k ] = $t[ $k ]; unset( $t[ $k ] ); } }
 		return array_merge( $sorted, $t );
 	}

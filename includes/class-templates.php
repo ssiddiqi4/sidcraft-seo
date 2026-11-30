@@ -62,14 +62,18 @@ class Sidcraft_RankBoost_Templates {
 		if ( '' === trim( (string) $tpl ) ) { return ''; }
 		$sep = trim( (string) Sidcraft_RankBoost_Settings::get( 'title_sep' ) ) ?: '|';
 		$val = function ( $name ) use ( $o, $sep ) {
-			$post = $o['post'] ?? null; $term = $o['term'] ?? null; $user = $o['user'] ?? null; $pt = $o['pt'] ?? ( $post ? $post->post_type : '' );
+			$post = $o['post'] ?? null;
+			if ( 0 === strpos( $name, 'cf_' ) ) { // %%cf_fieldname%%: a custom field (also works with Advanced Custom Fields).
+				$key = substr( $name, 3 ); if ( ! $post || '' === $key || 0 === strpos( $key, '_' ) ) { return ''; }
+				$v = get_post_meta( $post->ID, $key, true ); return is_scalar( $v ) ? Sidcraft_RankBoost_Util::clean( wp_strip_all_tags( (string) $v ) ) : '';
+			} $term = $o['term'] ?? null; $user = $o['user'] ?? null; $pt = $o['pt'] ?? ( $post ? $post->post_type : '' );
 			switch ( $name ) {
 				case 'title':    return $post ? Sidcraft_RankBoost_Util::clean( get_the_title( $post ) ) : ( $term ? $term->name : ( $user ? $user->display_name : ( $o['title'] ?? '' ) ) );
 				case 'sitename': return Sidcraft_RankBoost_Meta::site_name();
 				case 'sitedesc': return trim( wp_strip_all_tags( get_bloginfo( 'description' ) ) );
 				case 'sep':      return $sep;
 				case 'excerpt':  return $post ? Sidcraft_RankBoost_Meta::auto_description_plain( $post ) : '';
-				case 'category': if ( $post ) { $c = get_the_category( $post->ID ); return $c ? $c[0]->name : ''; } return '';
+				case 'category': if ( $post ) { $pc = Sidcraft_RankBoost_Primary::term( $post, 'category' ); if ( $pc ) { return $pc->name; } $c = get_the_category( $post->ID ); return $c ? $c[0]->name : ''; } return '';
 				case 'tag':      if ( $post ) { $t = get_the_tags( $post->ID ); return $t ? reset( $t )->name : ''; } return '';
 				case 'date':     return $post ? get_the_date( '', $post ) : '';
 				case 'modified': return $post ? get_the_modified_date( '', $post ) : '';
@@ -87,7 +91,7 @@ class Sidcraft_RankBoost_Templates {
 			}
 			return '';
 		};
-		$s = preg_replace_callback( '/%%([a-z_]+)%%/i', function ( $m ) use ( $val ) { return (string) $val( strtolower( $m[1] ) ); }, (string) $tpl );
+		$s = preg_replace_callback( '/%%([a-z0-9_\-]+)%%/i', function ( $m ) use ( $val ) { return (string) $val( 0 === stripos( $m[1], 'cf_' ) ? 'cf_' . substr( $m[1], 3 ) : strtolower( $m[1] ) ); }, (string) $tpl );
 		$s = preg_replace( '/\s+/', ' ', $s );
 		$q = preg_quote( $sep, '/' );
 		$s = preg_replace( '/(?:\s*' . $q . '\s*){2,}/u', ' ' . $sep . ' ', $s );          // two separators in a row (an empty variable between them).

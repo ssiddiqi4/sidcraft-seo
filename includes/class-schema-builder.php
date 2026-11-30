@@ -121,6 +121,24 @@ class Sidcraft_RankBoost_SchemaBuilder {
 			'LocalBusiness' => array( 'label' => __( 'Local business (this page)', 'sidcraft-search-boost-suite' ), 'fields' => array( 'name' => array( 'Business name', 'text' ), 'kind' => array( 'Type', 'select', self::business_kinds() ), 'phone' => array( 'Phone', 'text' ), 'street' => array( 'Street', 'text' ), 'city' => array( 'City', 'text' ), 'region' => array( 'Region / state', 'text' ), 'postal' => array( 'Postal code', 'text' ), 'country' => array( 'Country code (US, GB…)', 'text' ), 'lat' => array( 'Latitude', 'text' ), 'lon' => array( 'Longitude', 'text' ), 'price_range' => array( 'Price range ($$)', 'text' ), 'hours' => array( 'Opening hours, one per line (Mo-Fr 09:00-17:00)', 'textarea' ), 'image' => array( 'Image URL', 'url' ) ) ),
 			'Person' => array( 'label' => __( 'Person (profile page)', 'sidcraft-search-boost-suite' ), 'fields' => array( 'name' => array( 'Name', 'text' ), 'job_title' => array( 'Job title', 'text' ), 'image' => array( 'Photo URL', 'url' ), 'same_as' => array( 'Profiles (one address per line)', 'textarea' ), 'description' => array( 'Short bio', 'textarea' ) ) ),
 			'Review' => array( 'label' => __( 'Review', 'sidcraft-search-boost-suite' ), 'fields' => array( 'item_name' => array( 'What is reviewed', 'text' ), 'item_type' => array( 'Kind of thing', 'select', array( 'Product' => 'Product', 'Book' => 'Book', 'Movie' => 'Movie', 'SoftwareApplication' => 'App / software', 'Course' => 'Course', 'Restaurant' => 'Restaurant', 'Thing' => 'Other' ) ), 'rating' => array( 'Rating (1-5)', 'text' ), 'author' => array( 'Reviewer', 'text' ), 'body' => array( 'Review text', 'textarea' ), 'image' => array( 'Image URL', 'url' ) ) ),
+			'JobPosting' => array( 'label' => __( 'Job posting', 'sidcraft-search-boost-suite' ), 'fields' => array(
+				'title' => array( 'Job title', 'text' ), 'description' => array( 'Description', 'textarea' ), 'date_posted' => array( 'Date posted (2026-12-01)', 'text' ), 'valid_through' => array( 'Apply by (2026-12-31)', 'text' ),
+				'employment' => array( 'Employment type', 'select', array( 'FULL_TIME' => 'Full time', 'PART_TIME' => 'Part time', 'CONTRACTOR' => 'Contractor', 'TEMPORARY' => 'Temporary', 'INTERN' => 'Intern', 'VOLUNTEER' => 'Volunteer', 'PER_DIEM' => 'Per diem', 'OTHER' => 'Other' ) ),
+				'company' => array( 'Hiring company', 'text' ), 'company_url' => array( 'Company website', 'url' ), 'company_logo' => array( 'Company logo URL', 'url' ),
+				'street' => array( 'Street address', 'text' ), 'city' => array( 'City', 'text' ), 'region' => array( 'State / region', 'text' ), 'postal' => array( 'Postal code', 'text' ), 'country' => array( 'Country code (US, GB…)', 'text' ),
+				'remote' => array( 'Remote work', 'select', array( '' => 'On site', 'TELECOMMUTE' => 'Fully remote' ) ),
+				'salary_min' => array( 'Salary from', 'text' ), 'salary_max' => array( 'Salary to', 'text' ), 'currency' => array( 'Currency', 'text' ), 'salary_unit' => array( 'Paid per', 'select', array( 'YEAR' => 'Year', 'MONTH' => 'Month', 'WEEK' => 'Week', 'DAY' => 'Day', 'HOUR' => 'Hour' ) ),
+			) ),
+			'Course' => array( 'label' => __( 'Course', 'sidcraft-search-boost-suite' ), 'fields' => array( 'name' => array( 'Course name', 'text' ), 'description' => array( 'Description', 'textarea' ), 'provider' => array( 'Provider (school or company)', 'text' ), 'provider_url' => array( 'Provider website', 'url' ) ) ),
+			'Book' => array( 'label' => __( 'Book', 'sidcraft-search-boost-suite' ), 'fields' => array( 'name' => array( 'Title', 'text' ), 'author' => array( 'Author', 'text' ), 'isbn' => array( 'ISBN', 'text' ), 'image' => array( 'Cover image URL', 'url' ), 'rating_value' => array( 'Average rating (1-5)', 'text' ), 'rating_count' => array( 'Number of ratings', 'text' ) ) ),
+			'Movie' => array( 'label' => __( 'Movie', 'sidcraft-search-boost-suite' ), 'fields' => array( 'name' => array( 'Title', 'text' ), 'description' => array( 'Description', 'textarea' ), 'image' => array( 'Poster URL', 'url' ), 'director' => array( 'Director', 'text' ), 'date_created' => array( 'Release year or date', 'text' ), 'rating_value' => array( 'Average rating (1-5)', 'text' ), 'rating_count' => array( 'Number of ratings', 'text' ) ) ),
+			'SoftwareApplication' => array( 'label' => __( 'Software app', 'sidcraft-search-boost-suite' ), 'fields' => array(
+				'name' => array( 'App name', 'text' ), 'description' => array( 'Description', 'textarea' ), 'os' => array( 'Operating system (Android, iOS, Windows…)', 'text' ), 'category' => array( 'Category', 'select', array( 'BusinessApplication' => 'Business', 'GameApplication' => 'Game', 'MobileApplication' => 'Mobile', 'DesignApplication' => 'Design', 'EducationalApplication' => 'Education', 'MultimediaApplication' => 'Multimedia', 'UtilitiesApplication' => 'Utilities', 'WebApplication' => 'Web' ) ),
+				'price' => array( 'Price (0 for free)', 'text' ), 'currency' => array( 'Currency', 'text' ), 'rating_value' => array( 'Average rating (1-5)', 'text' ), 'rating_count' => array( 'Number of ratings', 'text' ),
+			) ),
+			'Service' => array( 'label' => __( 'Service', 'sidcraft-search-boost-suite' ), 'fields' => array( 'name' => array( 'Service name', 'text' ), 'description' => array( 'Description', 'textarea' ), 'service_type' => array( 'Type of service', 'text' ), 'provider' => array( 'Provider', 'text' ), 'area' => array( 'Area served', 'text' ), 'price' => array( 'Price from', 'text' ), 'currency' => array( 'Currency', 'text' ), 'image' => array( 'Image URL', 'url' ) ) ),
+			'Dataset' => array( 'label' => __( 'Dataset', 'sidcraft-search-boost-suite' ), 'fields' => array( 'name' => array( 'Dataset name', 'text' ), 'description' => array( 'Description (50+ characters)', 'textarea' ), 'creator' => array( 'Creator', 'text' ), 'license' => array( 'License address', 'url' ), 'download_url' => array( 'Download address', 'url' ), 'format' => array( 'File format (CSV, JSON…)', 'text' ) ) ),
+			'ClaimReview' => array( 'label' => __( 'Fact check', 'sidcraft-search-boost-suite' ), 'fields' => array( 'claim' => array( 'Claim being checked', 'textarea' ), 'claimant' => array( 'Who made the claim', 'text' ), 'rating_text' => array( 'Verdict (True, False, Misleading…)', 'text' ), 'rating_value' => array( 'Verdict score (1 = false … 5 = true)', 'text' ), 'author' => array( 'Fact-checker name', 'text' ) ) ),
 			'FAQPage' => array( 'label' => __( 'FAQ (typed here)', 'sidcraft-search-boost-suite' ), 'fields' => array( 'items' => array( 'Questions, one per line ("Question? | Answer")', 'textarea' ) ) ),
 		);
 	}
@@ -235,6 +253,56 @@ class Sidcraft_RankBoost_SchemaBuilder {
 				if ( empty( $f['item_name'] ) || ! isset( $f['rating'] ) || ! is_numeric( $f['rating'] ) || empty( $f['author'] ) ) { return null; }
 				$n = array( '@type' => 'Review', '@id' => $url . '#review', 'itemReviewed' => array( '@type' => $f['item_type'] ?? 'Thing', 'name' => $f['item_name'] ), 'reviewRating' => array( '@type' => 'Rating', 'ratingValue' => (float) $f['rating'], 'bestRating' => 5, 'worstRating' => 1 ), 'author' => array( '@type' => 'Person', 'name' => $f['author'] ), 'reviewBody' => $f['body'] ?? '', 'datePublished' => $post ? get_the_date( 'c', $post ) : '' );
 				if ( ! empty( $f['image'] ) ) { $n['itemReviewed']['image'] = $f['image']; }
+				break;
+			case 'JobPosting':
+				if ( empty( $f['title'] ) || empty( $f['description'] ) || empty( $f['date_posted'] ) || empty( $f['company'] ) ) { return null; }
+				$remote = ! empty( $f['remote'] ); if ( ! $remote && empty( $f['city'] ) && empty( $f['street'] ) ) { return null; }
+				$n = array( '@type' => 'JobPosting', '@id' => $url . '#job', 'title' => $f['title'], 'description' => $f['description'], 'datePosted' => $f['date_posted'], 'hiringOrganization' => array_filter( array( '@type' => 'Organization', 'name' => $f['company'], 'sameAs' => $f['company_url'] ?? '', 'logo' => $f['company_logo'] ?? '' ) ) );
+				if ( ! empty( $f['valid_through'] ) ) { $n['validThrough'] = $f['valid_through']; }
+				if ( ! empty( $f['employment'] ) ) { $n['employmentType'] = $f['employment']; }
+				if ( $remote ) { $n['jobLocationType'] = 'TELECOMMUTE'; if ( ! empty( $f['country'] ) ) { $n['applicantLocationRequirements'] = array( '@type' => 'Country', 'name' => strtoupper( $f['country'] ) ); } }
+				if ( ! empty( $f['city'] ) || ! empty( $f['street'] ) ) { $n['jobLocation'] = array( '@type' => 'Place', 'address' => array_filter( array( '@type' => 'PostalAddress', 'streetAddress' => $f['street'] ?? '', 'addressLocality' => $f['city'] ?? '', 'addressRegion' => $f['region'] ?? '', 'postalCode' => $f['postal'] ?? '', 'addressCountry' => strtoupper( $f['country'] ?? '' ) ) ) ); }
+				if ( isset( $f['salary_min'] ) && is_numeric( $f['salary_min'] ) ) { $v = array( '@type' => 'QuantitativeValue', 'unitText' => $f['salary_unit'] ?? 'YEAR' ); if ( isset( $f['salary_max'] ) && is_numeric( $f['salary_max'] ) ) { $v['minValue'] = (float) $f['salary_min']; $v['maxValue'] = (float) $f['salary_max']; } else { $v['value'] = (float) $f['salary_min']; } $n['baseSalary'] = array( '@type' => 'MonetaryAmount', 'currency' => strtoupper( $f['currency'] ?? 'USD' ), 'value' => $v ); }
+				break;
+			case 'Course':
+				if ( empty( $f['name'] ) || empty( $f['description'] ) || empty( $f['provider'] ) ) { return null; }
+				$n = array( '@type' => 'Course', '@id' => $url . '#course', 'name' => $f['name'], 'description' => $f['description'], 'provider' => array_filter( array( '@type' => 'Organization', 'name' => $f['provider'], 'sameAs' => $f['provider_url'] ?? '' ) ) );
+				break;
+			case 'Book':
+				if ( empty( $f['name'] ) || empty( $f['author'] ) ) { return null; }
+				$n = array( '@type' => 'Book', '@id' => $url . '#book', 'name' => $f['name'], 'author' => array( '@type' => 'Person', 'name' => $f['author'] ) );
+				if ( ! empty( $f['isbn'] ) ) { $n['isbn'] = $f['isbn']; } $img = self::image_for( $f, $c ); if ( $img ) { $n['image'] = $img; } $ar = self::rating( $f ); if ( $ar ) { $n['aggregateRating'] = $ar; }
+				break;
+			case 'Movie':
+				if ( empty( $f['name'] ) || empty( $f['image'] ) ) { return null; }
+				$n = array( '@type' => 'Movie', '@id' => $url . '#movie', 'name' => $f['name'], 'image' => $f['image'] );
+				if ( ! empty( $f['description'] ) ) { $n['description'] = $f['description']; } if ( ! empty( $f['director'] ) ) { $n['director'] = array( '@type' => 'Person', 'name' => $f['director'] ); } if ( ! empty( $f['date_created'] ) ) { $n['dateCreated'] = $f['date_created']; } $ar = self::rating( $f ); if ( $ar ) { $n['aggregateRating'] = $ar; }
+				break;
+			case 'SoftwareApplication':
+				if ( empty( $f['name'] ) ) { return null; }
+				$n = array( '@type' => 'SoftwareApplication', '@id' => $url . '#app', 'name' => $f['name'], 'url' => $url );
+				foreach ( array( 'description' => 'description', 'os' => 'operatingSystem', 'category' => 'applicationCategory' ) as $k => $pp ) { if ( ! empty( $f[ $k ] ) ) { $n[ $pp ] = $f[ $k ]; } }
+				if ( isset( $f['price'] ) && is_numeric( $f['price'] ) ) { $n['offers'] = array( '@type' => 'Offer', 'price' => (string) $f['price'], 'priceCurrency' => strtoupper( $f['currency'] ?? 'USD' ) ); }
+				$ar = self::rating( $f ); if ( $ar ) { $n['aggregateRating'] = $ar; }
+				if ( empty( $n['offers'] ) && empty( $n['aggregateRating'] ) ) { return null; } // Google needs a price or a rating.
+				break;
+			case 'Service':
+				if ( empty( $f['name'] ) ) { return null; }
+				$n = array( '@type' => 'Service', '@id' => $url . '#service', 'name' => $f['name'], 'url' => $url );
+				foreach ( array( 'description' => 'description', 'service_type' => 'serviceType', 'area' => 'areaServed' ) as $k => $pp ) { if ( ! empty( $f[ $k ] ) ) { $n[ $pp ] = $f[ $k ]; } }
+				if ( ! empty( $f['provider'] ) ) { $n['provider'] = array( '@type' => 'Organization', 'name' => $f['provider'] ); } $img = self::image_for( $f, $c ); if ( $img ) { $n['image'] = $img; }
+				if ( isset( $f['price'] ) && is_numeric( $f['price'] ) ) { $n['offers'] = array( '@type' => 'Offer', 'price' => (string) $f['price'], 'priceCurrency' => strtoupper( $f['currency'] ?? 'USD' ) ); }
+				break;
+			case 'Dataset':
+				if ( empty( $f['name'] ) || empty( $f['description'] ) ) { return null; }
+				$n = array( '@type' => 'Dataset', '@id' => $url . '#dataset', 'name' => $f['name'], 'description' => $f['description'], 'url' => $url );
+				if ( ! empty( $f['creator'] ) ) { $n['creator'] = array( '@type' => 'Organization', 'name' => $f['creator'] ); } if ( ! empty( $f['license'] ) ) { $n['license'] = $f['license']; }
+				if ( ! empty( $f['download_url'] ) ) { $n['distribution'] = array( '@type' => 'DataDownload', 'contentUrl' => $f['download_url'], 'encodingFormat' => $f['format'] ?? '' ); }
+				break;
+			case 'ClaimReview':
+				if ( empty( $f['claim'] ) || empty( $f['rating_text'] ) ) { return null; }
+				$n = array( '@type' => 'ClaimReview', '@id' => $url . '#claim', 'url' => $url, 'claimReviewed' => $f['claim'], 'reviewRating' => array_filter( array( '@type' => 'Rating', 'alternateName' => $f['rating_text'], 'ratingValue' => isset( $f['rating_value'] ) && is_numeric( $f['rating_value'] ) ? (string) $f['rating_value'] : '', 'bestRating' => '5', 'worstRating' => '1' ) ), 'author' => array( '@type' => 'Organization', 'name' => ! empty( $f['author'] ) ? $f['author'] : Sidcraft_RankBoost_Meta::site_name() ) );
+				if ( ! empty( $f['claimant'] ) ) { $n['itemReviewed'] = array( '@type' => 'Claim', 'author' => array( '@type' => 'Organization', 'name' => $f['claimant'] ) ); }
 				break;
 			case 'FAQPage':
 				$qa = array();

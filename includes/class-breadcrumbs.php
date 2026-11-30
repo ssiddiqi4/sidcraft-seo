@@ -35,7 +35,7 @@ class Sidcraft_RankBoost_Breadcrumbs {
 				foreach ( get_object_taxonomies( $post->post_type, 'objects' ) as $tax ) {
 					if ( ! $tax->public || ! $tax->hierarchical || 'post_format' === $tax->name ) { continue; }
 					$terms = get_the_terms( $post->ID, $tax->name );
-					if ( is_array( $terms ) && $terms ) { $deep = $terms[0]; foreach ( $terms as $t ) { if ( count( get_ancestors( $t->term_id, $tax->name ) ) > count( get_ancestors( $deep->term_id, $tax->name ) ) ) { $deep = $t; } } $items = array_merge( $items, $term_chain( $deep ) ); break; }
+					if ( is_array( $terms ) && $terms ) { $deep = $terms[0]; foreach ( $terms as $t ) { if ( count( get_ancestors( $t->term_id, $tax->name ) ) > count( get_ancestors( $deep->term_id, $tax->name ) ) ) { $deep = $t; } } $pr = Sidcraft_RankBoost_Primary::term( $post, $tax->name ); if ( $pr ) { $deep = $pr; } $items = array_merge( $items, $term_chain( $deep ) ); break; }
 				}
 			}
 			$items[] = array( get_the_title( $post ), '' );
