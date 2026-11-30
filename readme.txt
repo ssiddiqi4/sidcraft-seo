@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.0.3
+Stable tag: 3.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -50,6 +50,13 @@ No other external services are used. No data is collected by the plugin author.
 * **Bing Webmaster API** (`https://ssl.bing.com/webmaster/api.svc/`), only if you add a key: your site address and API key are sent to Bing to read your top search phrases. Privacy: https://privacy.microsoft.com/privacystatement
 
 The service-account file and the keys are stored encrypted with the salts in your wp-config.php and are never shown again.
+
+**AI features (Content AI, Link Genius, AI Visibility; all off until you add your own key under AI Setup).** You choose the service and pay it directly. Requests are made only when you press a button, or when you switch on the scheduled AI Visibility check.
+
+* **OpenAI** (`https://api.openai.com/`), **Anthropic** (`https://api.anthropic.com/`), **Google Gemini** (`https://generativelanguage.googleapis.com/`), **Perplexity** (`https://api.perplexity.ai/`), or an OpenAI-compatible address you type in: the text you type or the page text you select (capped in length) is sent with your key to write titles, descriptions, articles, anchors and keyword variations. Bulk image descriptions send a reduced copy of each image you pick. AI Visibility sends only the questions you list, and a short passage about your brand from each answer to judge its tone. Terms and privacy are those of the service you choose: https://openai.com/policies, https://www.anthropic.com/legal, https://ai.google.dev/gemini-api/terms, https://www.perplexity.ai/hub/legal
+* **Serper.dev** (`https://google.serper.dev/`) or **Brave Search API** (`https://api.search.brave.com/`), only if you add a key: the keyword you research is sent to get the current top results. Your server then reads those public pages (it sends them an ordinary page request) to measure length, headings and links. Terms: https://serper.dev/terms and https://brave.com/search/api/
+
+Keys are stored encrypted with the salts in your wp-config.php and are never shown again. A daily request limit (default 300) stops a runaway bill. The plugin author receives nothing.
 
 == Installation ==
 
@@ -119,6 +126,18 @@ Every automatic action has an on/off switch under **Sidcraft Search Boost Suite 
 **What it cannot do**
 It does not write or improve your content. Short pages are flagged, not lengthened. The score and the main phrase are guidance, not a ranking guarantee. IndexNow helps Bing and similar engines; Google finds pages through the sitemap.
 
+
+= What are Content AI, Link Genius and AI Visibility? =
+
+**Content AI** (needs your own AI key): 45 writing tools; keyword and search-result research (recommended length, headings, links, pictures and shared terms from the pages that rank now, when you connect a search-results service, or a clearly labelled AI estimate when you do not); long-form articles written section by section and saved as drafts, never published; bulk SEO titles and descriptions and bulk image descriptions that you review before saving; a RankBot assistant with 140+ starter prompts; and an AI tab in the editor sidebar for titles, descriptions, main phrases, intros and FAQs.
+
+**Link Genius:** finds words in a page that match another page's title or main phrase and adds the link in one click, with undo; shows which pages could link to a page nothing links to; keyword rules with variations (the AI can suggest them) that link while the page is shown without changing the saved text; bulk replace of one address with another. The matching runs on your server; the AI is used only when you ask for variations or a better anchor.
+
+**AI Visibility:** asks ChatGPT, Gemini, Claude and Perplexity the questions you list, with web search on, and records whether your brand is named, where in a list, whether your site is cited, the tone, which sites are cited and which competitors are named, with a score and history. The answers come from each service's developer interface and are not identical to what one person sees in an app, so treat the score as a trend.
+
+= Does the AI publish anything or change my pages on its own? =
+
+No. Results are shown to you first. Articles are saved as drafts. Titles, descriptions and image descriptions are saved only for the rows you tick. Link suggestions are added only when you press the button. Automatic link rules are yours; you can switch them off with one tick.
 
 = Do I need to set anything up? =
 
@@ -199,6 +218,12 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.1.0 =
+* New: Content AI (45 writing tools, keyword and search-result research, long-form drafts, bulk titles/descriptions, bulk image descriptions, RankBot assistant, editor sidebar AI tab).
+* New: Link Genius (link suggestions with one-click add and undo, pages-that-need-links, automatic keyword links with variations, bulk address update).
+* New: AI Visibility (ChatGPT, Gemini, Claude and Perplexity answers checked for brand mentions, citations, tone and competitors; score, history, weekly or monthly schedule).
+* New: AI Setup (your own keys, encrypted; daily request limit; optional live search-results service).
 
 = 3.0.3 =
 * The shop setting now reads "Sidcraft Commerce or WooCommerce", with Sidcraft Commerce linking to its page on WordPress.org.

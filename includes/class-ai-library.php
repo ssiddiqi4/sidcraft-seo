@@ -1,0 +1,232 @@
+<?php
+if ( ! defined( 'ABSPATH' ) ) { exit; }
+
+/** The built-in templates: writing tools for Content AI and the starter prompts for the RankBot assistant. Plain data, no network. */
+class Sidcraft_RankBoost_AiLibrary {
+
+	/**
+	 * Writing tools. id => array( group, label, input, instruction ).
+	 * input: topic (a short subject), text (existing text to work on) or both. {topic} and {text} are replaced.
+	 */
+	public static function tools() {
+		$t = array(
+			// Blog and long form.
+			'outline'      => array( 'blog', 'Blog post outline', 'topic', 'Create a detailed outline for a blog post about {topic}: a working title, an introduction idea, 6 to 9 H2 sections each with 2 to 4 bullet points, an FAQ section with 4 questions, and a conclusion idea.' ),
+			'ideas'        => array( 'blog', 'Blog post ideas', 'topic', 'Give 15 specific blog post ideas about {topic}. For each give a title and the search intent it serves (learn, compare, buy, solve).' ),
+			'intro'        => array( 'blog', 'Introduction', 'both', 'Write an engaging introduction of 80 to 120 words for an article about {topic}. Start with a direct, useful sentence that answers the main question, then say what the reader will learn. Context: {text}' ),
+			'conclusion'   => array( 'blog', 'Conclusion', 'both', 'Write a conclusion of 60 to 100 words for an article about {topic}: sum up the key points and end with one clear next step. Context: {text}' ),
+			'paragraph'    => array( 'blog', 'Paragraph writer', 'both', 'Write one clear, factual paragraph of about 120 words about {topic}. Notes to use: {text}' ),
+			'listicle'     => array( 'blog', 'List post', 'topic', 'Write a list article: "10 {topic}" style. Give a title, a 50-word introduction, ten numbered items each with a heading and 2 sentences, and a one-line closing.' ),
+			'howto'        => array( 'blog', 'How-to steps', 'topic', 'Write numbered how-to steps for: {topic}. Each step has a short heading and 1 to 3 sentences. Add a "What you need" list first and a "Common mistakes" list at the end.' ),
+			'faq'          => array( 'blog', 'FAQ questions and answers', 'both', 'Write 6 frequently asked questions about {topic} with short, direct answers of 30 to 60 words each. Use only information that is true in general or given here: {text}' ),
+			'compare'      => array( 'blog', 'Comparison article', 'topic', 'Write the structure and draft text for a comparison: {topic}. Include a short verdict, a comparison table in HTML, pros and cons of each option, and who each option is best for.' ),
+			'case_study'   => array( 'blog', 'Case study template', 'both', 'Turn these notes into a case study with the sections Challenge, Solution, Results (use only numbers given), and Takeaways. Notes: {text}. Subject: {topic}' ),
+			'expand'       => array( 'rewrite', 'Expand text', 'text', 'Expand the text below to roughly twice the length by adding useful detail and examples, without inventing facts. Keep the same voice.' ),
+			'shorten'      => array( 'rewrite', 'Shorten text', 'text', 'Shorten the text below to about half the length. Keep every key fact.' ),
+			'rewrite'      => array( 'rewrite', 'Rewrite for clarity', 'text', 'Rewrite the text below so it is clearer and easier to read (short sentences, active voice, grade 8 reading level). Keep the meaning.' ),
+			'tone_friendly' => array( 'rewrite', 'Friendly tone', 'text', 'Rewrite the text below in a warm, friendly tone. Keep the facts.' ),
+			'tone_pro'     => array( 'rewrite', 'Professional tone', 'text', 'Rewrite the text below in a confident, professional tone. Keep the facts.' ),
+			'fix_grammar'  => array( 'rewrite', 'Fix grammar and spelling', 'text', 'Correct grammar, spelling and punctuation in the text below. Change nothing else. Return only the corrected text.' ),
+			'summarize'    => array( 'rewrite', 'Summary', 'text', 'Summarize the text below in 3 sentences, then give 5 key takeaways as bullets.' ),
+			'translate'    => array( 'rewrite', 'Translate to English', 'text', 'Translate the text below into natural English. Keep names, numbers and formatting.' ),
+			'answer_box'   => array( 'rewrite', 'Quotable answer', 'both', 'Write a self-contained answer of 40 to 55 words to the question "{topic}" that an AI assistant or a featured snippet could quote word for word. Facts to use: {text}' ),
+			// Titles, meta and social.
+			'meta_title'   => array( 'meta', 'SEO titles', 'both', 'Write 8 SEO page titles of 45 to 60 characters for a page about {topic}. Put the main phrase near the start, make them specific and clickable, no clickbait. Page text: {text}' ),
+			'meta_desc'    => array( 'meta', 'Meta descriptions', 'both', 'Write 6 meta descriptions of 130 to 155 characters for a page about {topic}. Include the main phrase once and a reason to click. Page text: {text}' ),
+			'og'           => array( 'meta', 'Open Graph tags', 'both', 'Write an Open Graph title (under 60 characters) and description (under 110 characters) for sharing a page about {topic}. Page text: {text}' ),
+			'slug'         => array( 'meta', 'URL slugs', 'topic', 'Suggest 8 short URL slugs (2 to 5 lowercase words with hyphens) for a page about {topic}.' ),
+			'headlines'    => array( 'meta', 'Headline variations', 'topic', 'Write 12 headline variations for {topic} in these styles: how-to, list, question, benefit, curiosity, and numbers.' ),
+			'alt'          => array( 'meta', 'Image description (alt text)', 'topic', 'Write 5 alt text options (under 125 characters, no "image of") for a picture showing: {topic}' ),
+			'keywords'     => array( 'meta', 'Related keywords', 'topic', 'List 30 related search phrases for {topic} grouped by intent: informational, commercial, transactional, local. Mark 5 long-tail phrases that are easy to rank for.' ),
+			'schema_faq'   => array( 'meta', 'FAQ schema (JSON-LD)', 'both', 'Write valid FAQPage JSON-LD for the questions and answers below. Output only the JSON. {text} {topic}' ),
+			'tw'           => array( 'social', 'X (Twitter) posts', 'both', 'Write 5 posts under 270 characters promoting {topic}. Vary the angle. No hashtag spam (at most 2). Material: {text}' ),
+			'li'           => array( 'social', 'LinkedIn post', 'both', 'Write a LinkedIn post of 120 to 170 words about {topic} with a hook line, short paragraphs and a question at the end. Material: {text}' ),
+			'fb'           => array( 'social', 'Facebook post', 'both', 'Write a friendly Facebook post of 60 to 90 words about {topic} with a call to action. Material: {text}' ),
+			'ig'           => array( 'social', 'Instagram caption', 'both', 'Write 3 Instagram captions about {topic} (first line is a hook) and 12 relevant hashtags. Material: {text}' ),
+			'yt'           => array( 'social', 'YouTube title and description', 'both', 'Write 5 YouTube titles (under 70 characters) and one description (120 words, with a short chapter list placeholder) for a video about {topic}. Material: {text}' ),
+			// Selling.
+			'product'      => array( 'shop', 'Product description', 'both', 'Write a product description for {topic}: a 2-sentence summary, 5 benefit bullets, and a short paragraph. Use only the facts given and mark missing specifications with [placeholder]. Facts: {text}' ),
+			'product_short' => array( 'shop', 'Short product blurb', 'both', 'Write a 25-word product blurb for {topic}. Facts: {text}' ),
+			'category'     => array( 'shop', 'Category page text', 'topic', 'Write a 120-word introduction for a shop category page: {topic}. Mention what is in the category, how to choose, and one reassurance (shipping, returns) as a [placeholder].' ),
+			'review_reply' => array( 'shop', 'Reply to a review', 'text', 'Write a polite, specific reply to this customer review. Thank them, address their point, and do not promise anything that is not stated. Review: {text}' ),
+			'local'        => array( 'shop', 'Local business description', 'both', 'Write a 100-word description of the local business: {topic}. Mention the area served and what makes it different. Facts: {text}' ),
+			'service'      => array( 'shop', 'Service page copy', 'both', 'Write the copy for a service page about {topic}: headline, 2-sentence intro, 4 benefit blocks, process in 3 steps, and a call to action. Facts: {text}' ),
+			'about'        => array( 'shop', 'About us page', 'both', 'Write an About page of about 200 words for {topic}. Use only the facts given and mark gaps with [placeholder]. Facts: {text}' ),
+			// Email and ads.
+			'email_subject' => array( 'ads', 'Email subject lines', 'both', 'Write 10 email subject lines (under 50 characters) for {topic}. Include 3 with a question and 2 with a number. Material: {text}' ),
+			'email'        => array( 'ads', 'Marketing email', 'both', 'Write a marketing email about {topic} with a subject, preview text, a short body (120 words) and one call to action. Material: {text}' ),
+			'google_ad'    => array( 'ads', 'Google Ads text', 'both', 'Write 8 Google Ads headlines (max 30 characters) and 4 descriptions (max 90 characters) for {topic}. Material: {text}' ),
+			'meta_ad'      => array( 'ads', 'Facebook ad text', 'both', 'Write 3 Facebook ad versions (primary text, headline under 40 characters, description under 30) for {topic}. Material: {text}' ),
+			'cta'          => array( 'ads', 'Call-to-action buttons', 'topic', 'Write 12 short call-to-action button labels (2 to 4 words) for {topic}.' ),
+			'press'        => array( 'ads', 'Press release', 'both', 'Write a press release (300 words) announcing {topic}. Use only the facts given and mark gaps with [placeholder]. Facts: {text}' ),
+		);
+		$o = array(); foreach ( $t as $id => $d ) { $o[ $id ] = array( 'group' => $d[0], 'label' => $d[1], 'in' => $d[2], 'do' => $d[3] ); }
+		return $o;
+	}
+
+	public static function tool_groups() {
+		return array( 'blog' => __( 'Blog and long form', 'sidcraft-search-boost-suite' ), 'rewrite' => __( 'Rewrite and polish', 'sidcraft-search-boost-suite' ), 'meta' => __( 'Titles, descriptions and tags', 'sidcraft-search-boost-suite' ), 'social' => __( 'Social media', 'sidcraft-search-boost-suite' ), 'shop' => __( 'Products, shops and local business', 'sidcraft-search-boost-suite' ), 'ads' => __( 'Email and ads', 'sidcraft-search-boost-suite' ) );
+	}
+
+	/** Starter prompts for the assistant. "Group|Title|Prompt" lines; [brackets] are for you to fill in. */
+	public static function prompts() {
+		$lines = array(
+			// SEO strategy.
+			'SEO|Keyword map|Build a keyword map for a website about [topic]: 5 pillar topics with 8 supporting keywords each, and the page type that should target each.',
+			'SEO|Content gap|List 15 questions people ask about [topic] that a small site could answer better than the big sites, with the search intent for each.',
+			'SEO|Search intent check|For the keyword "[keyword]", tell me the likely search intent and what type of page (guide, list, product, tool) would satisfy it.',
+			'SEO|Title tag review|Review this title tag for click appeal and keyword placement and give 5 better versions: [title]',
+			'SEO|Meta description review|Review this meta description and give 5 better versions under 155 characters: [description]',
+			'SEO|Pillar and cluster plan|Plan a topic cluster for [topic]: one pillar page, 10 cluster posts, and how they should link to each other.',
+			'SEO|Internal linking plan|Given these pages: [list of pages], suggest which pages should link to which, and the anchor text to use.',
+			'SEO|Featured snippet|Write a 45-word answer to "[question]" formatted to win a featured snippet, plus a list version.',
+			'SEO|People also ask|List 12 "People also ask" style questions about [keyword] and group them by theme.',
+			'SEO|Long-tail ideas|Suggest 25 long-tail keywords for [topic] with low competition and clear buying or learning intent.',
+			'SEO|Seasonal content|Which seasonal or yearly content should a [type of site] publish and when? Give a 12-month calendar.',
+			'SEO|Refresh old post|This post is old. List what to update (facts, dates, sections, links) and what to add: [paste post]',
+			'SEO|Cannibalization check|These pages may compete for the same keyword: [urls and titles]. Tell me how to decide which one to keep and how to merge the others.',
+			'SEO|Backlink ideas|Suggest 15 ethical ways a [type of site] can earn links (resources, data, partnerships), with an outreach angle for each.',
+			'SEO|Outreach email|Write a short, polite outreach email asking for a link to [page] from a site about [topic]. No flattery, one clear reason.',
+			'SEO|Competitor analysis plan|Give me a step-by-step plan to analyze three competitors for [keyword]: what to check and how to turn it into tasks.',
+			'SEO|SEO audit checklist|Give me a prioritized SEO audit checklist for a [type of site] with the 20 most important checks.',
+			'SEO|Redirect plan|I am changing these URLs: [old and new]. Give me a redirect plan and the mistakes to avoid.',
+			'SEO|Site migration|Write a migration checklist for moving [site] from [old setup] to [new setup] without losing rankings.',
+			'SEO|Robots and sitemap|Explain what to allow and block in robots.txt for a WordPress site with [features], and what the sitemap should include.',
+			// Content.
+			'Content|Article brief|Write a content brief for an article titled "[title]": audience, goal, outline, key points, sources to cite, and internal links to add.',
+			'Content|Write a first draft|Write a first draft of 900 words for "[title]" using this outline: [outline]. Mark any fact I must verify with [check].',
+			'Content|Improve my draft|Edit this draft for clarity, flow and structure. List the changes you made: [paste draft]',
+			'Content|Readability|Rewrite this at a grade 8 reading level without losing meaning: [paste text]',
+			'Content|Stronger opening|Give me 5 stronger opening paragraphs for this article: [paste intro]',
+			'Content|Subheadings|Suggest better H2 and H3 headings for this text so it is easy to scan: [paste text]',
+			'Content|Expert quotes plan|List the kinds of experts I should quote for an article about [topic] and 5 questions to ask each.',
+			'Content|Statistics to find|Which statistics would make an article about [topic] more credible, and what kind of source should I look for?',
+			'Content|Examples and stories|Suggest 5 real-world examples or short stories I could use to illustrate [topic].',
+			'Content|Checklist version|Turn this article into a printable checklist: [paste text]',
+			'Content|Glossary|Write a glossary of 15 terms for [topic] with one-sentence definitions.',
+			'Content|Beginner guide|Outline a beginner guide to [topic] that assumes no prior knowledge.',
+			'Content|Advanced guide|Outline an advanced guide to [topic] for people who already know the basics.',
+			'Content|Myths|Write a "myths vs facts" section about [topic] with 6 items.',
+			'Content|Pros and cons|Write balanced pros and cons for [product or choice], with who it suits.',
+			'Content|Newsletter|Turn this article into a 150-word newsletter item with a hook and a link placeholder: [paste text]',
+			'Content|Repurpose|Repurpose this article into: a LinkedIn post, 3 tweets, an email and a short video script: [paste text]',
+			'Content|Video script|Write a 90-second video script about [topic] with a hook, three points, and a call to action.',
+			'Content|Podcast outline|Outline a 20-minute podcast episode about [topic] with intro, segments and questions.',
+			'Content|Title and slug|Suggest 10 titles and a matching slug for an article about [topic].',
+			// Social.
+			'Social|30-day plan|Create a 30-day social media content plan for a [type of business] with a theme per week.',
+			'Social|Post series|Write a 5-post series on [topic] with a consistent hook style.',
+			'Social|Hashtag set|Suggest 15 relevant hashtags for [topic] grouped by reach (broad, niche, branded).',
+			'Social|Reply templates|Write 6 reply templates for common comments and questions about [product or service].',
+			'Social|Poll ideas|Give me 10 poll questions about [topic] that my audience would enjoy answering.',
+			'Social|Carousel|Outline a 8-slide carousel on [topic]: one idea per slide with a short headline.',
+			'Social|Thread|Write a 8-post thread explaining [topic] simply, with a hook and a closing question.',
+			'Social|Bio|Write 5 profile bios (under 150 characters) for a [type of business].',
+			'Social|Event post|Write a post announcing [event] on [date] with a clear call to action.',
+			'Social|Crisis reply|Write a calm, honest public reply to a complaint about [issue] that does not make promises we cannot keep.',
+			'Social|Behind the scenes|Suggest 12 behind-the-scenes post ideas for [type of business].',
+			'Social|User content|Write a post asking customers to share photos of [product] with a hashtag.',
+			'Social|Short video ideas|Give 15 short video ideas for [type of business] that need no special equipment.',
+			'Social|Best times|Explain how to find the best posting times for my audience using free analytics.',
+			'Social|Social proof|Write 3 posts that show customer results in an honest way without exaggeration.',
+			// Email.
+			'Email|Welcome series|Write a 4-email welcome series for new subscribers of [business].',
+			'Email|Abandoned cart|Write a 3-email abandoned cart sequence for [store] that is helpful, not pushy.',
+			'Email|Win-back|Write a win-back email for customers who have not bought in 6 months.',
+			'Email|Product launch|Write a launch email for [product] with subject, preview text, body and call to action.',
+			'Email|Newsletter ideas|Give 20 newsletter topic ideas for [audience].',
+			'Email|Subject line test|Write 10 subject line pairs for A/B testing for [campaign].',
+			'Email|Thank you|Write a thank-you email after a purchase that sets expectations and asks for nothing.',
+			'Email|Review request|Write a short email asking for a review after delivery of [product].',
+			'Email|Sale announcement|Write a sale announcement email for [offer] ending [date].',
+			'Email|Re-engagement|Write a 2-email sequence to re-engage inactive subscribers, ending with an easy unsubscribe.',
+			'Email|Event reminder|Write a reminder email for [event] with what to bring and where to go.',
+			'Email|Cold outreach|Write a short cold email to [type of company] offering [service], with one clear benefit and no hype.',
+			// E-commerce.
+			'Shop|Product page audit|Audit this product page text for clarity, trust and SEO and list the 10 fixes in priority order: [paste]',
+			'Shop|Buying guide|Outline a buying guide for [product category] with the questions a buyer should ask.',
+			'Shop|Size and fit|Write a clear size and fit guide section for [product].',
+			'Shop|Return policy|Write a plain-language returns policy summary from these terms: [terms]',
+			'Shop|Shipping FAQ|Write a shipping FAQ with 8 questions from these facts: [facts]',
+			'Shop|Gift guide|Write a gift guide for [occasion] featuring these products: [list]',
+			'Shop|Bundle ideas|Suggest 8 product bundles from this catalog and a name and one-line pitch for each: [catalog]',
+			'Shop|Upsell text|Write a short upsell message for people adding [product] to the cart.',
+			'Shop|Category SEO|Write an SEO title, description and 100-word intro for the category [category].',
+			'Shop|Comparison table|Write a comparison table in HTML for these products: [products and specs]',
+			'Shop|Review summary|Summarize these customer reviews into pros, cons and common questions: [reviews]',
+			'Shop|Review requests|Write 3 short ways to ask for a review on the thank-you page.',
+			'Shop|Out of stock|Write the message for an out-of-stock product page that keeps the customer.',
+			'Shop|Sale banner|Write 10 short banner texts for a [percent] off sale.',
+			'Shop|Loyalty program|Describe a simple loyalty program for [store] in 150 words.',
+			// Local.
+			'Local|Google Business post|Write a Google Business Profile post for [offer or news].',
+			'Local|Services list|Write short descriptions for these services for a local site: [services]',
+			'Local|Area pages|Outline a service-area page for [town] that is useful and not a copy of other towns.',
+			'Local|Review replies|Write replies to a 5-star and a 2-star review for [business].',
+			'Local|Local FAQ|Write 8 FAQs a customer of a [business type] in [town] would ask.',
+			'Local|Opening hours text|Write a friendly paragraph about opening hours and holiday changes: [hours]',
+			'Local|Directions|Write clear directions and parking information from these notes: [notes]',
+			'Local|Community post|Write a post about our involvement in [local event].',
+			'Local|Citations checklist|List the directories and listings a [business type] should be present in and the data to keep consistent.',
+			'Local|Seasonal offer|Write a seasonal offer announcement for [business] for [season].',
+			// Ads.
+			'Ads|Keyword themes|Suggest ad group themes and 10 keywords each for [business].',
+			'Ads|Negative keywords|List negative keywords I should add for a campaign selling [product].',
+			'Ads|Landing page|Write the hero section, 3 benefits and a call to action for a landing page about [offer].',
+			'Ads|Ad variations|Write 5 variations of this ad for testing: [ad]',
+			'Ads|Audience ideas|Suggest 8 audience segments for advertising [product] and the message for each.',
+			'Ads|Remarketing|Write a remarketing ad sequence of 3 messages for people who visited [page].',
+			'Ads|Budget plan|Suggest how to split a monthly budget of [amount] across channels for [goal].',
+			'Ads|Ad extensions|Write sitelink, callout and snippet text for [business].',
+			'Ads|Video ad|Write a 15-second video ad script for [product].',
+			'Ads|Offer wording|Write 10 ways to word the offer "[offer]" without sounding spammy.',
+			'Ads|Test plan|Give a 4-week A/B test plan for the headline and image of [campaign].',
+			'Ads|Report summary|Summarize these ad results and recommend 3 changes: [numbers]',
+			// Analytics and strategy.
+			'Strategy|Weekly SEO tasks|Give a weekly routine of 5 SEO tasks for a one-person website.',
+			'Strategy|Goals|Turn "[goal]" into 3 measurable goals with metrics and a timeline.',
+			'Strategy|Quarterly plan|Create a 90-day content and SEO plan for [site] with a focus on [goal].',
+			'Strategy|Traffic drop|My traffic dropped [percent] after [date]. List the 12 checks to do in order to find the cause.',
+			'Strategy|Read my data|Explain what these Search Console numbers mean and what to do next: [numbers]',
+			'Strategy|Prioritize|Rank these tasks by impact and effort and give the order to do them: [tasks]',
+			'Strategy|Persona|Create a buyer persona for [product] with goals, worries and where they look for answers.',
+			'Strategy|Positioning|Write 5 one-sentence positioning statements for [business] against [competitor type].',
+			'Strategy|Brand voice|Describe a brand voice for [business] in 6 rules with a do and a don\'t for each.',
+			'Strategy|Content calendar|Create a monthly content calendar for [site] with title, keyword and format.',
+			'Strategy|KPI list|Which 8 numbers should I track monthly for [type of site] and why?',
+			'Strategy|SWOT|Write a SWOT analysis for [business] using only what I tell you: [facts]',
+			// Technical.
+			'Technical|Schema choice|Which schema.org types should I use for a page about [page type] and which properties matter most?',
+			'Technical|Core Web Vitals|Explain the 5 most common causes of a poor LCP on a WordPress site and how to check each.',
+			'Technical|Image optimization|Give me a checklist for image SEO and speed on a WordPress site.',
+			'Technical|Duplicate content|Explain how to handle duplicate content from [situation] with canonical tags and redirects.',
+			'Technical|Hreflang|Explain how to set up hreflang for a site in [languages].',
+			'Technical|Pagination|How should I handle pagination and archives for SEO on a blog with [count] posts?',
+			'Technical|404 plan|Give me a plan to find, rank and fix 404 errors on a WordPress site.',
+			'Technical|Crawl budget|Explain whether crawl budget matters for a site with [count] pages and what to do.',
+			'Technical|Page experience|Write a checklist to improve mobile page experience on a WordPress site.',
+			'Technical|Log files|Explain how to read server logs to see how Googlebot and AI crawlers visit my site.',
+			// AI search / brand.
+			'AI search|Be quotable|Give 10 ways to make a page about [topic] easier for AI assistants to quote correctly.',
+			'AI search|Brand facts page|Outline a "facts about [brand]" page that AI assistants can use to describe us correctly.',
+			'AI search|Questions to track|List 15 questions customers might ask an AI assistant where [brand] should appear.',
+			'AI search|Entity description|Write a 60-word neutral description of [brand] suitable for Wikipedia-style listings, using only these facts: [facts]',
+			'AI search|llms.txt|Draft the content of an llms.txt file for a site about [topic] with these key pages: [pages]',
+			'AI search|Citations|Which kinds of pages do AI assistants cite most for [topic], and how can I create one?',
+			'AI search|Reviews and mentions|List where an expert in [field] is likely to be mentioned online and how to earn those mentions.',
+			'AI search|Comparison page|Outline an honest comparison page "[brand] vs [competitor]" that is fair and useful.',
+			'AI search|Wrong answer fix|An AI assistant says [wrong statement] about us. Give a plan to correct the sources it likely uses.',
+			'AI search|Data page|Suggest original data or research a business like [brand] could publish that others would cite.',
+			// Customer care.
+			'Support|Help article|Write a help article for the question "[question]" in plain steps.',
+			'Support|Canned replies|Write 8 canned replies for the most common support questions of [business].',
+			'Support|Apology|Write a short, sincere apology for [issue] that explains what we are doing about it.',
+			'Support|Onboarding|Write a 5-step onboarding guide for new customers of [product].',
+			'Support|Chatbot answers|Write 10 short chatbot answers for [business] from these facts: [facts]',
+			'Support|Survey|Write a 6-question customer survey for [business] that takes under a minute.',
+		);
+		$out = array();
+		foreach ( $lines as $l ) { $p = explode( '|', $l, 3 ); if ( 3 === count( $p ) ) { $out[] = array( 'group' => $p[0], 'title' => $p[1], 'prompt' => $p[2] ); } }
+		return $out;
+	}
+}

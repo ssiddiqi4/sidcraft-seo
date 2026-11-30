@@ -134,6 +134,31 @@
 	}
 
 	/* ---------- the sidebar ---------- */
+
+	/* ---------- AI helpers (titles, descriptions, link ideas) ---------- */
+	function AiPanel( p ) {
+		var st = useState( { what: '', list: null, err: '', busy: false } ), s = st[ 0 ], setS = st[ 1 ];
+		var ls = useState( null ), links = ls[ 0 ], setLinks = ls[ 1 ];
+		function run( what ) {
+			setS( { what: what, list: null, err: '', busy: true } );
+			wp.apiFetch( { path: '/sidcraft-rankboost/v1/post/' + p.id + '/ai-fix', method: 'POST', data: { what: what } } ).then( function ( r ) { setS( { what: what, list: r.options || [], err: '', busy: false } ); } ).catch( function ( e ) { setS( { what: what, list: null, err: ( e && e.message ) || __( 'Something went wrong.', 'sidcraft-search-boost-suite' ), busy: false } ); } );
+		}
+		function pick( text ) {
+			if ( s.what === 'title' ) { p.set( P + 'title', text ); } else if ( s.what === 'desc' ) { p.set( P + 'desc', text ); } else if ( s.what === 'focus' ) { p.set( P + 'focus', text ); } else if ( navigator.clipboard ) { navigator.clipboard.writeText( text ); }
+		}
+		if ( ! C.aiReady ) { return el( 'p', { style: { fontSize: 12 } }, __( 'Add an AI key to use these helpers: ', 'sidcraft-search-boost-suite' ), el( 'a', { href: C.aiSetup }, __( 'AI Setup', 'sidcraft-search-boost-suite' ) ) ); }
+		var btns = [ [ 'title', __( 'SEO titles', 'sidcraft-search-boost-suite' ) ], [ 'desc', __( 'Descriptions', 'sidcraft-search-boost-suite' ) ], [ 'focus', __( 'Main phrase', 'sidcraft-search-boost-suite' ) ], [ 'intro', __( 'Intro', 'sidcraft-search-boost-suite' ) ], [ 'faq', __( 'FAQ', 'sidcraft-search-boost-suite' ) ] ];
+		return el( 'div', null,
+			el( 'p', { style: { fontSize: 12, margin: '0 0 8px' } }, __( 'Uses the saved version of the page. Click a result to use it (titles, descriptions and phrases fill the fields above; intro and FAQ are copied).', 'sidcraft-search-boost-suite' ) ),
+			el( 'div', { style: { display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 8 } }, btns.map( function ( b ) { return el( comp.Button, { key: b[ 0 ], size: 'small', variant: s.what === b[ 0 ] ? 'primary' : 'secondary', disabled: s.busy, onClick: function () { run( b[ 0 ] ); } }, b[ 1 ] ); } ) ),
+			s.busy ? el( comp.Spinner ) : null, s.err ? el( 'p', { style: { color: '#b32d2e', fontSize: 12 } }, s.err ) : null,
+			( s.list || [] ).map( function ( t, i ) { return el( 'button', { key: i, type: 'button', className: 'components-button is-tertiary', style: { display: 'block', textAlign: 'left', height: 'auto', whiteSpace: 'normal', padding: '6px 4px', fontSize: 12 }, onClick: function () { pick( t ); } }, t ); } ),
+			el( 'hr' ),
+			el( comp.Button, { size: 'small', variant: 'secondary', onClick: function () { wp.apiFetch( { path: '/sidcraft-rankboost/v1/post/' + p.id + '/links' } ).then( function ( r ) { setLinks( r.items || [] ); } ).catch( function () { setLinks( [] ); } ); } }, __( 'Find internal link ideas', 'sidcraft-search-boost-suite' ) ),
+			links ? ( links.length ? el( 'ul', { style: { fontSize: 12, paddingLeft: 16 } }, links.map( function ( l ) { return el( 'li', { key: l.target }, '“' + l.anchor + '” → ' + l.title ); } ) ) : el( 'p', { style: { fontSize: 12 } }, __( 'Nothing found.', 'sidcraft-search-boost-suite' ) ) ) : null,
+			links && links.length ? el( 'p', { style: { fontSize: 12 } }, el( 'a', { href: C.lgUrl + '&post=' + p.id }, __( 'Add them in Link Genius', 'sidcraft-search-boost-suite' ) ) ) : null );
+	}
+
 	function Sidebar() {
 		var sel = useSelect( function ( s ) {
 			var ed = s( 'core/editor' );
@@ -153,7 +178,7 @@
 		var res = useMemo( function () { return analyze( data ); }, [ data.content, data.seoTitle, data.seoDesc, data.autoTitle, data.autoDesc, data.focus, data.slug, data.postTitle ] );
 		var title = data.seoTitle || data.autoTitle, desc = data.seoDesc || data.autoDesc, img = meta[ P + 'og_image' ] || ( media && media.source_url ) || ( audit && audit.auto && audit.auto.image ) || '';
 		var overall = Math.round( ( res.seoScore * 2 + res.readScore ) / 3 );
-		var tabs = [ [ 'seo', __( 'SEO', 'sidcraft-search-boost-suite' ) ], [ 'read', __( 'Readability', 'sidcraft-search-boost-suite' ) ], [ 'social', __( 'Social', 'sidcraft-search-boost-suite' ) ], [ 'fix', __( 'Fix', 'sidcraft-search-boost-suite' ) ], [ 'insights', __( 'Insights', 'sidcraft-search-boost-suite' ) ] ];
+		var tabs = [ [ 'seo', __( 'SEO', 'sidcraft-search-boost-suite' ) ], [ 'read', __( 'Readability', 'sidcraft-search-boost-suite' ) ], [ 'social', __( 'Social', 'sidcraft-search-boost-suite' ) ], [ 'fix', __( 'Fix', 'sidcraft-search-boost-suite' ) ], [ 'ai', __( 'AI', 'sidcraft-search-boost-suite' ) ], [ 'insights', __( 'Insights', 'sidcraft-search-boost-suite' ) ] ];
 		var body;
 		if ( tab === 'seo' ) {
 			body = el( 'div', null,
@@ -183,7 +208,8 @@
 				iss.length ? iss.map( function ( i ) { var list = sug[ i.id ] || []; return el( 'div', { key: i.id, style: { margin: '0 0 12px', paddingBottom: 8, borderBottom: '1px solid #eee' } }, el( 'div', { style: { fontSize: 12, fontWeight: 600 } }, i.msg ),
 					list.slice( 0, 3 ).map( function ( s, n ) { return el( 'div', { key: n, style: { fontSize: 12, margin: '4px 0', display: 'flex', gap: 6, alignItems: 'flex-start' } }, el( 'span', { style: { flex: 1 } }, s.text ), ( s.apply === 'title' || s.apply === 'desc' ) ? el( comp.Button, { size: 'small', variant: 'secondary', onClick: function () { set( P + s.apply, s.value ); } }, __( 'Use', 'sidcraft-search-boost-suite' ) ) : null ); } ) ); } ) : el( 'p', { style: { fontSize: 12 } }, __( 'Nothing to fix.', 'sidcraft-search-boost-suite' ) ),
 				audit.ai && audit.ai.length ? el( 'div', null, el( 'h4', { style: { margin: '10px 0 6px' } }, __( 'AI and answer-engine readiness', 'sidcraft-search-boost-suite' ) ), el( Checks, { items: audit.ai } ) ) : null );
-		} else { body = el( Insights, { id: sel.id, set: set } ); }
+		} else if ( tab === 'ai' ) { body = el( AiPanel, { id: sel.id, set: set } ); }
+		else { body = el( Insights, { id: sel.id, set: set } ); }
 		var header = el( 'div', { style: { display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 } }, el( Ring, { score: overall } ), el( 'div', { style: { fontSize: 12, lineHeight: 1.5 } }, el( 'div', null, __( 'SEO', 'sidcraft-search-boost-suite' ) + ': ', el( 'strong', { style: { color: tone( res.seoScore ) } }, res.seoScore ) ), el( 'div', null, __( 'Readability', 'sidcraft-search-boost-suite' ) + ': ', el( 'strong', { style: { color: tone( res.readScore ) } }, res.readScore ) ), el( 'div', null, res.words + ' ' + __( 'words', 'sidcraft-search-boost-suite' ) ) ) );
 		var nav = el( 'div', { style: { display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 12 } }, tabs.map( function ( t ) { return el( comp.Button, { key: t[ 0 ], size: 'small', variant: tab === t[ 0 ] ? 'primary' : 'tertiary', onClick: function () { setTab( t[ 0 ] ); } }, t[ 1 ] ); } ) );
 		return el( 'div', { style: { padding: 16 } }, header, nav, body );

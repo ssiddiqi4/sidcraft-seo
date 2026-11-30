@@ -1,0 +1,18 @@
+.sbs-ai .sbs-msg{margin-left:8px}
+.sbs-ai .sbs-bad{color:#b32d2e}
+.sbs-ai .sbs-note{padding:6px 10px;border-left:4px solid #72aee6;background:#f0f6fc;max-width:720px}
+.sbs-ai .sbs-out textarea,.sbs-ai .sbs-pre{width:100%;max-width:900px}
+.sbs-ai .sbs-pre{white-space:pre-wrap;background:#fff;border:1px solid #c3c4c7;padding:10px;max-height:320px;overflow:auto}
+.sbs-ai .sbs-chips{display:flex;flex-wrap:wrap;gap:6px}
+.sbs-ai .sbs-chip{background:#f0f0f1;border:1px solid #dcdcde;border-radius:12px;padding:2px 10px}
+.sbs-ai .sbs-chat{border:1px solid #c3c4c7;background:#fff;max-width:900px;min-height:120px;max-height:420px;overflow:auto;padding:8px}
+.sbs-ai .sbs-bub{margin:6px 0;padding:8px 10px;border-radius:6px;white-space:pre-wrap}
+.sbs-ai .sbs-user{background:#f0f6fc}
+.sbs-ai .sbs-bot{background:#f6f7f7}
+.sbs-ai .sbs-sec{margin:0 0 12px;padding:8px;border:1px solid #dcdcde;background:#fff;max-width:900px}
+.sbs-ai .sbs-score{display:flex;gap:16px;align-items:center;margin:12px 0}
+.sbs-ai .sbs-big{font-size:48px;font-weight:600;line-height:1;color:#2271b1}
+.sbs-ai .sbs-big small{font-size:18px;color:#646970}
+.sbs-ai mark{background:#fcf0a8;padding:0 2px}
+.sbs-ai table.widefat td,.sbs-ai table.widefat th{vertical-align:top}
+.sbs-ai #sbs-rules input[type=text],.sbs-ai #sbs-rules input[type=url],.sbs-ai #sbs-rules textarea{width:100%}

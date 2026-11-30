@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           3.0.3
+ * Version:           3.1.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SIDCRAFT_RANKBOOST_VERSION', '3.0.3' );
+define( 'SIDCRAFT_RANKBOOST_VERSION', '3.1.0' );
 define( 'SIDCRAFT_RANKBOOST_FILE', __FILE__ );
 define( 'SIDCRAFT_RANKBOOST_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -42,6 +42,12 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-gsc.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-cwv.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-insights.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-ai.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-llm.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-ai-library.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-contentai.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-linkgenius.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-visibility.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-ai-admin.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-autopilot.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-rest.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-breadcrumbs.php';
@@ -82,7 +88,7 @@ register_activation_hook( __FILE__, array( 'Sidcraft_RankBoost_Redirects', 'inst
 register_activation_hook( __FILE__, array( 'Sidcraft_RankBoost_Audit', 'schedule' ) );
 register_activation_hook( __FILE__, array( 'Sidcraft_VS_DB', 'install' ) );
 register_deactivation_hook( __FILE__, array( 'Sidcraft_RankBoost_Audit', 'unschedule' ) );
-register_deactivation_hook( __FILE__, function () { foreach ( array( 'sidcraft_rankboost_gsc_sync', 'sidcraft_rankboost_digest', 'sidcraft_rankboost_cwv' ) as $h ) { wp_clear_scheduled_hook( $h ); } wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_send' ); wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_write' ); Sidcraft_RankBoost_Sitemap::delete_files(); } );
+register_deactivation_hook( __FILE__, function () { foreach ( array( 'sidcraft_rankboost_gsc_sync', 'sidcraft_rankboost_digest', 'sidcraft_rankboost_cwv', 'sidcraft_rankboost_vis_daily', 'sidcraft_rankboost_vis_more' ) as $h ) { wp_clear_scheduled_hook( $h ); } wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_send' ); wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_write' ); Sidcraft_RankBoost_Sitemap::delete_files(); } );
 register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( 'sidcraft_vs_purge' ); } );
 register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( Sidcraft_RankBoost_DbClean::HOOK ); wp_clear_scheduled_hook( Sidcraft_RankBoost_Cache::CLEAR_HOOK ); wp_clear_scheduled_hook( Sidcraft_RankBoost_Cache::HOOK, array( 0 ) ); Sidcraft_RankBoost_Cache::clear_all(); wp_clear_scheduled_hook( Sidcraft_RankBoost_Unlinked::EVENT ); } );
 
@@ -110,12 +116,16 @@ add_action(
 		Sidcraft_RankBoost_Minify::init();
 		Sidcraft_RankBoost_DbClean::init();
 		Sidcraft_RankBoost_Perf::init();
+		Sidcraft_RankBoost_ContentAI::init();
+		Sidcraft_RankBoost_LinkGenius::init();
+		Sidcraft_RankBoost_Visibility::init();
 		Sidcraft_VS_DB::maybe_upgrade();
 		Sidcraft_VS_Tracker::init();
 		if ( is_admin() ) {
 			Sidcraft_RankBoost_Admin::init();
 			Sidcraft_RankBoost_Bulk::init();
 			Sidcraft_RankBoost_Insights::init();
+			Sidcraft_RankBoost_AiAdmin::init();
 			Sidcraft_RankBoost_Migrate::init();
 			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['appearance'] = __( 'Search appearance', 'sidcraft-search-boost-suite' ); return $t; } );
 			add_action( 'sidcraft_rankboost_render_tab_appearance', array( 'Sidcraft_RankBoost_Templates', 'render_tab' ) );
