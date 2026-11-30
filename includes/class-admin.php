@@ -80,11 +80,16 @@ class Sidcraft_RankBoost_Admin {
 	}
 
 	public static function register() {
+		register_setting( 'sidcraft_rankboost_tpl_group', Sidcraft_RankBoost_Templates::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_Templates', 'sanitize' ), 'default' => Sidcraft_RankBoost_Templates::defaults() ) );
 		register_setting( 'sidcraft_rankboost_settings_group', Sidcraft_RankBoost_Settings::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_Settings', 'sanitize' ), 'default' => Sidcraft_RankBoost_Settings::defaults() ) );
 	}
 
 	private static function tabs() {
-		return array( 'overview' => __( 'Overview', 'sidcraft-search-boost-suite' ), 'pages' => __( 'Pages & Posts', 'sidcraft-search-boost-suite' ), 'links' => __( 'Broken Links', 'sidcraft-search-boost-suite' ), 'unlinked' => __( 'Unlinked & Archive', 'sidcraft-search-boost-suite' ), 'urls' => __( 'Broken URLs', 'sidcraft-search-boost-suite' ), 'redirects' => __( 'Redirects & 404s', 'sidcraft-search-boost-suite' ), 'speed' => __( 'Speed & Database', 'sidcraft-search-boost-suite' ), 'settings' => __( 'Settings', 'sidcraft-search-boost-suite' ) );
+		$t = array( 'overview' => __( 'Overview', 'sidcraft-search-boost-suite' ), 'pages' => __( 'Pages & Posts', 'sidcraft-search-boost-suite' ), 'links' => __( 'Broken Links', 'sidcraft-search-boost-suite' ), 'unlinked' => __( 'Unlinked & Archive', 'sidcraft-search-boost-suite' ), 'urls' => __( 'Broken URLs', 'sidcraft-search-boost-suite' ), 'redirects' => __( 'Redirects & 404s', 'sidcraft-search-boost-suite' ), 'speed' => __( 'Speed & Database', 'sidcraft-search-boost-suite' ), 'settings' => __( 'Settings', 'sidcraft-search-boost-suite' ) );
+		$settings = array_pop( $t ); $key = 'settings';
+		$t = array_merge( $t, (array) apply_filters( 'sidcraft_rankboost_tabs', array() ) );
+		$t[ $key ] = $settings;
+		return $t;
 	}
 
 	private static function tab_speed() { Sidcraft_RankBoost_Speed_Admin::render(); }
@@ -99,7 +104,7 @@ class Sidcraft_RankBoost_Admin {
 		}
 		echo '</h2>';
 		if ( isset( $_GET['done'] ) ) { echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['done'] ) ) ) . '</p></div>'; } // phpcs:ignore WordPress.Security.NonceVerification
-		call_user_func( array( __CLASS__, 'tab_' . $tab ) );
+		if ( method_exists( __CLASS__, 'tab_' . $tab ) ) { call_user_func( array( __CLASS__, 'tab_' . $tab ) ); } else { do_action( 'sidcraft_rankboost_render_tab_' . $tab ); }
 		echo '</div>';
 	}
 
@@ -622,20 +627,27 @@ class Sidcraft_RankBoost_Admin {
 
 	private static function tab_redirects() {
 		global $wpdb;
-		echo '<p>Redirects are created automatically when a page address changes, and near-miss broken URLs are repaired by themselves. You can also add one by hand.</p>';
-		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		echo '<p>' . esc_html__( 'Redirects are created automatically when a page address changes, and near-miss broken URLs are repaired by themselves. You can also add your own, including patterns that cover many addresses, and import or export a list.', 'sidcraft-search-boost-suite' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-bottom:10px">';
 		wp_nonce_field( 'sidcraft_rankboost_action' );
 		echo '<input type="hidden" name="action" value="sidcraft_rankboost_action"><input type="hidden" name="do" value="add_redirect">';
-		echo '<input type="text" name="source" placeholder="/old-address" class="regular-text"> → <input type="text" name="target" placeholder="https://example.com/new-address" class="regular-text"> <button class="button button-primary">Add 301 redirect</button></form>';
-		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT %d', Sidcraft_RankBoost_Redirects::table(), 200 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
-		echo '<h2>Redirects</h2><table class="widefat striped"><thead><tr><th>From</th><th>To</th><th>Type</th><th>Used</th><th></th></tr></thead><tbody>';
+		echo '<select name="kind"><option value="exact">' . esc_html__( 'One address', 'sidcraft-search-boost-suite' ) . '</option><option value="prefix">' . esc_html__( 'Everything starting with…', 'sidcraft-search-boost-suite' ) . '</option><option value="regex">' . esc_html__( 'Pattern (regex)', 'sidcraft-search-boost-suite' ) . '</option></select> ';
+		echo '<input type="text" name="source" placeholder="/old-address" class="regular-text"> → <input type="text" name="target" placeholder="https://example.com/new-address" class="regular-text"> ';
+		echo '<select name="code"><option value="301">301 ' . esc_html__( 'permanent', 'sidcraft-search-boost-suite' ) . '</option><option value="302">302 ' . esc_html__( 'temporary', 'sidcraft-search-boost-suite' ) . '</option><option value="307">307</option><option value="308">308</option><option value="410">410 ' . esc_html__( 'gone (no target needed)', 'sidcraft-search-boost-suite' ) . '</option><option value="451">451</option></select> <button class="button button-primary">' . esc_html__( 'Add redirect', 'sidcraft-search-boost-suite' ) . '</button></form>';
+		echo '<p class="description" style="max-width:860px">' . esc_html__( 'Examples. Everything starting with: /blog-old/ → /blog/* (the * is replaced by the rest of the address). Pattern: ^/product/(\\d+)/ → /shop/$1/ (use $1, $2 for the parts in brackets). Patterns are case-insensitive and are checked in the order they were added, after exact addresses.', 'sidcraft-search-boost-suite' ) . '</p>';
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" enctype="multipart/form-data" style="display:inline-block;margin:0 10px 8px 0">';
+		wp_nonce_field( 'sidcraft_rankboost_action' );
+		echo '<input type="hidden" name="action" value="sidcraft_rankboost_action"><input type="hidden" name="do" value="csv_import"><input type="file" name="csv" accept=".csv,text/csv"> <button class="button">' . esc_html__( 'Import CSV', 'sidcraft-search-boost-suite' ) . '</button> <span class="description">source,target,code,kind</span></form>';
+		self::button( 'csv_export', __( 'Export CSV', 'sidcraft-search-boost-suite' ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT * FROM %i ORDER BY id DESC LIMIT %d', Sidcraft_RankBoost_Redirects::table(), 300 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		echo '<h2>' . esc_html__( 'Redirects', 'sidcraft-search-boost-suite' ) . '</h2><table class="widefat striped"><thead><tr><th>' . esc_html__( 'From', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'To', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Type', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Used', 'sidcraft-search-boost-suite' ) . '</th><th></th></tr></thead><tbody>';
 		foreach ( $rows as $r ) {
-			echo '<tr><td>' . esc_html( $r->source ) . '</td><td>' . esc_html( $r->target ) . '</td><td>' . ( $r->auto ? 'automatic' : 'manual' ) . '</td><td>' . (int) $r->hits . '</td><td>';
+			$kind = isset( $r->kind ) ? $r->kind : 'exact';
+			echo '<tr><td>' . ( 'exact' === $kind ? '' : '<em>' . esc_html( $kind ) . '</em> ' ) . '<code>' . esc_html( $r->source ) . '</code></td><td>' . esc_html( '' !== $r->target ? $r->target : '—' ) . '</td><td>' . esc_html( (int) $r->code . ' · ' . ( $r->auto ? __( 'automatic', 'sidcraft-search-boost-suite' ) : __( 'manual', 'sidcraft-search-boost-suite' ) ) ) . '</td><td>' . (int) $r->hits . '</td><td>';
 			self::button( 'del_redirect', __( 'Delete', 'sidcraft-search-boost-suite' ), array( 'id' => $r->id ) );
 			echo '</td></tr>';
 		}
-		if ( ! $rows ) { echo '<tr><td colspan="5">None yet.</td></tr>'; }
-		echo '</tbody></table>';
+		if ( ! $rows ) { echo '<tr><td colspan="5">' . esc_html__( 'None yet.', 'sidcraft-search-boost-suite' ) . '</td></tr>'; }
 		echo '</tbody></table>';
 		/* translators: %s: link to the Broken URLs tab */
 		echo '<p>' . wp_kses_post( sprintf( __( 'Addresses visitors reached that do not exist are listed under %s, where you can fix them.', 'sidcraft-search-boost-suite' ), '<a href="' . esc_url( admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=urls' ) ) . '">' . esc_html__( 'Broken URLs', 'sidcraft-search-boost-suite' ) . '</a>' ) ) . '</p>';
@@ -845,8 +857,21 @@ class Sidcraft_RankBoost_Admin {
 				break;
 			case 'add_redirect':
 				$tab = 'redirects';
-				$ok  = Sidcraft_RankBoost_Redirects::add( isset( $_POST['source'] ) ? sanitize_text_field( wp_unslash( $_POST['source'] ) ) : '', isset( $_POST['target'] ) ? esc_url_raw( wp_unslash( $_POST['target'] ) ) : '' );
-				$msg = $ok ? 'Redirect saved.' : 'Could not save: check both addresses.';
+				$ok  = Sidcraft_RankBoost_Redirects::add( isset( $_POST['source'] ) ? sanitize_text_field( wp_unslash( $_POST['source'] ) ) : '', isset( $_POST['target'] ) ? esc_url_raw( wp_unslash( $_POST['target'] ) ) : '', 0, isset( $_POST['code'] ) ? (int) $_POST['code'] : 301, isset( $_POST['kind'] ) ? sanitize_key( wp_unslash( $_POST['kind'] ) ) : 'exact' );
+				$msg = $ok ? 'Redirect saved.' : 'Could not save: check both addresses (a pattern must be valid and not match everything).';
+				break;
+			case 'csv_export':
+				nocache_headers(); header( 'Content-Type: text/csv; charset=utf-8' ); header( 'Content-Disposition: attachment; filename="redirects-' . gmdate( 'Y-m-d' ) . '.csv"' );
+				echo Sidcraft_RankBoost_Redirects::export_csv(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV file, cells quoted and formula-safe.
+				exit;
+			case 'csv_import':
+				$tab = 'redirects';
+				$tmp = isset( $_FILES['csv']['tmp_name'] ) ? (string) $_FILES['csv']['tmp_name'] : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- an uploaded file path, read only after is_uploaded_file().
+				if ( '' !== $tmp && is_uploaded_file( $tmp ) && filesize( $tmp ) < 2 * MB_IN_BYTES ) {
+					list( $added, $skipped ) = Sidcraft_RankBoost_Redirects::import_csv( (string) file_get_contents( $tmp ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading the uploaded file.
+					/* translators: 1: number added, 2: number skipped */
+					$msg = sprintf( __( 'Imported %1$d redirects, skipped %2$d.', 'sidcraft-search-boost-suite' ), $added, $skipped );
+				} else { $msg = __( 'Choose a CSV file (up to 2 MB).', 'sidcraft-search-boost-suite' ); }
 				break;
 			case 'del_redirect':
 				$tab = 'redirects';

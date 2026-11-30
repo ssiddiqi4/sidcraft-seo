@@ -141,12 +141,14 @@ class Sidcraft_RankBoost_Sitemap {
 
 	public static function post_types() {
 		$types = array_diff( Sidcraft_RankBoost_Util::post_types(), array( 'attachment' ) );
+		$types = array_filter( $types, function ( $t ) { return ! Sidcraft_RankBoost_Templates::flag( 'post:' . $t, 'nosite' ); } );
 		return array_values( (array) apply_filters( 'sidcraft_rankboost_sitemap_post_types', $types ) );
 	}
 
 	public static function tax_names() {
 		$tx = get_taxonomies( array( 'public' => true ), 'names' );
 		unset( $tx['post_format'] );
+		$tx = array_filter( $tx, function ( $t ) { return ! Sidcraft_RankBoost_Templates::flag( 'tax:' . $t, 'nosite' ); } );
 		return array_values( (array) apply_filters( 'sidcraft_rankboost_sitemap_taxonomies', array_values( $tx ) ) );
 	}
 

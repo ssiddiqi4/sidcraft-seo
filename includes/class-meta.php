@@ -30,6 +30,8 @@ class Sidcraft_RankBoost_Meta {
 	/** The title made automatically (what is used when nothing is typed by hand). */
 	public static function auto_title( $post ) {
 		$post = get_post( $post );
+		$tpl = Sidcraft_RankBoost_Templates::for_post( $post, 'title' );
+		if ( '' !== $tpl ) { return $tpl; }
 		return self::with_suffix( Sidcraft_RankBoost_Util::clean( get_the_title( $post ) ) );
 	}
 
@@ -52,6 +54,14 @@ class Sidcraft_RankBoost_Meta {
 
 	/** The description made automatically. */
 	public static function auto_description( $post ) {
+		$post = get_post( $post );
+		$tpl = Sidcraft_RankBoost_Templates::for_post( $post, 'desc' );
+		if ( '' !== $tpl ) { return $tpl; }
+		return self::auto_description_plain( $post );
+	}
+
+	/** The description made from the page itself, ignoring templates. */
+	public static function auto_description_plain( $post ) {
 		$post = get_post( $post );
 		if ( has_excerpt( $post ) ) {
 			$d = Sidcraft_RankBoost_Util::clean( wp_strip_all_tags( $post->post_excerpt ) );

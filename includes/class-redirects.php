@@ -16,6 +16,7 @@ class Sidcraft_RankBoost_Redirects {
 			source varchar(191) NOT NULL,
 			target text NOT NULL,
 			code smallint(3) NOT NULL DEFAULT 301,
+			kind varchar(8) NOT NULL DEFAULT 'exact',
 			auto tinyint(1) NOT NULL DEFAULT 0,
 			hits bigint(20) unsigned NOT NULL DEFAULT 0,
 			created datetime NOT NULL,
@@ -34,6 +35,7 @@ class Sidcraft_RankBoost_Redirects {
 			UNIQUE KEY path (path)
 		) $charset;" );
 		update_option( 'sidcraft_rankboost_db_version', SIDCRAFT_RANKBOOST_VERSION, false );
+		self::rebuild_rules();
 	}
 
 	public static function init() {
@@ -55,23 +57,104 @@ class Sidcraft_RankBoost_Redirects {
 		return strtolower( substr( $path, 0, 190 ) );
 	}
 
-	public static function add( $source, $target, $auto = 0, $code = 301 ) {
+	const RULES = 'sidcraft_rankboost_rules';
+
+	/** The pattern of a regex rule as a full PCRE expression (case-insensitive). */
+	private static function rx( $p ) { return '~' . str_replace( '~', '\\~', $p ) . '~i'; }
+
+	/**
+	 * Add or replace a redirect. $kind: exact (one address), prefix (everything that starts with the address; a * in the target
+	 * stands for the rest) or regex (a pattern; $1, $2 ... in the target). A $code of 410 or 451 needs no target.
+	 */
+	public static function add( $source, $target, $auto = 0, $code = 301, $kind = 'exact' ) {
 		global $wpdb;
-		$src = self::normalize( $source );
-		if ( '/' === $src || '' === $src ) { return false; }
-		$target = esc_url_raw( $target );
-		if ( '' === $target || self::normalize( $target ) === $src ) { return false; }
+		$kind = in_array( $kind, array( 'exact', 'prefix', 'regex' ), true ) ? $kind : 'exact';
+		$code = in_array( (int) $code, array( 301, 302, 307, 308, 410, 451 ), true ) ? (int) $code : 301;
+		if ( 'regex' === $kind ) {
+			$src = substr( trim( (string) $source ), 0, 191 );
+			if ( '' === $src || in_array( $src, array( '.*', '^.*$', '.+', '^.+$', '^', '$' ), true ) || false === @preg_match( self::rx( $src ), '' ) ) { return false; } // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- checks that the pattern compiles.
+		} else {
+			$src = self::normalize( $source );
+			if ( '/' === $src || '' === $src ) { return false; }
+		}
+		if ( in_array( $code, array( 410, 451 ), true ) ) { $target = ''; }
+		else {
+			$target = esc_url_raw( $target );
+			if ( '' === $target || ( 'exact' === $kind && self::normalize( $target ) === $src ) ) { return false; }
+		}
 		$wpdb->query( $wpdb->prepare( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
-			'INSERT INTO %i (source, target, code, auto, created) VALUES (%s, %s, %d, %d, %s) ON DUPLICATE KEY UPDATE target = VALUES(target), code = VALUES(code)',
-			self::table(), $src, $target, (int) $code, (int) $auto, current_time( 'mysql', true )
+			'INSERT INTO %i (source, target, code, kind, auto, created) VALUES (%s, %s, %d, %s, %d, %s) ON DUPLICATE KEY UPDATE target = VALUES(target), code = VALUES(code), kind = VALUES(kind)',
+			self::table(), $src, $target, $code, $kind, (int) $auto, current_time( 'mysql', true )
 		) );
-		$wpdb->delete( self::table404(), array( 'path' => $src ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		if ( 'exact' === $kind ) { $wpdb->delete( self::table404(), array( 'path' => $src ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		else { self::rebuild_rules(); }
 		return true;
+	}
+
+	/** Pattern rules live in one small autoloaded option, so requests that match nothing cost no extra query. */
+	public static function rebuild_rules() {
+		global $wpdb;
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, source, target, code, kind FROM %i WHERE kind <> 'exact' ORDER BY id ASC LIMIT 500", self::table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		update_option( self::RULES, is_array( $rows ) ? $rows : array(), true );
+	}
+
+	/** Find the first pattern rule that matches this request path. Returns array( rule, target ) or null. */
+	public static function match_rule( $raw_path ) {
+		$rules = get_option( self::RULES, array() ); if ( ! is_array( $rules ) || ! $rules ) { return null; }
+		$norm = self::normalize( $raw_path );
+		foreach ( $rules as $r ) {
+			if ( 'prefix' === $r['kind'] ) {
+				$p = (string) $r['source'];
+				if ( $norm === $p || 0 === strpos( $norm, $p . '/' ) ) {
+					$rest = ltrim( substr( $norm, strlen( $p ) ), '/' );
+					return array( $r, false !== strpos( (string) $r['target'], '*' ) ? str_replace( '*', $rest, (string) $r['target'] ) : (string) $r['target'] );
+				}
+			} elseif ( 'regex' === $r['kind'] ) {
+				$path = '/' . ltrim( rawurldecode( (string) wp_parse_url( $raw_path, PHP_URL_PATH ) ), '/' ); // the address as typed, trailing slash included.
+				$home = rtrim( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ), '/' ); if ( '' !== $home && 0 === strpos( $path, $home ) ) { $path = substr( $path, strlen( $home ) ); }
+				$rx = self::rx( (string) $r['source'] );
+				if ( 1 === @preg_match( $rx, $path ) ) { return array( $r, (string) preg_replace( $rx, (string) $r['target'], $path, 1 ) ); } // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- a bad pattern must never break the site.
+			}
+		}
+		return null;
+	}
+
+	/** Answer "gone": the address was removed on purpose. */
+	public static function send_gone( $code = 410 ) {
+		status_header( (int) $code ); nocache_headers(); header( 'X-Robots-Tag: noindex' );
+		wp_die( esc_html( 451 === (int) $code ? __( 'This content is not available for legal reasons.', 'sidcraft-search-boost-suite' ) : __( 'This page has been removed permanently.', 'sidcraft-search-boost-suite' ) ), '', array( 'response' => (int) $code ) );
+	}
+
+	/** CSV of all redirects: source,target,code,kind. */
+	public static function export_csv() {
+		global $wpdb; $out = "source,target,code,kind\n";
+		$rows = $wpdb->get_results( $wpdb->prepare( 'SELECT source, target, code, kind FROM %i ORDER BY id ASC', self::table() ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		$cell = function ( $v ) { $v = (string) $v; if ( '' !== $v && in_array( $v[0], array( '=', '+', '-', '@' ), true ) ) { $v = "'" . $v; } return '"' . str_replace( '"', '""', $v ) . '"'; };
+		foreach ( (array) $rows as $r ) { $out .= implode( ',', array( $cell( $r['source'] ), $cell( $r['target'] ), (int) $r['code'], $cell( $r['kind'] ) ) ) . "\n"; }
+		return $out;
+	}
+
+	/** Import "source,target[,code[,kind]]" lines. Returns array( added, skipped ). */
+	public static function import_csv( $text ) {
+		$added = $skipped = 0; $n = 0;
+		foreach ( preg_split( '/\R/', (string) $text ) as $line ) {
+			if ( '' === trim( $line ) ) { continue; }
+			$f = str_getcsv( $line ); $n++;
+			if ( 1 === $n && 'source' === strtolower( trim( (string) $f[0] ) ) ) { continue; }
+			$src = ltrim( trim( (string) ( $f[0] ?? '' ) ), "'" ); $tgt = ltrim( trim( (string) ( $f[1] ?? '' ) ), "'" );
+			$code = isset( $f[2] ) && is_numeric( $f[2] ) ? (int) $f[2] : 301; $kind = isset( $f[3] ) ? strtolower( trim( $f[3] ) ) : 'exact';
+			if ( $n > 5000 ) { break; }
+			if ( '' !== $tgt && 0 === strpos( $tgt, '/' ) ) { $tgt = home_url( $tgt ); }
+			self::add( $src, $tgt, 0, $code, $kind ) ? $added++ : $skipped++;
+		}
+		return array( $added, $skipped );
 	}
 
 	public static function delete( $id ) {
 		global $wpdb;
-		return $wpdb->delete( self::table(), array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		$r = $wpdb->delete( self::table(), array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		self::rebuild_rules();
+		return $r;
 	}
 
 	private static function skip_request() {
@@ -83,9 +166,16 @@ class Sidcraft_RankBoost_Redirects {
 		if ( self::skip_request() || 'GET' !== $method ) { return; }
 		global $wpdb;
 		$path = self::normalize( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
-		$row  = $wpdb->get_row( $wpdb->prepare( 'SELECT id, target, code FROM %i WHERE source = %s', self::table(), $path ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table, redirect lookups must be live.
-		if ( ! $row ) { return; }
+		$row  = $wpdb->get_row( $wpdb->prepare( "SELECT id, target, code FROM %i WHERE source = %s AND kind = 'exact'", self::table(), $path ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table, redirect lookups must be live.
+		if ( ! $row ) {
+			$m = self::match_rule( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
+			if ( ! $m ) { return; }
+			$row = (object) array( 'id' => (int) $m[0]['id'], 'target' => $m[1], 'code' => (int) $m[0]['code'] );
+		}
 		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET hits = hits + 1, last_hit = %s WHERE id = %d', self::table(), current_time( 'mysql', true ), $row->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+		if ( in_array( (int) $row->code, array( 410, 451 ), true ) ) { self::send_gone( (int) $row->code ); }
+		$row->target = esc_url_raw( $row->target );
+		if ( 0 === strpos( $row->target, '/' ) && 0 !== strpos( $row->target, '//' ) ) { $row->target = home_url( $row->target ); }
 		wp_redirect( $row->target, (int) $row->code ); // phpcs:ignore WordPress.Security.SafeRedirect -- target was validated with esc_url_raw when saved; may be external by design.
 		exit;
 	}

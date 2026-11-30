@@ -31,6 +31,9 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-util.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-settings.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-meta.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-schema.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-templates.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-bulk.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-migrate.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sitemap.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-adminbar.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-redirects.php';
@@ -93,6 +96,10 @@ add_action(
 		Sidcraft_VS_Tracker::init();
 		if ( is_admin() ) {
 			Sidcraft_RankBoost_Admin::init();
+			Sidcraft_RankBoost_Bulk::init();
+			Sidcraft_RankBoost_Migrate::init();
+			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['appearance'] = __( 'Search appearance', 'sidcraft-search-boost-suite' ); return $t; } );
+			add_action( 'sidcraft_rankboost_render_tab_appearance', array( 'Sidcraft_RankBoost_Templates', 'render_tab' ) );
 			Sidcraft_RankBoost_Speed_Admin::init();
 			Sidcraft_VS_Admin::init();
 			if ( ! Sidcraft_RankBoost_Util::other_seo_plugin() ) { Sidcraft_RankBoost_Editor::init(); }
@@ -100,6 +107,7 @@ add_action(
 		// Output modules step aside when another SEO plugin is already doing the same job.
 		if ( ! Sidcraft_RankBoost_Util::other_seo_plugin() ) {
 			Sidcraft_RankBoost_Meta::init();
+			Sidcraft_RankBoost_Templates::init();
 			Sidcraft_RankBoost_Schema::init();
 			Sidcraft_RankBoost_Sitemap::init();
 		}
