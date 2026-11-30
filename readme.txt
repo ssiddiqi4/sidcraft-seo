@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.3.0
+Stable tag: 3.3.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -239,6 +239,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.3.1 =
+* Setup wizard: five more kinds of site: charity or non-profit; health (doctor, dental, pharmacy or clinic); showbiz (film festival, cinema or theater); religion (church, mosque, synagogue, temple or other place of worship); and real estate. The contact step lets you pick the exact kind, and your choice becomes the structured data of the site. New business kinds in the Schema tab: pharmacy, medical clinic, cinema, theater, entertainment or film festival, place of worship, church, mosque, synagogue, Hindu temple and Buddhist temple.
 
 = 3.3.0 =
 * New Roles tab: choose which user roles may use which parts of the plugin (reports, content tools, redirects and 404s, search settings, editing SEO fields). Administrators keep everything; AI and Google keys, speed and database tools, migration and the roles screen stay for administrators.

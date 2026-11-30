@@ -8,7 +8,26 @@ class Sidcraft_RankBoost_Wizard {
 	const STEPS  = 5;
 
 	public static function state() { $o = get_option( self::OPTION, array() ); return wp_parse_args( is_array( $o ) ? $o : array(), array( 'type' => '', 'done' => 0, 'dismissed' => 0 ) ); }
-	public static function types() { return array( 'blog' => __( 'A blog or news site', 'sidcraft-search-boost-suite' ), 'business' => __( 'A local business or service', 'sidcraft-search-boost-suite' ), 'shop' => __( 'An online shop', 'sidcraft-search-boost-suite' ), 'personal' => __( 'A personal or portfolio site', 'sidcraft-search-boost-suite' ), 'other' => __( 'Something else', 'sidcraft-search-boost-suite' ) ); }
+	public static function types() { return array( 'blog' => __( 'A blog or news site', 'sidcraft-search-boost-suite' ), 'business' => __( 'A local business or service', 'sidcraft-search-boost-suite' ), 'shop' => __( 'An online shop', 'sidcraft-search-boost-suite' ), 'personal' => __( 'A personal or portfolio site', 'sidcraft-search-boost-suite' ), 'charity' => __( 'A charity or non-profit', 'sidcraft-search-boost-suite' ), 'health' => __( 'Health: doctor, dental, pharmacy or clinic', 'sidcraft-search-boost-suite' ), 'showbiz' => __( 'Showbiz: film festival, cinema or theater', 'sidcraft-search-boost-suite' ), 'religion' => __( 'Religion: church, mosque, temple or other place of worship', 'sidcraft-search-boost-suite' ), 'realestate' => __( 'Real estate', 'sidcraft-search-boost-suite' ), 'other' => __( 'Something else', 'sidcraft-search-boost-suite' ) ); }
+
+
+	/** The structured-data kind a site type starts with. */
+	public static function default_kind( $type ) {
+		$m = array( 'business' => 'LocalBusiness', 'personal' => 'Person', 'blog' => 'Organization', 'shop' => 'Organization', 'other' => 'Organization', 'charity' => 'NGO', 'health' => 'Physician', 'showbiz' => 'MovieTheater', 'religion' => 'PlaceOfWorship', 'realestate' => 'RealEstateAgent' );
+		return $m[ $type ] ?? 'Organization';
+	}
+
+	/** More exact kinds offered on the contact step for the types that cover several kinds of place. */
+	public static function refine( $type ) {
+		$k = Sidcraft_RankBoost_SchemaBuilder::business_kinds();
+		$groups = array(
+			'health'   => array( 'Physician', 'Dentist', 'Pharmacy', 'MedicalClinic' ),
+			'showbiz'  => array( 'MovieTheater', 'PerformingArtsTheater', 'EntertainmentBusiness' ),
+			'religion' => array( 'PlaceOfWorship', 'Church', 'Mosque', 'Synagogue', 'HinduTemple', 'BuddhistTemple' ),
+		);
+		$o = array(); foreach ( $groups[ $type ] ?? array() as $x ) { if ( isset( $k[ $x ] ) ) { $o[ $x ] = $k[ $x ]; } }
+		return $o;
+	}
 
 	public static function init() {
 		add_action( 'admin_post_sidcraft_rankboost_wizard', array( __CLASS__, 'save' ) );
@@ -30,12 +49,13 @@ class Sidcraft_RankBoost_Wizard {
 		if ( 1 === $step ) {
 			$type = isset( self::types()[ $in['type'] ?? '' ] ) ? $in['type'] : 'other'; $st['type'] = $type;
 			$site = Sidcraft_RankBoost_SchemaBuilder::site(); $site['name'] = sanitize_text_field( (string) ( $in['name'] ?? '' ) ) ?: $site['name'];
-			$site['kind'] = array( 'business' => 'LocalBusiness', 'personal' => 'Person', 'blog' => 'Organization', 'shop' => 'Organization', 'other' => 'Organization' )[ $type ];
+			$site['kind'] = self::default_kind( $type );
 			if ( 'shop' === $type ) { $site['auto_product'] = 1; }
 			update_option( Sidcraft_RankBoost_SchemaBuilder::SITE, Sidcraft_RankBoost_SchemaBuilder::sanitize_site( $site ) );
 			$s = Sidcraft_RankBoost_Settings::all(); if ( 'blog' === $type ) { $s['related_links'] = 1; $s['auto_excerpt'] = 1; } update_option( Sidcraft_RankBoost_Settings::OPTION, Sidcraft_RankBoost_Settings::sanitize( $s ) );
 		} elseif ( 2 === $step ) {
 			$site = Sidcraft_RankBoost_SchemaBuilder::site();
+			if ( isset( $in['kind'] ) && isset( self::refine( $st['type'] )[ $in['kind'] ] ) ) { $site['kind'] = $in['kind']; }
 			foreach ( array( 'phone', 'email', 'street', 'city', 'region', 'postal', 'country', 'hours', 'price_range' ) as $k ) { if ( isset( $in[ $k ] ) ) { $site[ $k ] = (string) $in[ $k ]; } }
 			update_option( Sidcraft_RankBoost_SchemaBuilder::SITE, Sidcraft_RankBoost_SchemaBuilder::sanitize_site( $site ) );
 		} elseif ( 3 === $step ) {
@@ -79,6 +99,8 @@ class Sidcraft_RankBoost_Wizard {
 			echo '</p><table class="form-table" role="presentation">'; $row( __( 'Name of the business, person or site', 'sidcraft-search-boost-suite' ), $f( 'name', $site['name'] ?: Sidcraft_RankBoost_Meta::site_name() ) ); echo '</table>';
 		} elseif ( 2 === $step ) {
 			echo '<h2>' . esc_html__( 'How can people reach you?', 'sidcraft-search-boost-suite' ) . '</h2><p>' . esc_html__( 'This becomes your business information for search engines and the [sidcraft_contact] shortcode. Leave out anything you do not want public.', 'sidcraft-search-boost-suite' ) . '</p><table class="form-table" role="presentation">';
+			$ref = self::refine( $st['type'] );
+			if ( $ref ) { $sel = '<select name="w[kind]">'; foreach ( $ref as $k => $l ) { $sel .= '<option value="' . esc_attr( $k ) . '" ' . selected( $site['kind'], $k, false ) . '>' . esc_html( $l ) . '</option>'; } $row( __( 'What exactly?', 'sidcraft-search-boost-suite' ), $sel . '</select>' ); }
 			foreach ( array( 'phone' => __( 'Phone', 'sidcraft-search-boost-suite' ), 'email' => __( 'Email', 'sidcraft-search-boost-suite' ), 'street' => __( 'Street address', 'sidcraft-search-boost-suite' ), 'city' => __( 'City', 'sidcraft-search-boost-suite' ), 'region' => __( 'State / region', 'sidcraft-search-boost-suite' ), 'postal' => __( 'Postal code', 'sidcraft-search-boost-suite' ), 'country' => __( 'Country code (US, GB…)', 'sidcraft-search-boost-suite' ) ) as $k => $l ) { $row( $l, $f( $k, $site[ $k ] ) ); }
 			$row( __( 'Opening hours', 'sidcraft-search-boost-suite' ), '<textarea name="w[hours]" rows="3" class="large-text" placeholder="Mo-Fr 09:00-17:00">' . esc_textarea( $site['hours'] ) . '</textarea>' ); echo '</table>';
 		} elseif ( 3 === $step ) {
