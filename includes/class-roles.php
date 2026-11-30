@@ -15,7 +15,10 @@ class Sidcraft_RankBoost_Roles {
 	const OPTION = 'sidcraft_rankboost_roles';
 	const NONCE  = 'sidcraft_rankboost_roles';
 
-	/** Assignable areas: key => array( label, what it covers ). */
+	/** The area keys. No translated text here: this is called whenever WordPress asks about a capability, which can be before translations may load. */
+	public static function area_keys() { return array( 'reports', 'content', 'redirects', 'search', 'edit_seo' ); }
+
+	/** Assignable areas: key => array( label, what it covers ). Translated text, so only call it when a screen is drawn. */
 	public static function areas() {
 		return array(
 			'reports'   => array( __( 'Reports', 'sidcraft-search-boost-suite' ), __( 'Overview, pages and posts, Insights, AI Visibility, rank tracker', 'sidcraft-search-boost-suite' ) ),
@@ -61,7 +64,7 @@ class Sidcraft_RankBoost_Roles {
 		return $d;
 	}
 	public static function sanitize( $in ) {
-		$out = array(); $ok = array_keys( self::areas() );
+		$out = array(); $ok = self::area_keys();
 		foreach ( wp_roles()->roles as $slug => $r ) {
 			if ( 'administrator' === $slug ) { continue; }
 			$out[ $slug ] = array_values( array_intersect( $ok, array_map( 'sanitize_key', (array) ( $in[ $slug ] ?? array() ) ) ) );
@@ -78,7 +81,7 @@ class Sidcraft_RankBoost_Roles {
 
 	/** Plugin capabilities from the matrix. People who can manage options (administrators) hold all of them. */
 	public static function grant( $allcaps, $caps, $args, $user ) {
-		if ( ! empty( $allcaps['manage_options'] ) ) { foreach ( array_keys( self::areas() ) as $a ) { $allcaps[ 'sidcraft_rankboost_' . $a ] = true; } $allcaps['sidcraft_rankboost_access'] = true; return $allcaps; }
+		if ( ! empty( $allcaps['manage_options'] ) ) { foreach ( self::area_keys() as $a ) { $allcaps[ 'sidcraft_rankboost_' . $a ] = true; } $allcaps['sidcraft_rankboost_access'] = true; return $allcaps; }
 		$m = self::matrix(); $any = false;
 		foreach ( (array) ( $user->roles ?? array() ) as $role ) { foreach ( (array) ( $m[ $role ] ?? array() ) as $a ) { $allcaps[ 'sidcraft_rankboost_' . $a ] = true; if ( 'edit_seo' !== $a ) { $any = true; } } }
 		if ( $any ) { $allcaps['sidcraft_rankboost_access'] = true; }

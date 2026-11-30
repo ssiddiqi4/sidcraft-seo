@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.3.2
+Stable tag: 3.3.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -239,6 +239,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.3.3 =
+* Fix: the Roles feature asked for translated text while WordPress was still starting, which WordPress 6.7 and newer report as "translation loading was triggered too early" (seen in Query Monitor). It now uses plain keys at that point and translates only when a screen is drawn.
 
 = 3.3.2 =
 * Plugin Check clean-up (translator comment and placeholder order on the image-text help, notes on two core-hook and key-name warnings).
