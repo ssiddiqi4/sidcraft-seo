@@ -69,7 +69,7 @@ class Sidcraft_RankBoost_Gsc {
 			foreach ( array_chunk( $rows, 400 ) as $chunk ) {
 				$v = array(); $a = array();
 				foreach ( $chunk as $r ) { $url = (string) $r['keys'][0]; $q = $has_q ? mb_substr( (string) $r['keys'][1], 0, 190 ) : ''; $v[] = '(%d, %s, %s, %s, %d, %d, %f)'; array_push( $a, $period, self::hash( $url ), mb_substr( $url, 0, 500 ), $q, (int) $r['clicks'], (int) $r['impressions'], (float) $r['position'] ); if ( ! $period ) { $pages[ self::hash( $url ) ] = 1; } }
-				if ( $v ) { $wpdb->query( $wpdb->prepare( "INSERT INTO %i (period, url_hash, url, q, clicks, impr, pos) VALUES " . implode( ',', $v ), array_merge( array( $t ), $a ) ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- placeholders built above.
+				if ( $v ) { $wpdb->query( $wpdb->prepare( "INSERT INTO %i (period, url_hash, url, q, clicks, impr, pos) VALUES " . implode( ',', $v ), array_merge( array( $t ), $a ) ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- only %d / %s / %f placeholders are joined; every value goes through prepare().
 			}
 		};
 		$ins( 0, $cur, true ); $ins( 1, $prev, false );

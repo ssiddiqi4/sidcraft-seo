@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.0.0
+Stable tag: 3.0.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -199,6 +199,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.0.1 =
+* Plugin Check clean-up: annotations for WPML's own hooks and for a multi-row insert that only joins placeholders.
 
 = 3.0.0 =
 * New: block editor sidebar with live search-result preview, SEO and readability scores, main-phrase checks, fixes, schema fields and Search Console data.

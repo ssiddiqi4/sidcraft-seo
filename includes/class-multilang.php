@@ -25,6 +25,7 @@ class Sidcraft_RankBoost_Multilang {
 	/** Language => URL for a post (and the default-language URL), from the active engine. */
 	public static function post_alternates( $post_id ) {
 		$out = array(); $default = '';
+		// phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- these are WPML's own public filters and actions, called to read its translations.
 		switch ( self::engine() ) {
 			case 'polylang':
 				$tr = (array) pll_get_post_translations( $post_id ); $locs = function_exists( 'pll_languages_list' ) ? array_combine( (array) pll_languages_list( array( 'fields' => 'slug' ) ), (array) pll_languages_list( array( 'fields' => 'locale' ) ) ) : array();
@@ -43,6 +44,7 @@ class Sidcraft_RankBoost_Multilang {
 				}
 				if ( $out ) { $own = self::code( get_bloginfo( 'language' ) ); if ( '' !== $own && ! isset( $out[ $own ] ) ) { $out[ $own ] = (string) get_permalink( $post_id ); } }
 		}
+		// phpcs:enable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
 		return array( 'alt' => $out, 'default' => $default );
 	}
 
