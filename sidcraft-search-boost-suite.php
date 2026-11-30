@@ -41,6 +41,8 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-google.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-gsc.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-cwv.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-insights.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-ai.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-autopilot.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-breadcrumbs.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-multilang.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sitemap.php';
@@ -94,6 +96,7 @@ add_action(
 		Sidcraft_RankBoost_Breadcrumbs::init();
 		Sidcraft_RankBoost_Files::init();
 		Sidcraft_RankBoost_Gsc::init();
+		Sidcraft_RankBoost_Autopilot::init();
 		Sidcraft_RankBoost_Cwv::init();
 		Sidcraft_RankBoost_IndexNow::init();
 		Sidcraft_RankBoost_Audit::init();

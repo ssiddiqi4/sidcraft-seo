@@ -269,6 +269,7 @@ class Sidcraft_RankBoost_Audit {
 		delete_transient( 'sidcraft_rankboost_slugs' );
 		self::more( self::batch( 10, 10 ) );
 		update_option( 'sidcraft_rankboost_last_run', time(), false );
+		do_action( 'sidcraft_rankboost_after_daily' );
 	}
 
 	public static function batch_event() {

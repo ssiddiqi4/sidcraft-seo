@@ -240,7 +240,7 @@ class Sidcraft_RankBoost_Meta {
 		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || 'publish' !== $post->post_status ) { return; }
 		if ( ! in_array( $post->post_type, Sidcraft_RankBoost_Util::post_types(), true ) ) { return; }
 		// Empty excerpt: write one from the text. Never overwrites an excerpt a person wrote.
-		if ( Sidcraft_RankBoost_Settings::on( 'auto_excerpt' ) && '' === trim( $post->post_excerpt ) ) {
+		if ( Sidcraft_RankBoost_Settings::on( 'auto_excerpt' ) && '' === trim( $post->post_excerpt ) && '1' !== (string) get_post_meta( $post_id, '_sidcraft_rankboost_no_auto_excerpt', true ) ) {
 			$text = Sidcraft_RankBoost_Util::post_text( $post );
 			if ( Sidcraft_RankBoost_Util::len( $text ) >= 60 ) {
 				remove_action( 'save_post', array( __CLASS__, 'on_save' ), 20 );
