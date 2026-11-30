@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.0.1
+Stable tag: 3.0.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ It is an independent plugin by Suhaib Siddiqi and is not affiliated with, endors
 * **Editor sidebar:** live search-result preview, SEO and readability scores, main-phrase checks, ready-made fixes and schema fields, right in the block editor.
 * **Search appearance:** title and description templates with %%variables%% for every post type, category, tag, author, search and 404, plus a bulk editor.
 * **Import from Yoast SEO, Rank Math, All in One SEO and SEOPress:** titles, descriptions, phrases, social fields, templates and redirects.
-* **Schema:** business or person, Product (WooCommerce), Event, Recipe, How-to, Video, Review, FAQ, author profiles and custom JSON-LD.
+* **Schema:** business or person, Product (WooCommerce or Sidcraft Commerce), Event, Recipe, How-to, Video, Review, FAQ, author profiles and custom JSON-LD.
 * **Redirects:** automatic, exact, prefix and pattern (regex), 410 gone, CSV import and export.
 * **Search Console insights:** what each page ranks for, pages closest to page one, titles that earn too few clicks, a weekly email, Core Web Vitals from real visitors.
 * **AI-search readiness:** llms.txt, rules for each AI crawler, answer-engine checks.
@@ -66,7 +66,7 @@ The service-account file and the keys are stored encrypted with the salts in you
 * **Editor sidebar** (block editor): search-result preview for desktop and mobile, SEO and readability scores that update as you type, main-phrase checks, Flesch reading ease, a "Fix" tab with ready-made titles and descriptions, Search Console data for the page, and schema fields.
 * **Search appearance:** templates with variables such as %%title%%, %%sitename%%, %%sep%%, %%category%% for each post type, taxonomy, author, archive, search and 404; noindex and "not in sitemap" per kind; SEO fields for categories, tags and authors; a bulk editor for titles, descriptions, phrases and noindex.
 * **Import wizard:** copies data from Yoast SEO, Rank Math, All in One SEO and SEOPress, with a test run that changes nothing. Nothing is deleted from the other plugin.
-* **Schema builder:** Organization as a business (address, phone, hours, profiles) or a person; per page: Article types, Product, Event, Recipe, How-to, Video, Local business, Person, Review, FAQ; WooCommerce products and embedded videos found automatically; author profiles; custom JSON-LD.
+* **Schema builder:** Organization as a business (address, phone, hours, profiles) or a person; per page: Article types, Product, Event, Recipe, How-to, Video, Local business, Person, Review, FAQ; WooCommerce and Sidcraft Commerce products and events, and embedded videos, found automatically; author profiles; custom JSON-LD.
 * **Redirects:** exact, "starts with" and pattern rules, 301/302/307/308/410/451, CSV import and export.
 * **Breadcrumbs:** block, shortcode and template function, and a BreadcrumbList on every kind of page.
 * **hreflang:** from Polylang or WPML, or typed per page.
@@ -199,6 +199,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.0.2 =
+* New: Sidcraft Commerce for Sidcraft Page Builder products (price, stock, SKU, brand, ratings) and events (dates, venue, online or in person, ticket prices, sold out) get structured data automatically, like WooCommerce products. The setting is now called "Shop products and events".
 
 = 3.0.1 =
 * Plugin Check clean-up: annotations for WPML's own hooks and for a multi-row insert that only joins placeholders.

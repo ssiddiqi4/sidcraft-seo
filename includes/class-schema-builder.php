@@ -3,7 +3,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /**
  * Structured data beyond the automatic basics: a site-wide business or person, per-page schema types (Article, Product, Event, Recipe,
- * HowTo, Video, LocalBusiness, Person, Review, FAQ), WooCommerce products and embedded videos found automatically, author profiles,
+ * HowTo, Video, LocalBusiness, Person, Review, FAQ), WooCommerce and Sidcraft Commerce products and events, embedded videos found automatically, author profiles,
  * and a custom JSON-LD box. Everything joins the same @graph the plugin already prints, and only complete data is printed.
  */
 class Sidcraft_RankBoost_SchemaBuilder {
@@ -247,7 +247,7 @@ class Sidcraft_RankBoost_SchemaBuilder {
 		return $n;
 	}
 
-	/* ---------- WooCommerce and video, found automatically ---------- */
+	/* ---------- shop products, events and video, found automatically ---------- */
 
 	private static function woo_product( $post, array $c ) {
 		if ( ! function_exists( 'wc_get_product' ) || 'product' !== $post->post_type ) { return null; }
@@ -275,6 +275,44 @@ class Sidcraft_RankBoost_SchemaBuilder {
 		return empty( $n['offers'] ) && empty( $n['aggregateRating'] ) ? null : $n;
 	}
 
+	/** A Sidcraft Commerce product (store currency; price rules and discounts are not part of the structured data). */
+	private static function commerce_product( $post, array $c ) {
+		if ( ! class_exists( '\\SidcraftCommerce\\Data\\Product' ) || 'sidccofo_product' !== $post->post_type ) { return null; }
+		$p = \SidcraftCommerce\Data\Product::get( $post->ID ); if ( ! $p ) { return null; }
+		$url = $c['url']; $cur = function_exists( '\\SidcraftCommerce\\base_currency' ) ? \SidcraftCommerce\base_currency() : 'USD';
+		$n = array( '@type' => 'Product', '@id' => $url . '#product', 'name' => $p->get_name(), 'url' => $url, 'description' => $c['desc'], 'mainEntityOfPage' => array( '@id' => $url . '#webpage' ) );
+		if ( $p->get_sku() ) { $n['sku'] = $p->get_sku(); }
+		if ( ! empty( $c['image']['url'] ) ) { $n['image'] = array( $c['image']['url'] ); }
+		$b = $p->get_brands(); if ( $b ) { $n['brand'] = array( '@type' => 'Brand', 'name' => $b[0]->name ); }
+		$price = (float) $p->get_base_price();
+		if ( $price > 0 && ! $p->is_gift_card() ) {
+			$avail = $p->is_in_stock() ? 'InStock' : ( $p->allows_backorders() ? 'BackOrder' : 'OutOfStock' );
+			$n['offers'] = array( '@type' => 'Offer', 'price' => number_format( $price, 2, '.', '' ), 'priceCurrency' => $cur, 'availability' => 'https://schema.org/' . $avail, 'url' => $url );
+		}
+		if ( $p->get_review_count() > 0 && $p->get_average_rating() >= 1 ) { $n['aggregateRating'] = array( '@type' => 'AggregateRating', 'ratingValue' => round( $p->get_average_rating(), 2 ), 'reviewCount' => $p->get_review_count(), 'bestRating' => 5, 'worstRating' => 1 ); }
+		return empty( $n['offers'] ) && empty( $n['aggregateRating'] ) ? null : $n;
+	}
+
+	/** A Sidcraft Commerce event with its ticket prices. */
+	private static function commerce_event( $post, array $c ) {
+		if ( ! class_exists( '\\SidcraftCommerce\\Events\\Event' ) || 'sidccofo_event' !== $post->post_type ) { return null; }
+		$e = \SidcraftCommerce\Events\Event::get( $post->ID ); if ( ! $e || ! $e->get_start() ) { return null; }
+		$url = $c['url']; $online = $e->is_online();
+		$n = array( '@type' => 'Event', '@id' => $url . '#event', 'name' => $e->get_name(), 'startDate' => wp_date( 'c', $e->get_start() ), 'endDate' => wp_date( 'c', $e->get_end() ), 'eventStatus' => 'https://schema.org/EventScheduled', 'eventAttendanceMode' => 'https://schema.org/' . ( $online ? 'OnlineEventAttendanceMode' : 'OfflineEventAttendanceMode' ), 'description' => $c['desc'], 'url' => $url, 'mainEntityOfPage' => array( '@id' => $url . '#webpage' ) );
+		if ( $online ) { $n['location'] = array( '@type' => 'VirtualLocation', 'url' => $url ); }
+		elseif ( '' !== trim( (string) $e->get_venue() ) || '' !== trim( (string) $e->get_address() ) ) { $n['location'] = array_filter( array( '@type' => 'Place', 'name' => (string) $e->get_venue(), 'address' => (string) $e->get_address() ) ); }
+		else { return null; }
+		if ( ! empty( $c['image']['url'] ) ) { $n['image'] = array( $c['image']['url'] ); }
+		if ( '' !== trim( (string) $e->get_organizer() ) ) { $n['organizer'] = array( '@type' => 'Organization', 'name' => (string) $e->get_organizer() ); }
+		$cur = function_exists( '\\SidcraftCommerce\\base_currency' ) ? \SidcraftCommerce\base_currency() : 'USD'; $prices = array();
+		foreach ( $e->get_ticket_types() as $t ) { if ( isset( $t['price'] ) && is_numeric( $t['price'] ) ) { $prices[] = (float) $t['price']; } }
+		if ( $prices ) {
+			$av = 'https://schema.org/' . ( $e->is_sold_out() ? 'SoldOut' : 'InStock' ); $lo = min( $prices ); $hi = max( $prices );
+			$n['offers'] = $lo === $hi ? array( '@type' => 'Offer', 'price' => number_format( $lo, 2, '.', '' ), 'priceCurrency' => $cur, 'availability' => $av, 'url' => $url ) : array( '@type' => 'AggregateOffer', 'lowPrice' => number_format( $lo, 2, '.', '' ), 'highPrice' => number_format( $hi, 2, '.', '' ), 'priceCurrency' => $cur, 'availability' => $av, 'url' => $url );
+		}
+		return $n;
+	}
+
 	/** YouTube, Vimeo and <video> found in the content. */
 	public static function find_videos( $post ) {
 		$html = (string) $post->post_content; $out = array();
@@ -298,7 +336,7 @@ class Sidcraft_RankBoost_SchemaBuilder {
 		foreach ( $graph as $i => $n ) { if ( ( $n['@type'] ?? '' ) === 'BlogPosting' && ! empty( $n['author'] ) && is_array( $n['author'] ) ) { $graph[ $i ]['author'] = self::person_node( get_userdata( $post->post_author ), $home . '#/schema/person/' . (int) $post->post_author ); } }
 		if ( 'none' === $type ) { return array_values( array_filter( $graph, function ( $n ) { return ! in_array( $n['@type'] ?? '', array( 'FAQPage' ), true ); } ) ); }
 		if ( 'auto' === $type ) {
-			if ( $s['auto_product'] && ( $p = self::woo_product( $post, $c ) ) ) { $graph[] = $p; }
+			if ( $s['auto_product'] ) { foreach ( array( self::woo_product( $post, $c ), self::commerce_product( $post, $c ), self::commerce_event( $post, $c ) ) as $x ) { if ( $x ) { $graph[] = $x; } } }
 			if ( $s['auto_video'] ) { foreach ( self::find_videos( $post ) as $v ) { $graph[] = array_filter( array( '@type' => 'VideoObject', '@id' => $c['url'] . '#video-' . substr( md5( $v['content'] ), 0, 6 ), 'name' => wp_strip_all_tags( $c['title'] ), 'description' => $c['desc'], 'thumbnailUrl' => array_filter( array( $v['thumb'] ?: ( $c['image']['url'] ?? '' ) ) ), 'uploadDate' => get_the_date( 'c', $post ), 'embedUrl' => $v['embed'], 'contentUrl' => $v['content'], 'mainEntityOfPage' => array( '@id' => $c['url'] . '#webpage' ) ) ); } }
 		} elseif ( 'Article' === $type ) {
 			$sub = $cfg['f']['subtype'] ?? 'Article'; $found = false;
@@ -402,7 +440,7 @@ class Sidcraft_RankBoost_SchemaBuilder {
 		$row( __( 'Latitude / longitude', 'sidcraft-search-boost-suite' ), $in( 'lat' ) . ' ' . $in( 'lon' ) ); $row( __( 'Price range', 'sidcraft-search-boost-suite' ), $in( 'price_range' ), __( 'For example $$.', 'sidcraft-search-boost-suite' ) );
 		$row( __( 'Opening hours', 'sidcraft-search-boost-suite' ), '<textarea class="large-text" rows="4" name="' . $n . '[hours]" placeholder="Mo-Fr 09:00-17:00&#10;Sa 10:00-14:00">' . esc_textarea( $s['hours'] ) . '</textarea>', __( 'One line per day or range: Mo-Fr 09:00-17:00.', 'sidcraft-search-boost-suite' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		$row( __( 'Social and other profiles', 'sidcraft-search-boost-suite' ), '<textarea class="large-text" rows="4" name="' . $n . '[same_as]" placeholder="https://www.linkedin.com/company/…">' . esc_textarea( $s['same_as'] ) . '</textarea>', __( 'One address per line (LinkedIn, Facebook, X, YouTube, Wikipedia…).', 'sidcraft-search-boost-suite' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		$row( __( 'Automatic extras', 'sidcraft-search-boost-suite' ), '<label style="display:block"><input type="checkbox" name="' . $n . '[auto_product]" value="1" ' . checked( ! empty( $s['auto_product'] ), true, false ) . '> ' . esc_html__( 'WooCommerce products: price, stock, ratings and reviews', 'sidcraft-search-boost-suite' ) . '</label><label style="display:block"><input type="checkbox" name="' . $n . '[auto_video]" value="1" ' . checked( ! empty( $s['auto_video'] ), true, false ) . '> ' . esc_html__( 'Videos found in pages (YouTube, Vimeo, video files)', 'sidcraft-search-boost-suite' ) . '</label>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		$row( __( 'Automatic extras', 'sidcraft-search-boost-suite' ), '<label style="display:block"><input type="checkbox" name="' . $n . '[auto_product]" value="1" ' . checked( ! empty( $s['auto_product'] ), true, false ) . '> ' . esc_html__( 'Shop products and events (WooCommerce or Sidcraft Commerce): price, stock, ratings, dates and tickets', 'sidcraft-search-boost-suite' ) . '</label><label style="display:block"><input type="checkbox" name="' . $n . '[auto_video]" value="1" ' . checked( ! empty( $s['auto_video'] ), true, false ) . '> ' . esc_html__( 'Videos found in pages (YouTube, Vimeo, video files)', 'sidcraft-search-boost-suite' ) . '</label>' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		echo '</tbody></table>'; submit_button(); echo '</form>';
 	}
 }
