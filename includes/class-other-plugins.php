@@ -19,7 +19,7 @@ class Sidcraft_RankBoost_Other {
 	 */
 	public static function items() {
 		return array(
-			'sidcraft-cloud-media-offload'                => array( 'Sidcraft Cloud Media Offload', __( 'Move your media library to cloud storage and serve files from there.', 'sidcraft-search-boost-suite' ) ),
+			'sidcraft-cloud-media-offload'                => array( 'Sidcraft Media Offload', __( 'Move your media library to cloud storage and serve files from there.', 'sidcraft-search-boost-suite' ) ),
 			'sidcraft-page-builder'                       => array( 'Sidcraft Page Builder', __( 'Visual page builder with units, templates and a site kit.', 'sidcraft-search-boost-suite' ) ),
 			'sidcraft-commerce-for-sidcraft-page-builder' => array( 'Sidcraft Commerce', __( 'An online store for Sidcraft Page Builder: products, cart, checkout and payments.', 'sidcraft-search-boost-suite' ) ),
 			'sidcraft-restaurant-for-sidcraft-commerce'   => array( 'Sidcraft Restaurant', __( 'Menus, ordering and reservations for restaurants, built on Sidcraft Commerce.', 'sidcraft-search-boost-suite' ) ),
@@ -41,7 +41,7 @@ class Sidcraft_RankBoost_Other {
 			return;
 		}
 		echo '<div class="card" style="max-width:none;margin-top:20px;padding:0 16px 14px">';
-		echo '<details' . ( $open ? ' open' : '' ) . '><summary style="cursor:pointer;font-size:14px;font-weight:600;padding:12px 0">' . esc_html__( 'More from Sidcraft', 'sidcraft-search-boost-suite' ) . '</summary>';
+		echo '<details' . ( $open ? ' open' : '' ) . '><summary style="cursor:pointer;font-size:14px;font-weight:600;padding:12px 0">' . esc_html__( 'Other plugins from the same author', 'sidcraft-search-boost-suite' ) . '</summary>';
 		echo '<p class="description" style="margin:0 0 12px">' . esc_html__( 'Free plugins on WordPress.org and the web design studio behind them.', 'sidcraft-search-boost-suite' ) . '</p>';
 		echo '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px">';
 		foreach ( $items as $slug => $item ) {

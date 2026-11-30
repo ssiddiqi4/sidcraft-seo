@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.1.1
+Stable tag: 3.1.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -206,6 +206,15 @@ Yes, and it is on by default. A real page address never looks like that, so Sidc
 
 No. See "External services" for the one optional request the plugin makes (IndexNow).
 
+== Other plugins from the same author ==
+
+* [Sidcraft Media Offload](https://wordpress.org/plugins/sidcraft-cloud-media-offload)
+* [Sidcraft Page Builder](https://wordpress.org/plugins/sidcraft-page-builder)
+* [Sidcraft Commerce for Sidcraft Page Builder](https://wordpress.org/plugins/sidcraft-commerce-for-sidcraft-page-builder)
+* [Sidcraft Restaurant](https://wordpress.org/plugins/sidcraft-restaurant-for-sidcraft-commerce)
+* [VidCellar](https://wordpress.org/plugins/vidcellar-lite)
+* [Canvasly Web Studio](https://canvasly.pro)
+
 == Screenshots ==
 
 1. The Overview screen: average score, how many pages are good, and the issues most worth looking at.
@@ -218,6 +227,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.1.2 =
+* The Overview card is now titled "Other plugins from the same author" and the readme lists the same plugins.
 
 = 3.1.1 =
 * New: "WordPress AI connectors" option in AI Setup. On WordPress 7.0 or newer it uses the AI service the site owner connected for all of WordPress, so no key is stored by this plugin.
