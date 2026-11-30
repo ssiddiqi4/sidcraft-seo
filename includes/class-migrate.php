@@ -39,7 +39,7 @@ class Sidcraft_RankBoost_Migrate {
 				if ( self::table_exists( 'aioseo_redirects' ) ) { $c['redirects'] = (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $wpdb->prefix . 'aioseo_redirects' ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 			} else {
 				$keys = self::meta_keys( $src ); $in = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
-				$c['posts'] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT post_id) FROM {$wpdb->postmeta} WHERE meta_key IN ($in) AND meta_value <> ''", $keys ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- placeholders built from our own key list.
+				$c['posts'] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT post_id) FROM {$wpdb->postmeta} WHERE meta_key IN ($in) AND meta_value <> ''", $keys ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- placeholders built from our own key list.
 				if ( 'yoast' === $src ) {
 					$tm = get_option( 'wpseo_taxonomy_meta', array() ); foreach ( is_array( $tm ) ? $tm : array() as $tax => $terms ) { $c['terms'] += is_array( $terms ) ? count( $terms ) : 0; }
 					$c['users'] = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(DISTINCT user_id) FROM {$wpdb->usermeta} WHERE meta_key IN (%s, %s) AND meta_value <> ''", 'wpseo_title', 'wpseo_metadesc' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
@@ -128,7 +128,7 @@ class Sidcraft_RankBoost_Migrate {
 			return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( 'SELECT post_id FROM %i WHERE post_id > %d ORDER BY post_id ASC LIMIT %d', $wpdb->prefix . 'aioseo_posts', $after, $limit ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		}
 		$keys = self::meta_keys( $src ); $in = implode( ',', array_fill( 0, count( $keys ), '%s' ) );
-		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ($in) AND meta_value <> '' AND post_id > %d ORDER BY post_id ASC LIMIT %d", array_merge( $keys, array( $after, $limit ) ) ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- placeholders from our own key list.
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT post_id FROM {$wpdb->postmeta} WHERE meta_key IN ($in) AND meta_value <> '' AND post_id > %d ORDER BY post_id ASC LIMIT %d", array_merge( $keys, array( $after, $limit ) ) ) ) ); // phpcs:ignore WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber, WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- placeholders from our own key list.
 	}
 
 	private static function stage_posts( $src, $cursor, $overwrite, $dry ) {

@@ -5,67 +5,27 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 2.4.6
+Stable tag: 3.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
 Hands-off SEO for pages and posts: automatic titles, descriptions, social cards, structured data, redirects and image alt text. No setup needed.
 
 == Description ==
+**Sidcraft Search Boost Suite optimises every page and post on its own, and gives you the tools of a full SEO suite when you want them.** Install it and it keeps working as you publish and edit: nothing to configure, no keywords to enter.
 
-**Sidcraft Search Boost Suite optimises every page and post on its own.** Install it, activate it, and it keeps working as you publish and edit. There is nothing to configure and no keywords to enter.
+It is an independent plugin by Suhaib Siddiqi and is not affiliated with, endorsed by or connected to any other SEO product, service or company.
 
-Sidcraft Search Boost Suite is an independent plugin by Suhaib Siddiqi. It is not affiliated with, endorsed by or connected to any other SEO product, service or company.
-
-= Automatic on every page =
-
-* **Titles and descriptions.** A page title kept under 60 characters (the site name is added when it fits) and a meta description written from the first real paragraph of the page. Headings and button labels are skipped, so descriptions read like sentences. A hand-written excerpt is used when you have one.
-* **Canonical address and robots rules.** Search results, 404 pages, date archives, attachment pages and thin tag pages are kept out of search results.
-* **Social sharing cards** for Facebook, LinkedIn and X, using the featured image, the first image in the page, or a default image.
-* **Structured data (JSON-LD).** Organization, WebSite with search box, WebPage, BlogPosting, BreadcrumbList, and FAQPage whenever a page has question-style headings followed by answers.
-* **Sitemap generator.** Builds its own `/sitemap.xml` (an index plus files for pages, posts, custom post types and categories/tags, with last-modified dates and featured images). Noindex, password-protected and thin pages are left out. It updates by itself, is listed in robots.txt, and the Overview tab shows how to submit it to Google Search Console and Bing Webmaster Tools, plus a button that sends every address to IndexNow.
-* **Image alt text.** Written for every image that has none: new uploads, the existing media library and images inside page content. Camera-roll names such as "IMG_1234" fall back to the page title. Images you marked as decorative are left alone.
-* **Excerpts.** A short excerpt for posts that have none. Excerpts you wrote are never changed.
-* **Internal links.** Posts that link to no other page get a short "You may also like" list of related posts.
-
-= Speed & Database (optional) =
-
-A page cache, HTML/CSS/JavaScript minify, database backup (download database.sql), database clean-up (revisions, spam, expired transients, orphaned data), a scan for the leftovers of deleted plugins, and performance debugging (health checks, speed test, slow-page log, error-log reader). Every option is off until you switch it on. The cache is stored as files in the uploads folder and needs no change to wp-config.php or the server; use only one caching plugin at a time.
-
-= Visitor Stats (built in) =
-
-Private, cookie-free visitor statistics in your dashboard (Sidcraft Search Boost Suite > Visitor Stats): visitors, page views, pages per visit, bounce rate, time on page, live visitors, top pages, traffic sources, referring sites, campaigns, countries (with Cloudflare), browsers, systems, devices and broken-link (404) hits. No cookies, no stored IP addresses, nothing sent to another service, and it works with page caches. Exclude roles and your own IP addresses (with an "Add My IP Address" button), respect Do Not Track, export CSV, automatic clean-up of old data.
-
-= Self-repairing =
-
-* **Suggestions, without AI.** For problems that need a person (short titles, short descriptions, long sentences, missing headings, thin pages, main phrase missing from the title or first paragraph, no image) the plugin builds ready-to-use suggestions from the text, headings, categories and media already on your site. One click applies a suggested search title, description or featured image; another opens the page for editing. No AI service is used and nothing leaves your server.
-
-* **Broken URLs tab.** Lists addresses on your site that visitors or search engines asked for but that do not exist, with how often, when, and where the visitor came from. Redirect each to the right page with one click (a likely match is suggested), redirect them all at once, or dismiss them.
-
-* **Broken Links tab.** Scans the links inside your pages, posts and Sidcraft Page Builder layouts, lists the ones that lead nowhere (missing pages, unpublished pages, missing files) and fixes each with a click: use a new address (the closest matching page is suggested), redirect the old address, remove the link but keep its words, or ignore it. Scans repeat daily.
-
-* **Unlinked & Archive tab.** Finds pages and posts that nothing links to (menus, widgets, other content, page-builder layouts, front page and posts page are all checked) and moves the ones you select to a hidden Archive that you can restore from at any time. Nothing is archived without your click. The scan reads the site in small steps, so it stays light on large sites.
-* **One-click fixes.** The overview shows how many pages are good, need work or are poor. Click a score card to see those pages, then fix them in one click: orphan pages get a link from a related page, pages that link nowhere get a related-page list, empty excerpts are written, and very long web addresses are shortened (the old address redirects). Problems that need a person, such as thin content, are listed with plain advice.
-* **Automatic redirects.** When you change a page address, a 301 redirect from the old address is created for you.
-* **Broken links repaired.** A missing address that closely matches a real page (a typo, an old slug, a different ending) is redirected to that page. Everything else is logged so you can decide.
-* **Daily audit.** Every page and post is scored from 0 to 100 on practical checks, with plain-language issues and a main phrase found automatically. The dashboard shows what is most worth fixing.
-* **Instant notification.** New and changed pages are announced to Bing, Yandex and other IndexNow search engines (live public sites only, see "External services").
-
-= Works with the Sidcraft Page Builder =
-
-Text written in Sidcraft Page Builder is read and optimised like normal content. The plugin also works with the block editor, classic editor and other page builders.
-
-= Plays well with other SEO plugins =
-
-If Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework is active, Sidcraft Search Boost Suite stops printing titles, descriptions, social cards, structured data and sitemap changes so nothing is duplicated. Auditing, redirects, alt text and IndexNow keep running.
-
-= You stay in control =
-
-Every automatic action has an on/off switch under **Sidcraft Search Boost Suite > Settings**. On any single page, the **Sidcraft Search Boost Suite** box on the edit screen lets you override the title, description or main phrase, or hide the page from search engines. You never have to.
-
-= What it cannot do =
-
-It does not write or improve your content. Short pages are flagged, not lengthened. The score and the main phrase are guidance, not a ranking guarantee. IndexNow helps Bing and similar engines; Google finds pages through the sitemap.
+* **Automatic on every page:** titles, descriptions, canonical and robots rules, social cards, structured data, an XML sitemap you can submit, image alt text, excerpts and related links.
+* **Editor sidebar:** live search-result preview, SEO and readability scores, main-phrase checks, ready-made fixes and schema fields, right in the block editor.
+* **Search appearance:** title and description templates with %%variables%% for every post type, category, tag, author, search and 404, plus a bulk editor.
+* **Import from Yoast SEO, Rank Math, All in One SEO and SEOPress:** titles, descriptions, phrases, social fields, templates and redirects.
+* **Schema:** business or person, Product (WooCommerce), Event, Recipe, How-to, Video, Review, FAQ, author profiles and custom JSON-LD.
+* **Redirects:** automatic, exact, prefix and pattern (regex), 410 gone, CSV import and export.
+* **Search Console insights:** what each page ranks for, pages closest to page one, titles that earn too few clicks, a weekly email, Core Web Vitals from real visitors.
+* **AI-search readiness:** llms.txt, rules for each AI crawler, answer-engine checks.
+* **Self-repairing:** broken links, orphan pages, a daily audit and Autopilot with undo.
+* **More:** breadcrumbs, hreflang, news, video and image sitemaps, robots.txt editor, RSS controls, speed tools, private visitor statistics, WP-CLI and REST API.
 
 == External services ==
 
@@ -83,6 +43,14 @@ You can turn this off at any time under **Sidcraft Search Boost Suite > Settings
 
 No other external services are used. No data is collected by the plugin author.
 
+**Search Console, Analytics, Core Web Vitals and Bing (only if you connect them under Insights; all off by default).**
+
+* **Google Search Console API and Google Analytics Data API** (`https://www.googleapis.com/` and `https://analyticsdata.googleapis.com/`, sign-in at `https://oauth2.googleapis.com/token`): once a day the plugin signs in with the service-account key you pasted and reads your own search statistics and, if you entered a property, visit counts. What is sent: the signed sign-in request and your property address. Nothing about visitors leaves your site. Terms: https://developers.google.com/terms and https://policies.google.com/privacy
+* **Chrome UX Report API** (`https://chromeuxreport.googleapis.com/`), only if you tick "check Core Web Vitals" and add a key: the address of up to 40 of your pages a day is sent to Google to get real-visitor speed data. Same terms and privacy links as above.
+* **Bing Webmaster API** (`https://ssl.bing.com/webmaster/api.svc/`), only if you add a key: your site address and API key are sent to Bing to read your top search phrases. Privacy: https://privacy.microsoft.com/privacystatement
+
+The service-account file and the keys are stored encrypted with the salts in your wp-config.php and are never shown again.
+
 == Installation ==
 
 1. Upload the `sidcraft-search-boost-suite` folder to `/wp-content/plugins/`, or install it from the Plugins screen.
@@ -90,6 +58,67 @@ No other external services are used. No data is collected by the plugin author.
 3. That is all. Open **Sidcraft Search Boost Suite** in the admin menu to see how your pages score, and press **Run audit now** to check everything straight away.
 
 == Frequently Asked Questions ==
+
+= What can it do, in detail? =
+
+**Version 3 additions**
+
+* **Editor sidebar** (block editor): search-result preview for desktop and mobile, SEO and readability scores that update as you type, main-phrase checks, Flesch reading ease, a "Fix" tab with ready-made titles and descriptions, Search Console data for the page, and schema fields.
+* **Search appearance:** templates with variables such as %%title%%, %%sitename%%, %%sep%%, %%category%% for each post type, taxonomy, author, archive, search and 404; noindex and "not in sitemap" per kind; SEO fields for categories, tags and authors; a bulk editor for titles, descriptions, phrases and noindex.
+* **Import wizard:** copies data from Yoast SEO, Rank Math, All in One SEO and SEOPress, with a test run that changes nothing. Nothing is deleted from the other plugin.
+* **Schema builder:** Organization as a business (address, phone, hours, profiles) or a person; per page: Article types, Product, Event, Recipe, How-to, Video, Local business, Person, Review, FAQ; WooCommerce products and embedded videos found automatically; author profiles; custom JSON-LD.
+* **Redirects:** exact, "starts with" and pattern rules, 301/302/307/308/410/451, CSV import and export.
+* **Breadcrumbs:** block, shortcode and template function, and a BreadcrumbList on every kind of page.
+* **hreflang:** from Polylang or WPML, or typed per page.
+* **Sitemaps:** index with page, post, custom type and taxonomy files, plus Google News, video and image data, real files in the site folder, and notification of IndexNow search engines.
+* **Files:** robots.txt editor with a rule for each AI crawler (and a button that copies your BotVanguard choice), llms.txt, a guarded .htaccess block with automatic undo, RSS feed controls.
+* **Search Console insights:** connect your own Google service account; see what each page ranks for, pages at positions 8 to 20, titles with a low click rate (with ready-made rewrites), GA4 visits, Bing queries, Core Web Vitals per page with the fix that belongs to each problem, and a weekly email.
+* **AI-search readiness:** a score and checks for direct answers, question headings, lists, short sections, author details, freshness, sources and crawler access.
+* **Autopilot:** after the daily check, missing excerpts, orphan-page links and image descriptions are fixed by themselves, with a change log and one-click undo.
+* **Developers:** REST API (sidcraft-rankboost/v1) and WP-CLI commands (wp sidcraft-seo).
+
+**Automatic on every page**
+* **Titles and descriptions.** A page title kept under 60 characters (the site name is added when it fits) and a meta description written from the first real paragraph of the page. Headings and button labels are skipped, so descriptions read like sentences. A hand-written excerpt is used when you have one.
+* **Canonical address and robots rules.** Search results, 404 pages, date archives, attachment pages and thin tag pages are kept out of search results.
+* **Social sharing cards** for Facebook, LinkedIn and X, using the featured image, the first image in the page, or a default image.
+* **Structured data (JSON-LD).** Organization, WebSite with search box, WebPage, BlogPosting, BreadcrumbList, and FAQPage whenever a page has question-style headings followed by answers.
+* **Sitemap generator.** Builds its own `/sitemap.xml` (an index plus files for pages, posts, custom post types and categories/tags, with last-modified dates and featured images). Noindex, password-protected and thin pages are left out. It updates by itself, is listed in robots.txt, and the Overview tab shows how to submit it to Google Search Console and Bing Webmaster Tools, plus a button that sends every address to IndexNow.
+* **Image alt text.** Written for every image that has none: new uploads, the existing media library and images inside page content. Camera-roll names such as "IMG_1234" fall back to the page title. Images you marked as decorative are left alone.
+* **Excerpts.** A short excerpt for posts that have none. Excerpts you wrote are never changed.
+* **Internal links.** Posts that link to no other page get a short "You may also like" list of related posts.
+
+**Speed & Database (optional)**
+A page cache, HTML/CSS/JavaScript minify, database backup (download database.sql), database clean-up (revisions, spam, expired transients, orphaned data), a scan for the leftovers of deleted plugins, and performance debugging (health checks, speed test, slow-page log, error-log reader). Every option is off until you switch it on. The cache is stored as files in the uploads folder and needs no change to wp-config.php or the server; use only one caching plugin at a time.
+
+**Visitor Stats (built in)**
+Private, cookie-free visitor statistics in your dashboard (Sidcraft Search Boost Suite > Visitor Stats): visitors, page views, pages per visit, bounce rate, time on page, live visitors, top pages, traffic sources, referring sites, campaigns, countries (with Cloudflare), browsers, systems, devices and broken-link (404) hits. No cookies, no stored IP addresses, nothing sent to another service, and it works with page caches. Exclude roles and your own IP addresses (with an "Add My IP Address" button), respect Do Not Track, export CSV, automatic clean-up of old data.
+
+**Self-repairing**
+* **Suggestions, without AI.** For problems that need a person (short titles, short descriptions, long sentences, missing headings, thin pages, main phrase missing from the title or first paragraph, no image) the plugin builds ready-to-use suggestions from the text, headings, categories and media already on your site. One click applies a suggested search title, description or featured image; another opens the page for editing. No AI service is used and nothing leaves your server.
+
+* **Broken URLs tab.** Lists addresses on your site that visitors or search engines asked for but that do not exist, with how often, when, and where the visitor came from. Redirect each to the right page with one click (a likely match is suggested), redirect them all at once, or dismiss them.
+
+* **Broken Links tab.** Scans the links inside your pages, posts and Sidcraft Page Builder layouts, lists the ones that lead nowhere (missing pages, unpublished pages, missing files) and fixes each with a click: use a new address (the closest matching page is suggested), redirect the old address, remove the link but keep its words, or ignore it. Scans repeat daily.
+
+* **Unlinked & Archive tab.** Finds pages and posts that nothing links to (menus, widgets, other content, page-builder layouts, front page and posts page are all checked) and moves the ones you select to a hidden Archive that you can restore from at any time. Nothing is archived without your click. The scan reads the site in small steps, so it stays light on large sites.
+* **One-click fixes.** The overview shows how many pages are good, need work or are poor. Click a score card to see those pages, then fix them in one click: orphan pages get a link from a related page, pages that link nowhere get a related-page list, empty excerpts are written, and very long web addresses are shortened (the old address redirects). Problems that need a person, such as thin content, are listed with plain advice.
+* **Automatic redirects.** When you change a page address, a 301 redirect from the old address is created for you.
+* **Broken links repaired.** A missing address that closely matches a real page (a typo, an old slug, a different ending) is redirected to that page. Everything else is logged so you can decide.
+* **Daily audit.** Every page and post is scored from 0 to 100 on practical checks, with plain-language issues and a main phrase found automatically. The dashboard shows what is most worth fixing.
+* **Instant notification.** New and changed pages are announced to Bing, Yandex and other IndexNow search engines (live public sites only, see "External services").
+
+**Works with the Sidcraft Page Builder**
+Text written in Sidcraft Page Builder is read and optimised like normal content. The plugin also works with the block editor, classic editor and other page builders.
+
+**Plays well with other SEO plugins**
+If Yoast SEO, Rank Math, All in One SEO, SEOPress or The SEO Framework is active, Sidcraft Search Boost Suite stops printing titles, descriptions, social cards, structured data and sitemap changes so nothing is duplicated. Auditing, redirects, alt text and IndexNow keep running.
+
+**You stay in control**
+Every automatic action has an on/off switch under **Sidcraft Search Boost Suite > Settings**. On any single page, the **Sidcraft Search Boost Suite** box on the edit screen lets you override the title, description or main phrase, or hide the page from search engines. You never have to.
+
+**What it cannot do**
+It does not write or improve your content. Short pages are flagged, not lengthened. The score and the main phrase are guidance, not a ranking guarantee. IndexNow helps Bing and similar engines; Google finds pages through the sitemap.
+
 
 = Do I need to set anything up? =
 
@@ -170,6 +199,22 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.0.0 =
+* New: block editor sidebar with live search-result preview, SEO and readability scores, main-phrase checks, fixes, schema fields and Search Console data.
+* New: Search appearance: title and description templates with variables for every kind of page, noindex and sitemap switches per kind, SEO fields for categories, tags and authors, breadcrumbs settings.
+* New: bulk editor for titles, descriptions, main phrases and noindex.
+* New: import from Yoast SEO, Rank Math, All in One SEO and SEOPress (pages, categories, tags, authors, title templates, redirects), with a test run.
+* New: schema builder: business or person, Product, Event, Recipe, How-to, Video, Local business, Person, Review, FAQ, WooCommerce products, embedded videos, author profiles, custom JSON-LD.
+* New: redirects by prefix or pattern, 410 and 451, CSV import and export.
+* New: breadcrumbs block, shortcode and template function; hreflang for Polylang, WPML or typed per page.
+* New: Google News, video and full image data in the sitemap; real sitemap files with hreflang alternates.
+* New: robots.txt editor with a rule per AI crawler and a BotVanguard match button; llms.txt; guarded .htaccess block with automatic undo; RSS feed controls.
+* New: Insights: Search Console (queries per page, pages at positions 8 to 20, low click rate with rewrites, weekly email), GA4, Bing, Core Web Vitals per page with fixes.
+* New: AI-search readiness checks and report; Autopilot with a change log and undo.
+* New: REST API and WP-CLI commands.
+* Fixed: a second box in the block editor could save old values over what the new sidebar had changed.
+
 
 = 2.4.6 =
 * Fixed: the weekly sitemap event is now scheduled on init instead of plugins_loaded, so it no longer makes other plugins translate text too early (WordPress 6.7+ "_load_textdomain_just_in_time was called incorrectly" notice in Query Monitor).
@@ -383,6 +428,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 * First release.
 
 == Upgrade Notice ==
+
+= 3.0.0 =
+A big release: editor sidebar, templates, importers, schema builder, Search Console insights, AI-search tools and Autopilot. Everything new is optional and off or automatic-safe by default.
 
 = 2.1.0 =
 New: download a database backup (database.sql) and clean up what deleted plugins left behind, with a safety copy first.

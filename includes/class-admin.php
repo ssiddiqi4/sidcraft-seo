@@ -89,7 +89,9 @@ class Sidcraft_RankBoost_Admin {
 		$settings = array_pop( $t ); $key = 'settings';
 		$t = array_merge( $t, (array) apply_filters( 'sidcraft_rankboost_tabs', array() ) );
 		$t[ $key ] = $settings;
-		return $t;
+		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'insights', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings' );
+		$sorted = array(); foreach ( $order as $k ) { if ( isset( $t[ $k ] ) ) { $sorted[ $k ] = $t[ $k ]; unset( $t[ $k ] ); } }
+		return array_merge( $sorted, $t );
 	}
 
 	private static function tab_speed() { Sidcraft_RankBoost_Speed_Admin::render(); }

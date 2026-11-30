@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           2.4.6
+ * Version:           3.0.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SIDCRAFT_RANKBOOST_VERSION', '2.4.1' );
+define( 'SIDCRAFT_RANKBOOST_VERSION', '3.0.0' );
 define( 'SIDCRAFT_RANKBOOST_FILE', __FILE__ );
 define( 'SIDCRAFT_RANKBOOST_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -43,6 +43,7 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-cwv.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-insights.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-ai.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-autopilot.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-rest.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-breadcrumbs.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-multilang.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sitemap.php';
@@ -81,7 +82,7 @@ register_activation_hook( __FILE__, array( 'Sidcraft_RankBoost_Redirects', 'inst
 register_activation_hook( __FILE__, array( 'Sidcraft_RankBoost_Audit', 'schedule' ) );
 register_activation_hook( __FILE__, array( 'Sidcraft_VS_DB', 'install' ) );
 register_deactivation_hook( __FILE__, array( 'Sidcraft_RankBoost_Audit', 'unschedule' ) );
-register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_send' ); wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_write' ); Sidcraft_RankBoost_Sitemap::delete_files(); } );
+register_deactivation_hook( __FILE__, function () { foreach ( array( 'sidcraft_rankboost_gsc_sync', 'sidcraft_rankboost_digest', 'sidcraft_rankboost_cwv' ) as $h ) { wp_clear_scheduled_hook( $h ); } wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_send' ); wp_clear_scheduled_hook( 'sidcraft_rankboost_sitemap_write' ); Sidcraft_RankBoost_Sitemap::delete_files(); } );
 register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( 'sidcraft_vs_purge' ); } );
 register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( Sidcraft_RankBoost_DbClean::HOOK ); wp_clear_scheduled_hook( Sidcraft_RankBoost_Cache::CLEAR_HOOK ); wp_clear_scheduled_hook( Sidcraft_RankBoost_Cache::HOOK, array( 0 ) ); Sidcraft_RankBoost_Cache::clear_all(); wp_clear_scheduled_hook( Sidcraft_RankBoost_Unlinked::EVENT ); } );
 
@@ -95,6 +96,7 @@ add_action(
 		Sidcraft_RankBoost_Related::init();
 		Sidcraft_RankBoost_Breadcrumbs::init();
 		Sidcraft_RankBoost_Files::init();
+		Sidcraft_RankBoost_Rest::init();
 		Sidcraft_RankBoost_Gsc::init();
 		Sidcraft_RankBoost_Autopilot::init();
 		Sidcraft_RankBoost_Cwv::init();
@@ -142,3 +144,8 @@ add_action(
 	},
 	20
 );
+
+if ( defined( 'WP_CLI' ) && WP_CLI ) {
+	require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-cli.php';
+	WP_CLI::add_command( 'sidcraft-seo', 'Sidcraft_RankBoost_Cli' );
+}
