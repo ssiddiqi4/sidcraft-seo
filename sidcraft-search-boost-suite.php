@@ -35,6 +35,7 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-schema-builder.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-templates.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-bulk.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-migrate.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sidebar.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-sitemap.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-adminbar.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-redirects.php';
@@ -112,6 +113,7 @@ add_action(
 		if ( ! Sidcraft_RankBoost_Util::other_seo_plugin() ) {
 			Sidcraft_RankBoost_Meta::init();
 			Sidcraft_RankBoost_Templates::init();
+			Sidcraft_RankBoost_Sidebar::init();
 			Sidcraft_RankBoost_Schema::init();
 			Sidcraft_RankBoost_SchemaBuilder::init();
 			Sidcraft_RankBoost_Sitemap::init();
