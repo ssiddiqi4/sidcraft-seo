@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.6.2
+Stable tag: 3.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -240,6 +240,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.6.3 =
+* New: the leftover scan (Speed & Database > Database) now recognises Nextend Smart Slider 3, SEOPress, MetaSlider, Fluent Forms, WP Super Cache and Duplicator, so their tables, settings and scheduled tasks are listed and can be removed after the plugin is deleted. Smart Slider keeps its tables (nextend2_*) when it is uninstalled, which is why they stayed.
 
 = 3.6.2 =
 * Change: the second row of screens under each top tab is now a row of buttons, with the current screen highlighted, so it is easier to see.

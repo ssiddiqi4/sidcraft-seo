@@ -69,6 +69,12 @@ class Sidcraft_RankBoost_Leftovers {
 			'wpstats'     => array( 'WP Statistics', array( 'wp-statistics*' ), array( 'wp_statistics' ), array( 'statistics_' ), array( 'wp_statistics' ) ),
 			'blc'         => array( 'Broken Link Checker', array( 'broken-link-checker*' ), array( 'wsblc', 'blc_' ), array( 'blc_' ), array( 'blc_' ) ),
 			'shortpixel'  => array( 'ShortPixel Image Optimizer', array( 'shortpixel-image-optimiser*' ), array( 'wp-short-pixel', 'shortpixel' ), array( 'shortpixel_' ), array( 'shortpixel' ) ),
+			'smartslider' => array( 'Nextend Smart Slider 3', array( 'smart-slider-3*', 'smart-slider3*', 'nextend-smart-slider*', 'smart-slider-pro*' ), array( 'n2_ss3', 'n2_', 'smartslider3', 'widget_smartslider3', 'nextend' ), array( 'nextend2_', 'nextend_' ), array( 'smartslider', 'n2_' ) ),
+			'seopress'    => array( 'SEOPress', array( 'wp-seopress*' ), array( 'seopress' ), array( 'seopress_' ), array( 'seopress' ) ),
+			'metaslider'  => array( 'MetaSlider', array( 'ml-slider*' ), array( 'metaslider', 'ml-slider' ), array(), array( 'metaslider' ) ),
+			'fluentform'  => array( 'Fluent Forms', array( 'fluentform*' ), array( 'fluentform', '_fluentform' ), array( 'fluentform_' ), array( 'fluentform' ) ),
+			'wpsupercache' => array( 'WP Super Cache', array( 'wp-super-cache*' ), array( 'wpsupercache', 'wp_super_cache' ), array(), array( 'wp_cache', 'wpsc' ) ),
+			'duplicator'  => array( 'Duplicator', array( 'duplicator*' ), array( 'duplicator_' ), array( 'duplicator_' ), array( 'duplicator' ) ),
 			'loginizer'   => array( 'Loginizer', array( 'loginizer*' ), array( 'loginizer' ), array( 'loginizer_' ), array( 'loginizer' ) ),
 		);
 	}
