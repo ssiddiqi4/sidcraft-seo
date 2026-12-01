@@ -94,6 +94,39 @@ class Sidcraft_RankBoost_Admin {
 		return Sidcraft_RankBoost_Roles::filter_tabs( array_merge( $sorted, $t ) );
 	}
 
+
+	/** The screens, grouped under eight top-level tabs. A screen not listed here (for example one added by another plugin) goes under Settings. */
+	public static function groups() {
+		return array(
+			'overview' => array( __( 'Overview', 'sidcraft-search-boost-suite' ), array( 'overview', 'pages', 'autopilot', 'setup' ) ),
+			'appearance' => array( __( 'Search appearance', 'sidcraft-search-boost-suite' ), array( 'appearance', 'schema', 'schematpl', 'moreseo', 'locations', 'podcast', 'files' ) ),
+			'content' => array( __( 'Content', 'sidcraft-search-boost-suite' ), array( 'bulk', 'contentai', 'linkgenius', 'imgtext' ) ),
+			'links' => array( __( 'Links & redirects', 'sidcraft-search-boost-suite' ), array( 'links', 'unlinked', 'redirects', 'urls' ) ),
+			'reports' => array( __( 'Reports', 'sidcraft-search-boost-suite' ), array( 'insights', 'aivis', 'compete', 'trends', 'clients' ) ),
+			'speed' => array( __( 'Speed & Database', 'sidcraft-search-boost-suite' ), array( 'speed' ) ),
+			'settings' => array( __( 'Settings', 'sidcraft-search-boost-suite' ), array( 'settings', 'aisetup', 'advanced', 'migrate', 'roles' ) ),
+			'help' => array( __( 'Help', 'sidcraft-search-boost-suite' ), array( 'help' ) ),
+		);
+	}
+
+	/** Top row (groups) and, under it, the screens of the current group. Each screen keeps its own address, so older links still work. */
+	private static function nav( $tab ) {
+		$all = self::tabs(); $groups = self::groups(); $listed = array();
+		foreach ( $groups as $g ) { $listed = array_merge( $listed, $g[1] ); }
+		$extra = array_values( array_diff( array_keys( $all ), $listed ) ); $groups['settings'][1] = array_merge( $groups['settings'][1], $extra );
+		$vis = array(); foreach ( $groups as $k => $g ) { $kids = array_values( array_filter( $g[1], function ( $t ) use ( $all ) { return isset( $all[ $t ] ); } ) ); if ( $kids ) { $vis[ $k ] = array( $g[0], $kids ); } }
+		$cur = ''; foreach ( $vis as $k => $g ) { if ( in_array( $tab, $g[1], true ) ) { $cur = $k; } }
+		if ( '' === $cur && in_array( $tab, array( 'suggest', 'edit' ), true ) && isset( $vis['overview'] ) ) { $cur = 'overview'; }
+		$url = function ( $t ) { return esc_url( admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=' . $t ) ); };
+		echo '<h2 class="nav-tab-wrapper">';
+		foreach ( $vis as $k => $g ) { printf( '<a class="nav-tab %s" href="%s">%s</a>', $k === $cur ? 'nav-tab-active' : '', $url( $g[1][0] ), esc_html( $g[0] ) ); }
+		echo '</h2>';
+		if ( '' !== $cur && count( $vis[ $cur ][1] ) > 1 ) {
+			$li = array(); foreach ( $vis[ $cur ][1] as $t ) { $li[] = sprintf( '<li><a class="%s" href="%s">%s</a></li>', $t === $tab ? 'current' : '', $url( $t ), esc_html( $all[ $t ] ) ); }
+			echo '<ul class="subsubsub" style="float:none;margin:10px 0 6px">' . implode( ' | ', $li ) . '</ul><br class="clear">'; // phpcs:ignore WordPress.Security.EscapeOutput -- each item is escaped above.
+		}
+	}
+
 	private static function tab_speed() { Sidcraft_RankBoost_Speed_Admin::render(); }
 
 	public static function page() {
@@ -101,11 +134,8 @@ class Sidcraft_RankBoost_Admin {
 		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : 'overview'; // phpcs:ignore WordPress.Security.NonceVerification
 		if ( ! isset( self::tabs()[ $tab ] ) && ! in_array( $tab, array( 'suggest', 'edit' ), true ) ) { $tab = 'overview'; }
 		if ( ! Sidcraft_RankBoost_Roles::can_tab( $tab ) ) { $first = (string) key( self::tabs() ); if ( '' === $first || $first === $tab ) { echo '<div class="wrap"><p>' . esc_html__( 'You do not have access to this page.', 'sidcraft-search-boost-suite' ) . '</p></div>'; return; } $tab = $first; }
-		echo '<div class="wrap sidcraft-search-boost-suite-wrap"><h1>Sidcraft Search Boost Suite</h1><h2 class="nav-tab-wrapper">';
-		foreach ( self::tabs() as $k => $label ) {
-			printf( '<a class="nav-tab %s" href="%s">%s</a>', $k === $tab ? 'nav-tab-active' : '', esc_url( admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=' . $k ) ), esc_html( $label ) );
-		}
-		echo '</h2>';
+		echo '<div class="wrap sidcraft-search-boost-suite-wrap"><h1>Sidcraft Search Boost Suite</h1>';
+		self::nav( $tab );
 		if ( 'help' !== $tab ) { Sidcraft_RankBoost_Help::context_link( $tab ); }
 		if ( isset( $_GET['done'] ) ) { echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sanitize_text_field( wp_unslash( $_GET['done'] ) ) ) . '</p></div>'; } // phpcs:ignore WordPress.Security.NonceVerification
 		if ( method_exists( __CLASS__, 'tab_' . $tab ) ) { call_user_func( array( __CLASS__, 'tab_' . $tab ) ); } else { do_action( 'sidcraft_rankboost_render_tab_' . $tab ); }
