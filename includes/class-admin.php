@@ -117,13 +117,13 @@ class Sidcraft_RankBoost_Admin {
 		$vis = array(); foreach ( $groups as $k => $g ) { $kids = array_values( array_filter( $g[1], function ( $t ) use ( $all ) { return isset( $all[ $t ] ); } ) ); if ( $kids ) { $vis[ $k ] = array( $g[0], $kids ); } }
 		$cur = ''; foreach ( $vis as $k => $g ) { if ( in_array( $tab, $g[1], true ) ) { $cur = $k; } }
 		if ( '' === $cur && in_array( $tab, array( 'suggest', 'edit' ), true ) && isset( $vis['overview'] ) ) { $cur = 'overview'; }
-		$url = function ( $t ) { return esc_url( admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=' . $t ) ); };
+		$url = function ( $t ) { return admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=' . $t ); };
 		echo '<h2 class="nav-tab-wrapper">';
-		foreach ( $vis as $k => $g ) { printf( '<a class="nav-tab %s" href="%s">%s</a>', $k === $cur ? 'nav-tab-active' : '', $url( $g[1][0] ), esc_html( $g[0] ) ); }
+		foreach ( $vis as $k => $g ) { printf( '<a class="nav-tab %s" href="%s">%s</a>', $k === $cur ? 'nav-tab-active' : '', esc_url( $url( $g[1][0] ) ), esc_html( $g[0] ) ); }
 		echo '</h2>';
 		if ( '' !== $cur && count( $vis[ $cur ][1] ) > 1 ) {
 			echo '<div class="sidcraft-subnav" style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px">';
-			foreach ( $vis[ $cur ][1] as $t ) { printf( '<a class="button %s" href="%s"%s>%s</a>', $t === $tab ? 'button-primary' : 'button-secondary', $url( $t ), $t === $tab ? ' aria-current="page"' : '', esc_html( $all[ $t ] ) ); }
+			foreach ( $vis[ $cur ][1] as $t ) { printf( '<a class="button %s" href="%s"%s>%s</a>', $t === $tab ? 'button-primary' : 'button-secondary', esc_url( $url( $t ) ), $t === $tab ? ' aria-current="page"' : '', esc_html( $all[ $t ] ) ); }
 			echo '</div>';
 		}
 	}

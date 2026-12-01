@@ -189,6 +189,7 @@ class Sidcraft_RankBoost_SchemaMore {
 			$f = get_transient( 'sidcraft_rankboost_sm_found_' . $uid ); $i = isset( $_POST['i'] ) ? (int) $_POST['i'] : -1;
 			if ( is_array( $f ) && isset( $f['nodes'][ $i ] ) ) {
 				$all = Sidcraft_RankBoost_SchemaTpl::all(); $n = $f['nodes'][ $i ];
+				// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_exclude -- "exclude" is a key of this plugin's own template data, not a query parameter.
 				$all[] = array( 'name' => mb_substr( implode( ' + ', (array) $n['@type'] ) . ' (from ' . (string) wp_parse_url( $f['url'], PHP_URL_HOST ) . ')', 0, 80 ), 'on' => 0, 'json' => (string) wp_json_encode( array( $n ), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ), 'include' => array(), 'exclude' => array() );
 				list( $out, $problems ) = Sidcraft_RankBoost_SchemaTpl::sanitize( $all ); update_option( Sidcraft_RankBoost_SchemaTpl::OPTION, $out, false );
 				$m = $problems ? implode( ' ', $problems ) : __( 'Added as a template, switched off. Open it below, replace the example values with variables, choose the pages and turn it on.', 'sidcraft-search-boost-suite' );

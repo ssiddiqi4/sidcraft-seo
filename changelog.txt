@@ -1,0 +1,386 @@
+= Full changelog of Sidcraft Search Boost Suite =
+
+= 3.7.1 =
+* Plugin Check clean-up: escaping of form field names and tab links, a note on a template data key, and the changelog shortened in readme.txt.
+
+= 3.7.0 =
+* New: clean up after ANY plugin, not only the ones the scan knows. Tables of unknown owner can be suspended (renamed, as a safe test), restored, downloaded one by one, or deleted with a safety copy. "Clean up any plugin by name" finds every table, setting, temporary entry and scheduled task that starts with the names you type and removes what you choose, with a safety copy first. Names that could match WordPress, this plugin or a plugin that is still installed are refused.
+
+
+= 3.6.3 =
+* New: the leftover scan (Speed & Database > Database) now recognises Nextend Smart Slider 3, SEOPress, MetaSlider, Fluent Forms, WP Super Cache and Duplicator, so their tables, settings and scheduled tasks are listed and can be removed after the plugin is deleted. Smart Slider keeps its tables (nextend2_*) when it is uninstalled, which is why they stayed.
+
+
+= 3.6.2 =
+* Change: the second row of screens under each top tab is now a row of buttons, with the current screen highlighted, so it is easier to see.
+
+
+= 3.6.1 =
+* Change: the 31 tabs are now eight (Overview, Search appearance, Content, Links & redirects, Reports, Speed & Database, Settings, Help), each with a second row of links for the screens inside it. Nothing was removed, every screen keeps its address, and a top tab is hidden when a person's role gives no access to any screen inside it.
+* The User Guide and its screenshots show the new layout.
+
+
+= 3.6.0 =
+* New: **Clients & reports**: keep a list of clients and e-mail each a branded Google search report (your name, logo, colour and text; optional removal of the plugin credit), weekly, monthly or on demand.
+* New: **More tools** tab. Easy Digital Downloads product data and checkout pages kept out of search; bbPress topics with replies get question-and-answer data; FAQ, accordion and toggle elements from the Sidcraft Page Builder and Elementor become FAQ data; cloaked affiliate links (such as /go/) are marked as external; your logo can be added to social images; pillar posts; PageSpeed Insights score and timings per page.
+* New: import structured data from any web page as a template (added switched off), and a checker that lists missing and recommended properties of a page's structured data, with buttons that open Google's Rich Results Test and the Schema Markup Validator.
+* Pillar posts are suggested first by Link Genius and marked in the page lists.
+
+
+= 3.5.0 =
+* New: **Winners and losers** on the Insights tab: the five phrases and five pages that gained or lost the most clicks, comparing the last 28 days with the 28 days before.
+* New: **Redirects in .htaccess**: write plain redirects as Apache rules so the server answers them before WordPress starts, optionally kept up to date automatically. Only a marked block is changed, a backup is saved, and the file is put back if the site stops answering.
+* New: **Image text** tab: find and replace in the alternative text, title or caption of many pictures, with a preview and an undo.
+* New: **Google Trends** tab: open comparisons in Google Trends and see the current trending searches for a country.
+* New: **Speakable** structured data for pages that suit being read aloud, with your own CSS selectors.
+* The User Guide has two new pages and updated pages for the above.
+
+
+= 3.4.0 =
+* New: a detailed, illustrated User Guide (34 pages with screenshots, in the `docs` folder) and a **Help** tab in the dashboard that shows it, with search and a sidebar to browse. Every screen also has a "Help for this screen" link to the matching guide page.
+* The guide works offline, loads nothing from other sites and follows light and dark mode.
+
+
+= 3.3.3 =
+* Fix: the Roles feature asked for translated text while WordPress was still starting, which WordPress 6.7 and newer report as "translation loading was triggered too early" (seen in Query Monitor). It now uses plain keys at that point and translates only when a screen is drawn.
+
+
+= 3.3.2 =
+* Plugin Check clean-up (translator comment and placeholder order on the image-text help, notes on two core-hook and key-name warnings).
+
+
+= 3.3.1 =
+* Setup wizard: five more kinds of site: charity or non-profit; health (doctor, dental, pharmacy or clinic); showbiz (film festival, cinema or theater); religion (church, mosque, synagogue, temple or other place of worship); and real estate. The contact step lets you pick the exact kind, and your choice becomes the structured data of the site. New business kinds in the Schema tab: pharmacy, medical clinic, cinema, theater, entertainment or film festival, place of worship, church, mosque, synagogue, Hindu temple and Buddhist temple.
+
+
+= 3.3.0 =
+* New Roles tab: choose which user roles may use which parts of the plugin (reports, content tools, redirects and 404s, search settings, editing SEO fields). Administrators keep everything; AI and Google keys, speed and database tools, migration and the roles screen stay for administrators.
+* New Podcast tab: a podcast RSS feed for Apple Podcasts, Spotify and others, an episode box in the editor and PodcastEpisode structured data.
+* New Schema templates tab: write structured data once with variables and choose where it shows (content types, categories, single pages, the home page, address patterns, with "except" conditions), with a preview for any page.
+* Redirects can now have a start and end date and a category; CSV import and export carry both. The Broken URLs tab is now a fuller 404 monitor: first-seen date, robot detection, search and filters, bulk redirect or dismiss for everything that matches, CSV download, and settings for ignoring robots and paths and for how long to keep the list.
+* New Competitor check tab: compare one of your pages with up to three other pages side by side and see the gaps in plain words (optional AI action list; only numbers are sent).
+* New Search Console URL inspection on the Insights tab.
+* New Setup wizard (five steps) and an optional SEO score badge on pages (More SEO tab).
+* Support, only when the plugin is installed: bbPress (discussion structured data, forum trail, replies kept out of search results), BuddyPress (member and group titles and descriptions, profile data, private groups never indexed) and Web Stories (article structured data).
+
+
+= 3.2.0 =
+* New "More SEO" tab: site verification codes (Google, Bing, Baidu, Yandex, Pinterest, Norton, custom tags); nofollow and new-tab rules for links to other sites, with a never-change list; nofollow for image-file links; remove "category" from category addresses; advanced robots rules (snippet length, image and video preview, noarchive, nosnippet, noimageindex); noindex for empty categories and tags, page 2+ of long posts and archives, and password-protected pages; turn off date archives; capitalise titles; X card type and creator; Facebook app, admin, page and author tags; Slack link-preview labels; article section and tag tags; image alt and title formats; 410 or redirect when a published page is trashed; keep the modified date; link counts (incoming, outgoing); WordPress dashboard SEO box; export and import of settings.
+* New primary category for posts (used by breadcrumbs, structured data, titles and %category% addresses).
+* New Local SEO tab: Locations content type with LocalBusiness structured data and a KML file (/locations.kml); shortcodes [sidcraft_contact], [sidcraft_locations] and [sidcraft_sitemap] (a sitemap page for visitors).
+* New structured data types: job posting, course, book, movie, software app, service, dataset, fact check.
+* New Google Indexing API (for job posting and live-stream pages) and a Rank tracker (daily position of chosen phrases from Search Console), both on the Insights tab.
+* New custom-field variables in templates: %%cf_fieldname%% (works with Advanced Custom Fields).
+
+
+= 3.1.2 =
+* The Overview card is now titled "Other plugins from the same author" and the readme lists the same plugins.
+
+
+= 3.1.1 =
+* New: "WordPress AI connectors" option in AI Setup. On WordPress 7.0 or newer it uses the AI service the site owner connected for all of WordPress, so no key is stored by this plugin.
+* Plugin Check clean-up: translator comments, notes on the optional direct connections, bounded admin-only list queries.
+
+
+= 3.1.0 =
+* New: Content AI (45 writing tools, keyword and search-result research, long-form drafts, bulk titles/descriptions, bulk image descriptions, RankBot assistant, editor sidebar AI tab).
+* New: Link Genius (link suggestions with one-click add and undo, pages-that-need-links, automatic keyword links with variations, bulk address update).
+* New: AI Visibility (ChatGPT, Gemini, Claude and Perplexity answers checked for brand mentions, citations, tone and competitors; score, history, weekly or monthly schedule).
+* New: AI Setup (your own keys, encrypted; daily request limit; optional live search-results service).
+
+
+= 3.0.3 =
+* The shop setting now reads "Sidcraft Commerce or WooCommerce", with Sidcraft Commerce linking to its page on WordPress.org.
+
+
+= 3.0.2 =
+* New: Sidcraft Commerce for Sidcraft Page Builder products (price, stock, SKU, brand, ratings) and events (dates, venue, online or in person, ticket prices, sold out) get structured data automatically, like WooCommerce products. The setting is now called "Shop products and events".
+
+
+= 3.0.1 =
+* Plugin Check clean-up: annotations for WPML's own hooks and for a multi-row insert that only joins placeholders.
+
+
+= 3.0.0 =
+* New: block editor sidebar with live search-result preview, SEO and readability scores, main-phrase checks, fixes, schema fields and Search Console data.
+* New: Search appearance: title and description templates with variables for every kind of page, noindex and sitemap switches per kind, SEO fields for categories, tags and authors, breadcrumbs settings.
+* New: bulk editor for titles, descriptions, main phrases and noindex.
+* New: import from Yoast SEO, Rank Math, All in One SEO and SEOPress (pages, categories, tags, authors, title templates, redirects), with a test run.
+* New: schema builder: business or person, Product, Event, Recipe, How-to, Video, Local business, Person, Review, FAQ, WooCommerce products, embedded videos, author profiles, custom JSON-LD.
+* New: redirects by prefix or pattern, 410 and 451, CSV import and export.
+* New: breadcrumbs block, shortcode and template function; hreflang for Polylang, WPML or typed per page.
+* New: Google News, video and full image data in the sitemap; real sitemap files with hreflang alternates.
+* New: robots.txt editor with a rule per AI crawler and a BotVanguard match button; llms.txt; guarded .htaccess block with automatic undo; RSS feed controls.
+* New: Insights: Search Console (queries per page, pages at positions 8 to 20, low click rate with rewrites, weekly email), GA4, Bing, Core Web Vitals per page with fixes.
+* New: AI-search readiness checks and report; Autopilot with a change log and undo.
+* New: REST API and WP-CLI commands.
+* Fixed: a second box in the block editor could save old values over what the new sidebar had changed.
+
+
+
+= 2.4.6 =
+* Fixed: the weekly sitemap event is now scheduled on init instead of plugins_loaded, so it no longer makes other plugins translate text too early (WordPress 6.7+ "_load_textdomain_just_in_time was called incorrectly" notice in Query Monitor).
+
+
+= 2.4.5 =
+* New: a "Search Boost" menu in the top admin bar, on the site and in the dashboard: Clear page cache, Clear minified files, Clear both, Preload cache now, Generate sitemap & notify search engines, and a link to the dashboard. After an action you return to the page you were on and see the result. Administrators only. It replaces the single "Clear page cache" admin-bar link.
+
+
+= 2.4.4 =
+* Changed: the "Generate sitemap now & notify search engines" button is now at the top of the Settings tab, next to an "Open sitemap" button.
+
+
+= 2.4.3 =
+* New: real sitemap files. "Generate sitemap now" (and every content change, within a minute) writes `sitemap.xml` and its part files (`sitemap-p-post-1.xml` …) into the site folder, so the sitemap exists as a normal file on any server, with any rewrite setup. Files not created by this plugin are never overwritten, stale part files are removed, and the files are deleted when the plugin is deactivated. Switch off with "Also write real sitemap.xml files" in Settings; the sitemap is then served automatically as before.
+* The weekly IndexNow send rewrites the files first.
+
+
+= 2.4.2 =
+* New: "Generate sitemap now & notify search engines" button on the Overview and Settings tabs. It rebuilds the sitemap and sends every address to IndexNow in one click, then reports how many addresses were included.
+
+
+= 2.4.1 =
+* New: automatic search-engine signal. A few minutes after the sitemap is first created, and then every week, the plugin sends every sitemap address to IndexNow (Bing, Yandex, Seznam, Naver). New and edited category and tag pages are now sent the moment they change, like posts already were. Switch off under Settings > "Send the whole sitemap to IndexNow…".
+* Note: Google and Bing no longer accept sitemap "ping" requests and Google does not use IndexNow, so for Google submit the sitemap address once in Search Console; the plugin keeps its dates accurate so Google re-reads it by itself.
+
+
+= 2.4.0 =
+* New: sitemap generator. The plugin now builds `/sitemap.xml` itself: a sitemap index with separate files for each post type and taxonomy (1,000 addresses per file), last-modified dates, featured images, and no noindex, password-protected or empty/thin archive pages. It is cached and refreshes whenever you publish, edit, hide or delete something.
+* New: Overview shows the sitemap address, how many addresses it holds, links for Google Search Console and Bing Webmaster Tools, a "Send all addresses to IndexNow" button and a warning if an old physical sitemap.xml file hides the automatic one.
+* Changed: with the generator on, the duplicate WordPress sitemap (`/wp-sitemap.xml`) is switched off and redirects to `/sitemap.xml`. Untick "Create our own /sitemap.xml" in Settings to go back to the previous behaviour.
+
+
+= 2.4.0 =
+* New: a "More from Sidcraft" card with links to the author's other free plugins on WordPress.org (on the Overview tab). It is plain text and links; nothing is fetched or sent.
+
+
+= 2.3.1 =
+* Fixed: Broken Links fixes (single and "Use for all N pages") changed nothing when the page wrote the address differently from how the scan reported it, for example a site-relative link such as /buy-tickets/, a link without https, with or without www, a protocol-relative link or one stored in a page-builder layout. All of these forms are now found and replaced.
+* Fixed: the "Use for all" message now counts only the pages that really changed and says how many links could not be found in the page text (for example links that come from a theme or widget), instead of reporting success for all of them.
+
+
+= 2.3.0 =
+* New: Broken Links "Use for all N pages" button. When the same broken address appears on several pages, type the new address (or #anchor) once and replace it on every page in one click, with a confirmation. Other links are untouched.
+
+
+= 2.2.3 =
+* Fixed: on the Broken Links tab, the new-address box refused anything that was not a full web address. It now also accepts an #anchor (a CSS ID such as #open-menu-buy-tickets) and paths such as /tickets/. Redirects still need a real page address.
+
+
+= 2.2.2 =
+* Fixed: Broken Links reported working links as broken. Links to your own pages that redirect to a live page (for example an old address or a changed permalink) were listed as "Only works through a redirect". The checker now follows the redirect and lists a link only when the page it finally reaches is missing. Entries of that kind from earlier scans are hidden at once; run a new scan to refresh the rest.
+
+
+= 2.2.1 =
+* Fixed: Unlinked & Archive listed posts that only appear on a category or tag page (for example a Stories category), so archiving them removed them from that page. A link to a category or tag, from a menu, a widget or page content, now counts as a link to every post in it. The list also shows each item's categories, and the archive confirmation says what disappears.
+
+
+= 2.2.0 =
+* Renamed to **Sidcraft Search Boost Suite** (slug `sidcraft-search-boost-suite`), as requested by the WordPress.org plugin review team. Settings and data are kept.
+* New: **Unlinked & Archive** tab (merged from the Sidcraft Unlinked Content Archive plugin). Lists pages and posts that nothing links to and moves chosen ones to a restorable Archive. Items archived with the former plugin appear in the same Archive view.
+* New: **Add a folder** tool on the Broken Links tab (merged from the Sidcraft Broken Link Fixer plugin): when pages moved into a folder, such as /blog/, one click adds it to every broken address that then reaches a published page. A preview shows the count first. The suggestions, replace, redirect and remove-link actions of that plugin were already part of Broken Links.
+* Performance: the unlinked scan reads 100 items at a time, reads their custom fields in one query per step, never loads all posts into memory and continues in the background when it needs more than 20 seconds.
+* If you used the stand-alone Sidcraft Broken Link Fixer or Sidcraft Unlinked Content Archive plugins, deactivate them: this plugin replaces them.
+* Uninstall puts any archived items back as drafts so nothing stays hidden.
+* Tested up to WordPress 7.2.
+
+
+= 2.1.0 =
+* New: database backup. Speed & Database, Database has a "Download database.sql" button that saves every table of the site (structure and rows) as one SQL file you can import with phpMyAdmin or the mysql command. It is built in small pieces while it downloads, needs an administrator (a super admin on multisite) and a valid security check, and is never stored on the server.
+* New: leftovers from deleted plugins. A scan recognises 50 popular plugins (Yoast SEO, Rank Math, WooCommerce, Elementor, Jetpack, Wordfence, WPForms, Gravity Forms and others) and lists those whose plugin folder is no longer on the site, with the settings, temporary cache entries, scheduled tasks and tables they left behind. A plugin that is only deactivated is never listed, and a WooCommerce extension keeps WooCommerce's data safe. One button removes the ticked ones. Settings, cache entries and scheduled tasks are ticked for you; tables (which can hold orders, entries or logs) are never ticked for you. Before anything is deleted a copy of the removed settings and tables is saved as an SQL file in a private folder, with a download button, so the clean-up can be undone. Tables nobody recognises are only listed. Posts, pages and their custom fields are never touched.
+
+
+= 2.0.7 =
+* New: junk-path blocking. An address that asks for a junk path such as /-/-/-/-/-/-/-/-/-/- (only slashes, dashes, dots and underscores, six or more slashes), or searches for one, is refused straight away and blocked for good through Sidcraft BotVanguard. Add your own patterns under Settings. Genuine search engine crawlers, the BotVanguard never-block list and logged-in users are never blocked. Switch it off under Settings.
+
+
+= 2.0.6 =
+* Plugin Check clean-up: the lightweight Visitor Stats endpoint now uses wp_parse_url() and guards direct access in the way WordPress.org expects, and the report no longer asks for extra execution time.
+
+
+= 2.0.5 =
+* Fix: the Block, Unblock and Check buttons next to an address on the Broken URLs tab disappeared after Sidcraft Bot Shield was renamed. Sidcraft Search Boost Suite now works with Sidcraft BotVanguard (the new name of the plugin), and still with the earlier names.
+
+
+= 2.0.4 =
+* Fix: PHP notices written to the error log on every request to an unusual address (a missing page, a bot probe, a URL with a second https:// in it). The page address used for the social tags is now built from the request path only, without the query string.
+
+
+= 2.0.3 =
+* Fix: "The statistics could not be loaded" in Visitor Stats. If a request failed once (for example a Cloudflare 520 or a busy server), the page gave up for good. It now retries by itself (4, 8 and 12 seconds, then every minute), keeps the numbers already on screen, and shows the reason, such as HTTP 520, with a Try again link (or Reload this page if your login session ended).
+* Performance: the report asks for more memory and time on busy servers, and keeps past date ranges cached for 15 minutes (the current range for 2 minutes), so it runs fewer database queries.
+
+
+= 2.0.2 =
+* Fix: minified CSS and JavaScript files are now linked with the same https:// scheme as the original file. On some sites the uploads folder was configured with http://, so the browser blocked the minified scripts as insecure (mixed) content and features that depend on them, such as the Sidcraft Page Builder menu and menu anchor scripts, stopped working. Query Monitor listed them as "Insecure content".
+
+
+= 2.0.1 =
+* Performance: Visitor Stats now counts page views through a lightweight endpoint (includes/visitors/hit.php) that loads only the WordPress core, about 10 ms instead of a full WordPress request for every page view and for every time ping. It falls back to the REST route automatically if the file cannot start. Fewer busy PHP workers means a faster admin on shared hosting.
+* Performance: background link scans, audits and cache preloading no longer overlap and wait while the server is busy (see 2.0.0 notes).
+
+
+= 2.0.0 =
+* Performance: fixed the admin slowing down after the plugin had been active for a while. Background scans (broken links, audit, cache preload) no longer overlap, take turns with a lock, wait while the server is busy, and cap their own loopback requests. Visitor Stats no longer stores one transient per visitor in the options table (old ones are cleaned up daily), and the dashboard widget is cached.
+* Renamed to **Sidcraft Search Boost Suite** (slug `sidcraft-search-boost-suite`) and new text domain `sidcraft-search-boost-suite`.
+* Review fix: the plugin no longer forces indexing or sitemaps on. It respects Settings > Reading > "Discourage search engines from indexing this site", and it no longer removes a noindex rule added by WordPress or another plugin.
+* Review fix: sitemap links now use `get_sitemap_url( 'index' )` instead of a fixed `/wp-sitemap.xml` path, so they work on subdirectory installs and sites without pretty permalinks.
+* Review fix: the admin stylesheet is only loaded on the plugin's own screens and on post lists that show the score badge, instead of every admin page.
+* Review fix: the database table identifiers use `$wpdb->prefix`, `$wpdb->get_charset_collate()` and `dbDelta()` as required. Activation produces no output.
+* Review fix: Plugin Check finding in the visitor statistics query (SQL built with an interpolated title fragment). All SQL is now fixed text with prepared values.
+* Fixed: the visitor statistics showed zero because the tracking script recorded every page view as a 404 (WordPress passes settings to JavaScript as text, and the text "0" was read as true). Do Not Track is now respected only when the setting is on.
+* Fixed: visits that the tracker skipped (Do Not Track, bots, excluded addresses, rate limit) returned an undefined variable instead of a response, which could break the tracking request.
+* Security: the page cache only reads and writes files for the site's own host name, so a forged Host header cannot create folders.
+* Performance: the visitor statistics report is cached for one minute per date range; the "online now" count is always live.
+
+
+= 1.9.2 =
+* Fixed: buttons that ask "Are you sure?" (Block, Dismiss all, Remove link, clean-up and delete buttons) stopped working silently once the browser's "Don't allow this page to prompt you again" box was ticked. They now use the plugin's own confirmation box, which the browser cannot switch off.
+
+
+= 1.9.1 =
+* Fixed: Check, Block and Unblock on the Broken URLs tab now work in place and show their answer right next to the address (before, the page reloaded and the message appeared far above the list, so it looked as if nothing had happened). They also tell you when Sidcraft Bot Shield did not accept the address.
+
+
+= 1.9.0 =
+* New: Visitor Stats, a private cookie-free analytics module (the former Sidcraft Visitor Stats plugin, now built in). Statistics dashboard, settings with Add My IP Address, dashboard widget, CSV export, daily clean-up of old data. If you installed the separate plugin, deactivate and delete it first; its data is kept and picked up automatically.
+
+
+= 1.8.3 =
+* Plugin Check: removed suppress_filters from the audit scope query.
+
+
+= 1.8.2 =
+* "Fix everything that can be fixed automatically" and the single fix buttons (links, excerpts, orphan pages, web addresses) now run a few pages at a time with a progress message on the Overview screen, instead of one long request that timed out on large sites.
+
+
+= 1.8.1 =
+* After an update, background scans queued by the old version are cleared, so they cannot pile up on a large site.
+
+
+= 1.8.0 =
+* Large sites: new setting "Posts to check" (Settings tab, default 500). The audit and the broken-link scan check all pages and your newest posts up to that number instead of every post, so a site with tens of thousands of posts no longer keeps the server busy. 0 = every post. New and edited posts are still checked when saved.
+* Gentler background work: smaller batches, a few minutes between them, a pause while the server load is high, no full rebuild of the dashboard numbers after every batch, and a short pause between steps when you run the audit by hand.
+
+
+= 1.7.2 =
+* The database maintenance schedule is now in its own box at the top of the Database screen.
+
+
+= 1.7.1 =
+* Plugin Check: schedule drop-downs print their own escaped output.
+
+
+= 1.7.0 =
+* Database maintenance schedule: choose every 1 to 180 days from a drop-down. 1 = every day at 12:01 AM in your site's time zone.
+* Clear-cache schedule with the same drop-down.
+* New screenshots and banner.
+
+
+= 1.6.2 =
+* Plugin Check: uninstall removes its folders through WP_Filesystem.
+
+
+= 1.6.1 =
+* Speed & Database: the three sections are now clear buttons.
+
+
+= 1.6.0 =
+* New "Speed & Database" tab, all switched off until you turn it on:
+* Page cache for pages and posts (visitors who are not logged in), cleared automatically when you change anything, with preload.
+* Minify HTML, CSS and JavaScript. Smaller copies are saved in the uploads folder; originals are never changed.
+* Database clean-up: old revisions, auto-drafts, trash, spam, expired transients, embed caches, orphaned data, old 404 log rows; optional weekly or monthly automatic clean; table sizes and Optimize; biggest autoloaded options.
+* Performance and debugging: server health checks with advice, speed test, slow-page log with admin-bar timing, error-log reader grouped by plugin or theme.
+* Optional extras: remove emoji and embed scripts, Dashicons for visitors, slow down Heartbeat, limit revisions.
+
+
+= 1.5.4 =
+* Plugin Check: the sitemap query note now sits on the line it applies to.
+
+
+= 1.5.3 =
+* Code quality: output of the action buttons on the Broken URLs tab is now escaped (Plugin Check).
+
+
+= 1.5.2 =
+* The list of scanner and bot names in the broken-URL filter is written so that security scanners no longer mistake it for a web shell.
+
+
+= 1.5.1 =
+* Broken URLs tab: when many broken addresses start with the same folder (for example /itm/), one click marks that folder as “gone for good”. The site answers 410 Gone, which makes Google stop asking, and the addresses leave the list. A folder where a real page lives cannot be marked.
+
+
+= 1.5.0 =
+* New: edit the SEO of any page by hand. A box on the editing screen and an “Edit SEO” screen inside Search Boost Suite (Pages & Posts) let you set the SEO title, meta description, main phrase, canonical address, noindex and nofollow, and the social share title, text and image. Empty fields stay automatic. A live preview shows how the page looks in search results.
+
+
+= 1.4.9 =
+* Broken URLs tab: an address on the Sidcraft Bot Shield never-block list shows “never blocked” and cannot be blocked from here.
+
+
+= 1.4.8 =
+* Fixed: the Redirect (301) button on the Broken URLs tab answered “That is not a valid address” (a bug in 1.4.6 and 1.4.7).
+
+
+= 1.4.7 =
+* Broken URLs tab: blocked addresses can be unblocked again with one click.
+* New “Check” button for each address: it tells you whether the address is a genuine search-engine crawler (Google, Bing, Apple, Yahoo, Yandex, Baidu, DuckDuckGo) by checking its host name both ways.
+* Genuine search-engine addresses are never added to the block list from here.
+
+
+= 1.4.6 =
+* Broken URLs tab: shows the IP address (up to the last 5 different ones) that asked for each missing URL. If Sidcraft Bot Shield is active, a Block button adds the address to its block list.
+
+
+= 1.4.5 =
+* New: “Dismiss all” button on the Broken URLs tab, to clear the list when bots probe many addresses.
+
+
+= 1.4.4 =
+* Broken URLs: addresses that are only a random ID (UUID), generated by bots and browser tools, are no longer logged.
+
+
+= 1.4.3 =
+* Broken URLs: addresses that only vulnerability scanners request (such as /shell, /wp-login.php, /xmlrpc.php, /.env, /phpmyadmin) are no longer logged, and any already in the list are removed by the next daily clean-up.
+
+
+= 1.4.2 =
+* Fix: "Run audit now" no longer times out on sites with many pages. The audit now runs a few pages at a time from the Overview screen with a progress bar, retries a request that fails, and can be resumed. Fixes and re-checks use the same method instead of one long request.
+
+
+= 1.4.1 =
+* Maintenance: resolved the remaining Plugin Check warnings (query annotations and a prefixed hook name for the loopback link check).
+
+
+= 1.4.0 =
+* New: Suggestions screen for every page with problems: suggested titles, descriptions, sentence splits, section headings, writing prompts and matching images, built from your own content. "Use this" applies a title, description or featured image; "Open this page to edit it" jumps to the editor.
+* Fix: main phrase check no longer misses titles that contain curly apostrophes.
+
+
+= 1.3.0 =
+* New: Broken URLs tab listing addresses that returned "not found", with suggested pages, one-click 301 redirects, bulk repair and dismiss.
+* New: the 404 list records where each visitor came from.
+
+
+= 1.2.0 =
+* New: Broken Links tab with scanning, a list of broken links and one-click repair (new address, redirect, remove link, ignore).
+* New: Overview card for broken links.
+* New: optional check of links to other websites (off by default).
+
+
+= 1.1.2 =
+* Overview cards are colour coded: green (good), orange (needs work), red (poor or broken URLs).
+
+
+= 1.1.1 =
+* The "You may also like" list is now folded by default, never appears on the home page, and can be switched off per page or shown open in Settings.
+
+
+= 1.1.0 =
+* New: score cards on the Overview are clickable and open the matching pages.
+* New: one-click fixes for orphan pages, missing related links, empty excerpts and over-long slugs, plus a "Fix everything that can be fixed automatically" button (never changes web addresses).
+* New: optional related-page lists on pages (setting).
+
+
+= 1.0.0 =
+* First release.
