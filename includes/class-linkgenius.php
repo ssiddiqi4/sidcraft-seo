@@ -119,6 +119,7 @@ class Sidcraft_RankBoost_LinkGenius {
 			}
 			if ( $best ) { $out[] = array_merge( array( 'target' => (int) $id, 'title' => $d['t'], 'url' => $d['u'] ), $best ); }
 		}
+		foreach ( $out as $i => $o ) { if ( Sidcraft_RankBoost_Advanced::is_pillar( $o['target'] ) ) { $out[ $i ]['score'] += 8; $out[ $i ]['pillar'] = 1; } } // pillar pages are linked to first.
 		usort( $out, function ( $a, $b ) { return $b['score'] <=> $a['score']; } );
 		$seen = array(); $res = array(); foreach ( $out as $o ) { $k = Sidcraft_RankBoost_Util::lower( $o['anchor'] ); if ( isset( $seen[ $k ] ) ) { continue; } $seen[ $k ] = 1; $res[] = $o; if ( count( $res ) >= $limit ) { break; } }
 		return $res;

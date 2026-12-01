@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           3.5.0
+ * Version:           3.6.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SIDCRAFT_RANKBOOST_VERSION', '3.5.0' );
+define( 'SIDCRAFT_RANKBOOST_VERSION', '3.6.0' );
 define( 'SIDCRAFT_RANKBOOST_FILE', __FILE__ );
 define( 'SIDCRAFT_RANKBOOST_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -53,6 +53,9 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-frontscore.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-wizard.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-help.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-tools.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-advanced.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-schema-more.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-clients.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-compete.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-inspect.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-podcast.php';
@@ -115,6 +118,9 @@ add_action(
 		Sidcraft_RankBoost_Settings::init();
 		Sidcraft_RankBoost_Redirects::init();
 		Sidcraft_RankBoost_Tools::init();
+		Sidcraft_RankBoost_Advanced::init();
+		Sidcraft_RankBoost_SchemaMore::init();
+		Sidcraft_RankBoost_Clients::init();
 		Sidcraft_RankBoost_Images::init();
 		Sidcraft_RankBoost_Hygiene::init();
 		Sidcraft_RankBoost_Related::init();

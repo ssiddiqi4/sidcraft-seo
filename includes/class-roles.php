@@ -34,7 +34,7 @@ class Sidcraft_RankBoost_Roles {
 		return array( 'overview' => 'reports', 'pages' => 'reports', 'insights' => 'reports', 'aivis' => 'reports', 'suggest' => 'reports', 'edit' => 'reports',
 			'bulk' => 'content', 'contentai' => 'content', 'linkgenius' => 'content', 'links' => 'content', 'unlinked' => 'content',
 			'redirects' => 'redirects', 'urls' => 'redirects',
-			'appearance' => 'search', 'schema' => 'search', 'schematpl' => 'search', 'moreseo' => 'search', 'locations' => 'search', 'files' => 'search', 'podcast' => 'search', 'compete' => 'reports', 'imgtext' => 'content', 'trends' => 'reports' );
+			'appearance' => 'search', 'schema' => 'search', 'schematpl' => 'search', 'moreseo' => 'search', 'locations' => 'search', 'files' => 'search', 'podcast' => 'search', 'compete' => 'reports', 'imgtext' => 'content', 'trends' => 'reports', 'advanced' => 'search' );
 	}
 
 	/** Buttons and ajax calls: request action (and "do" for the shared form handler) => area. Anything not listed gets no elevation. */

@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.5.0
+Stable tag: 3.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -240,6 +240,12 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.6.0 =
+* New: **Clients & reports**: keep a list of clients and e-mail each a branded Google search report (your name, logo, colour and text; optional removal of the plugin credit), weekly, monthly or on demand.
+* New: **More tools** tab. Easy Digital Downloads product data and checkout pages kept out of search; bbPress topics with replies get question-and-answer data; FAQ, accordion and toggle elements from the Sidcraft Page Builder and Elementor become FAQ data; cloaked affiliate links (such as /go/) are marked as external; your logo can be added to social images; pillar posts; PageSpeed Insights score and timings per page.
+* New: import structured data from any web page as a template (added switched off), and a checker that lists missing and recommended properties of a page's structured data, with buttons that open Google's Rich Results Test and the Schema Markup Validator.
+* Pillar posts are suggested first by Link Genius and marked in the page lists.
 
 = 3.5.0 =
 * New: **Winners and losers** on the Insights tab: the five phrases and five pages that gained or lost the most clicks, comparing the last 28 days with the 28 days before.

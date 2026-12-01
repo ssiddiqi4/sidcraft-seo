@@ -89,7 +89,7 @@ class Sidcraft_RankBoost_Admin {
 		$settings = array_pop( $t ); $key = 'settings';
 		$t = array_merge( $t, (array) apply_filters( 'sidcraft_rankboost_tabs', array() ) );
 		$t[ $key ] = $settings;
-		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'schematpl', 'podcast', 'moreseo', 'locations', 'insights', 'compete', 'contentai', 'linkgenius', 'aivis', 'aisetup', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings', 'roles', 'setup', 'help' ); array_splice( $order, array_search( 'links', $order, true ), 0, array( 'imgtext' ) ); array_splice( $order, array_search( 'compete', $order, true ) + 1, 0, array( 'trends' ) );
+		$order = array( 'overview', 'pages', 'appearance', 'bulk', 'schema', 'schematpl', 'podcast', 'moreseo', 'locations', 'insights', 'compete', 'contentai', 'linkgenius', 'aivis', 'aisetup', 'links', 'unlinked', 'urls', 'redirects', 'files', 'autopilot', 'migrate', 'speed', 'settings', 'roles', 'setup', 'help' ); array_splice( $order, array_search( 'links', $order, true ), 0, array( 'imgtext' ) ); array_splice( $order, array_search( 'compete', $order, true ) + 1, 0, array( 'trends', 'clients' ) ); array_splice( $order, array_search( 'locations', $order, true ) + 1, 0, array( 'advanced' ) );
 		$sorted = array(); foreach ( $order as $k ) { if ( isset( $t[ $k ] ) ) { $sorted[ $k ] = $t[ $k ]; unset( $t[ $k ] ); } }
 		return Sidcraft_RankBoost_Roles::filter_tabs( array_merge( $sorted, $t ) );
 	}
