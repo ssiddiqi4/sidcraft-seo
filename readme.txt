@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.7.2
+Stable tag: 3.7.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -241,17 +241,24 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 == Changelog ==
 
+= 3.7.3 =
+* Change: "Tables of unknown owner" now lists only tables that no installed plugin, must-use plugin or theme refers to. A table whose name (or its leading word, such as sidccofo_) appears in the code of anything installed is treated as in use and left out, and "Clean up any plugin by name" refuses to remove such a table. If the files cannot all be checked in time, no unknown tables are listed.
+
+
 = 3.7.2 =
 * Fix: the leftover scan now recognises the other Sidcraft plugins (Commerce, BotVanguard, VidCellar, Mail SMTP, Page Builder) and the earlier name of this plugin (Sidcraft AutoSEO). Their tables were listed as "unknown owner", which could have led to deleting the live tables of a plugin that is still in use. Installed plugins' tables are now protected, and tables of deleted ones are offered as leftovers.
 * New: tables that belong to another WordPress install sharing the database (they have their own options table under another prefix) are listed for information only and are never offered for removal. Tables that look like a copy of this plugin's own under another prefix are labelled as such.
+
 
 
 = 3.7.1 =
 * Plugin Check clean-up: escaping of form field names and tab links, a note on a template data key, and the changelog shortened here (the full list is in changelog.txt).
 
 
+
 = 3.7.0 =
 * New: clean up after ANY plugin, not only the ones the scan knows. Tables of unknown owner can be suspended (renamed, as a safe test), restored, downloaded one by one, or deleted with a safety copy. "Clean up any plugin by name" finds every table, setting, temporary entry and scheduled task that starts with the names you type and removes what you choose, with a safety copy first. Names that could match WordPress, this plugin or a plugin that is still installed are refused.
+
 
 
 
@@ -260,14 +267,17 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 
 
+
 = 3.6.2 =
 * Change: the second row of screens under each top tab is now a row of buttons, with the current screen highlighted, so it is easier to see.
+
 
 
 
 = 3.6.1 =
 * Change: the 31 tabs are now eight (Overview, Search appearance, Content, Links & redirects, Reports, Speed & Database, Settings, Help), each with a second row of links for the screens inside it. Nothing was removed, every screen keeps its address, and a top tab is hidden when a person's role gives no access to any screen inside it.
 * The User Guide and its screenshots show the new layout.
+
 
 
 
@@ -278,6 +288,8 @@ No. See "External services" for the one optional request the plugin makes (Index
 * Pillar posts are suggested first by Link Genius and marked in the page lists.
 
 
+
+Older versions are listed in changelog.txt in the plugin folder.
 
 Older versions are listed in changelog.txt in the plugin folder.
 

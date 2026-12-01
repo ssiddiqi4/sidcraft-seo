@@ -182,12 +182,19 @@ class Sidcraft_RankBoost_Leftovers {
 				$norm = str_replace( '-', '_', $i ); $first = strtok( $norm, '_' );
 				if ( 0 === strpos( $suffix, $norm ) || ( strlen( $first ) >= 4 && 0 === strpos( $suffix, $first ) ) ) { $mine = true; break; }
 			}
-			if ( ! $mine ) { if ( preg_match( '/^[a-z0-9]{1,8}_sidcraft_(rankboost|autoseo|vs)_/', $suffix ) ) { $row['hint'] = 'copy'; } $unknown[] = $row; }
+			if ( ! $mine ) { if ( preg_match( '/^[a-z0-9]{1,8}_sidcraft_(rankboost|autoseo|vs)_/', $suffix ) ) { $row['hint'] = 'copy'; } $row['sfx'] = $suffix; $unknown[] = $row; }
 		}
 		foreach ( $gone as $id => $s ) {
 			if ( ! isset( $bucket[ $id ] ) && empty( $cron[ $id ] ) && empty( $tbl[ $id ] ) ) { continue; }
 			$b = isset( $bucket[ $id ] ) ? $bucket[ $id ] : array( 'o' => 0, 'ob' => 0, 't' => 0, 'sample' => array() );
 			$res['plugins'][ $id ] = array( 'name' => $s[0], 'options' => $b['o'], 'bytes' => $b['ob'], 'transients' => $b['t'], 'sample' => $b['sample'], 'cron' => isset( $cron[ $id ] ) ? count( $cron[ $id ] ) : 0, 'tables' => isset( $tbl[ $id ] ) ? $tbl[ $id ] : array() );
+		}
+		// Keep only tables that no installed plugin, must-use plugin or theme refers to. If the files cannot all be checked in time, list none.
+		$res['in_use'] = 0; $res['unchecked'] = 0;
+		if ( $unknown ) {
+			$chk = self::code_uses( wp_list_pluck( $unknown, 'sfx' ) );
+			if ( ! $chk['complete'] ) { $res['unchecked'] = count( $unknown ); $unknown = array(); }
+			else { $keep = array(); foreach ( $unknown as $u ) { if ( ! empty( $chk['used'][ $u['sfx'] ] ) ) { $res['in_use']++; } else { $keep[] = $u; } } $unknown = $keep; }
 		}
 		$res['unknown'] = $unknown; foreach ( $others as $op => $n ) { $res['other'][] = array( 'prefix' => $op, 'tables' => $n ); }
 		set_transient( self::CACHE, $res, HOUR_IN_SECONDS );
@@ -269,6 +276,39 @@ class Sidcraft_RankBoost_Leftovers {
 
 	/* ---------- any plugin: tables nobody recognises, and clean-up by name ---------- */
 
+	/** Php files of everything installed that could use a table: plugins (active or not), must-use plugins and the themes in use. */
+	private static function code_files() {
+		$dirs = array(); foreach ( array_keys( get_plugins() ) as $f ) { $dirs[] = false !== strpos( $f, '/' ) ? WP_PLUGIN_DIR . '/' . dirname( $f ) : WP_PLUGIN_DIR . '/' . $f; }
+		foreach ( array_keys( get_mu_plugins() ) as $f ) { $dirs[] = WPMU_PLUGIN_DIR . '/' . $f; }
+		$dirs[] = get_template_directory(); $dirs[] = get_stylesheet_directory();
+		$self = untrailingslashit( wp_normalize_path( SIDCRAFT_RANKBOOST_DIR ) ); // this plugin only lists names, it does not use other plugins' tables.
+		return array_values( array_filter( array_unique( $dirs ), static function ( $d ) use ( $self ) { return untrailingslashit( wp_normalize_path( $d ) ) !== $self && ! is_link( $d ) || untrailingslashit( wp_normalize_path( (string) realpath( $d ) ) ) !== $self; } ) );
+	}
+
+	/**
+	 * Does the code of an installed plugin or theme mention a table? $suffixes are table names without the site prefix.
+	 * A table counts as used when its whole name, or its leading word with the underscore (for example "sidccofo_"), appears in any installed code.
+	 * Returns array( 'used' => suffix => bool, 'complete' => false when the time or file limit was reached ).
+	 */
+	public static function code_uses( array $suffixes ) {
+		$need = array(); foreach ( array_unique( $suffixes ) as $x ) { $x = (string) $x; $lead = strstr( $x, '_', true ); $need[ $x ] = array_values( array_filter( array( $x, false !== $lead && strlen( $lead ) >= 5 ? $lead . '_' : '' ) ) ); }
+		$used = array_fill_keys( array_keys( $need ), false ); $start = microtime( true ); $files = 0; $complete = true;
+		foreach ( self::code_files() as $dir ) {
+			if ( is_file( $dir ) ) { $list = array( $dir ); }
+			elseif ( is_dir( $dir ) ) { try { $list = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS | FilesystemIterator::FOLLOW_SYMLINKS ), RecursiveIteratorIterator::LEAVES_ONLY, RecursiveIteratorIterator::CATCH_GET_CHILD ); } catch ( Exception $e ) { continue; } }
+			else { continue; }
+			foreach ( $list as $f ) {
+				$path = is_string( $f ) ? $f : $f->getPathname(); if ( '.php' !== substr( $path, -4 ) ) { continue; }
+				if ( ++$files > 60000 || microtime( true ) - $start > 25 ) { $complete = false; break 2; }
+				$size = @filesize( $path ); if ( ! $size || $size > 4 * MB_IN_BYTES ) { continue; } // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- an unreadable file is skipped.
+				$c = @file_get_contents( $path ); if ( false === $c ) { continue; } // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading installed plugin code, local files.
+				foreach ( $need as $x => $words ) { if ( $used[ $x ] ) { continue; } foreach ( $words as $w ) { if ( false !== strpos( $c, $w ) ) { $used[ $x ] = true; break; } } }
+				if ( ! in_array( false, $used, true ) ) { break 2; }
+			}
+		}
+		return array( 'used' => $used, 'complete' => $complete );
+	}
+
 	/** Only tables from a fresh scan (unrecognised or suspended) can be acted on. */
 	private static function pick( array $names, $which ) {
 		$fresh = self::scan(); $ok = array();
@@ -340,6 +380,10 @@ class Sidcraft_RankBoost_Leftovers {
 		}
 		$arr = _get_cron_array(); foreach ( is_array( $arr ) ? $arr : array() as $events ) { foreach ( (array) $events as $hook => $e ) { if ( self::starts( $hook, $prefixes ) ) { $res['cron'][ $hook ] = true; } } }
 		$res['cron'] = array_keys( $res['cron'] );
+		if ( $res['tables'] ) {
+			$sfx = array(); foreach ( $res['tables'] as $i => $t ) { $sfx[ $i ] = preg_replace( '/^\d+_/', '', substr( $t['name'], strlen( $wpdb->prefix ) ) ); }
+			$chk = self::code_uses( $sfx ); foreach ( $res['tables'] as $i => $t ) { $res['tables'][ $i ]['used'] = ! $chk['complete'] || ! empty( $chk['used'][ $sfx[ $i ] ] ); }
+		}
 		set_transient( self::CUSTOM, $res, HOUR_IN_SECONDS ); return $res;
 	}
 
@@ -349,7 +393,7 @@ class Sidcraft_RankBoost_Leftovers {
 	public static function custom_cleanup( $raw, array $tables ) {
 		if ( ! Sidcraft_RankBoost_DbBackup::allowed() ) { return new WP_Error( 'denied', __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ); }
 		list( $pf, $err ) = self::custom_prefixes( $raw ); if ( $err ) { return new WP_Error( 'prefix', $err ); }
-		$fresh = self::custom_scan( $pf ); $ok = wp_list_pluck( $fresh['tables'], 'name' ); $drop = array_values( array_intersect( $tables, $ok ) );
+		$fresh = self::custom_scan( $pf ); $ok = wp_list_pluck( array_filter( $fresh['tables'], static function ( $t ) { return empty( $t['used'] ); } ), 'name' ); $drop = array_values( array_intersect( $tables, $ok ) );
 		if ( ! $fresh['options'] && ! $fresh['transients'] && ! $fresh['cron'] && ! $drop ) { return new WP_Error( 'none', __( 'Nothing to remove.', 'sidcraft-search-boost-suite' ) ); }
 		$r = self::run( array( 'custom' => array( implode( ', ', $pf ), array(), $pf, array(), $pf ) ), $drop ); delete_transient( self::CUSTOM ); return $r;
 	}

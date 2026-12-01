@@ -1,5 +1,8 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.7.3 =
+* Change: "Tables of unknown owner" now lists only tables that no installed plugin, must-use plugin or theme refers to. A table whose name (or its leading word, such as sidccofo_) appears in the code of anything installed is treated as in use and left out, and "Clean up any plugin by name" refuses to remove such a table. If the files cannot all be checked in time, no unknown tables are listed.
+
 = 3.7.2 =
 * Fix: the leftover scan now recognises the other Sidcraft plugins (Commerce, BotVanguard, VidCellar, Mail SMTP, Page Builder) and the earlier name of this plugin (Sidcraft AutoSEO). Their tables were listed as "unknown owner", which could have led to deleting the live tables of a plugin that is still in use. Installed plugins' tables are now protected, and tables of deleted ones are offered as leftovers.
 * New: tables that belong to another WordPress install sharing the database (they have their own options table under another prefix) are listed for information only and are never offered for removal. Tables that look like a copy of this plugin's own under another prefix are labelled as such.
