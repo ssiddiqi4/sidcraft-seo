@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.6.3
+Stable tag: 3.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -240,6 +240,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.7.0 =
+* New: clean up after ANY plugin, not only the ones the scan knows. Tables of unknown owner can be suspended (renamed, as a safe test), restored, downloaded one by one, or deleted with a safety copy. "Clean up any plugin by name" finds every table, setting, temporary entry and scheduled task that starts with the names you type and removes what you choose, with a safety copy first. Names that could match WordPress, this plugin or a plugin that is still installed are refused.
 
 = 3.6.3 =
 * New: the leftover scan (Speed & Database > Database) now recognises Nextend Smart Slider 3, SEOPress, MetaSlider, Fluent Forms, WP Super Cache and Duplicator, so their tables, settings and scheduled tasks are listed and can be removed after the plugin is deleted. Smart Slider keeps its tables (nextend2_*) when it is uninstalled, which is why they stayed.

@@ -129,6 +129,34 @@ class Sidcraft_RankBoost_Speed_Admin {
 		echo '<p class="description">' . esc_html__( 'The file is built while it downloads, in small pieces, so large databases do not run out of memory; a very large one may be cut short by your host\'s time limit, in which case use your host\'s own backup. The file contains password hashes and private data: keep it somewhere safe and never put it on a public web address.', 'sidcraft-search-boost-suite' ) . '</p></div>';
 	}
 
+	/** Tables of unknown owner, tables put aside, and clean-up by name: the tools for any plugin. */
+	private static function lo_tables( $r ) {
+		$row = function ( $t, $box = true ) { echo '<tr><td>' . ( $box ? '<input type="checkbox" name="lo_t[]" value="' . esc_attr( $t['name'] ) . '">' : '' ) . '</td><td><code>' . esc_html( $t['name'] ) . '</code>' . ( isset( $t['orig'] ) ? '<br><span class="description">' . esc_html( sprintf( /* translators: %s: table name */ __( 'was %s', 'sidcraft-search-boost-suite' ), $t['orig'] ) ) . '</span>' : '' ) . '</td><td>' . esc_html( sprintf( /* translators: %s: number of rows */ __( '%s rows', 'sidcraft-search-boost-suite' ), number_format_i18n( $t['rows'] ) ) ) . '</td><td>' . esc_html( size_format( $t['bytes'], 1 ) ) . '</td></tr>'; };
+		$acts = function ( array $a ) { foreach ( $a as $do => $l ) { echo '<button class="button' . ( 'lo_drop' === $do ? '' : '' ) . '" name="do" value="' . esc_attr( $do ) . '"' . ( 'lo_drop' === $do ? ' data-sidcraft-confirm="' . esc_attr__( 'Delete the ticked tables? A copy is saved first.', 'sidcraft-search-boost-suite' ) . '"' : '' ) . '>' . esc_html( $l ) . '</button> '; } };
+		if ( ! empty( $r['unknown'] ) ) {
+			echo '<h3>' . esc_html__( 'Tables of unknown owner', 'sidcraft-search-boost-suite' ) . '</h3><p class="description" style="max-width:900px">' . esc_html__( 'These do not belong to WordPress or to a plugin Search Boost Suite knows. Some may belong to a plugin that is still installed. The safe way to deal with one: Suspend it (it is only renamed), use the site for a few days, and Restore it if anything breaks. Delete it when you are sure. Deleting saves a copy first.', 'sidcraft-search-boost-suite' ) . '</p>';
+			self::form_open( 'lo_suspend' ); echo '<table class="widefat striped" style="max-width:900px"><tbody>'; foreach ( $r['unknown'] as $t ) { $row( $t ); } echo '</tbody></table><p>'; $acts( array( 'lo_suspend' => __( 'Suspend ticked (safe test)', 'sidcraft-search-boost-suite' ), 'lo_tdl' => __( 'Download ticked table', 'sidcraft-search-boost-suite' ), 'lo_drop' => __( 'Delete ticked', 'sidcraft-search-boost-suite' ) ) ); echo '</p></form>';
+		}
+		if ( ! empty( $r['suspended'] ) ) {
+			echo '<h3>' . esc_html__( 'Suspended tables', 'sidcraft-search-boost-suite' ) . '</h3><p class="description" style="max-width:900px">' . esc_html__( 'Renamed so that nothing can use them. If the site works as before, delete them. If something broke, restore them.', 'sidcraft-search-boost-suite' ) . '</p>';
+			self::form_open( 'lo_restore' ); echo '<table class="widefat striped" style="max-width:900px"><tbody>'; foreach ( $r['suspended'] as $t ) { $row( $t ); } echo '</tbody></table><p>'; $acts( array( 'lo_restore' => __( 'Restore ticked', 'sidcraft-search-boost-suite' ), 'lo_tdl' => __( 'Download ticked table', 'sidcraft-search-boost-suite' ), 'lo_drop' => __( 'Delete ticked', 'sidcraft-search-boost-suite' ) ) ); echo '</p></form>';
+		}
+	}
+
+	/** Clean up any plugin by the name it uses in the database. */
+	private static function lo_custom() {
+		$c = Sidcraft_RankBoost_Leftovers::custom_last();
+		echo '<h3>' . esc_html__( 'Clean up any plugin by name', 'sidcraft-search-boost-suite' ) . '</h3><p class="description" style="max-width:900px">' . esc_html__( 'For a plugin the scan does not know. Type the start of the names it uses in the database (look at the table names above, for example nextend2_ or smartslider), up to five, separated by spaces. You then see exactly what carries those names and choose what to remove. It refuses names that match WordPress itself or a plugin that is still installed.', 'sidcraft-search-boost-suite' ) . '</p>';
+		self::form_open( 'lo_custom_scan' ); echo '<p><input type="text" name="lo_prefix" class="regular-text" maxlength="200" value="' . esc_attr( $c ? implode( ' ', $c['prefixes'] ) : '' ) . '" placeholder="nextend2_ smartslider"> <button class="button">' . esc_html__( 'Find', 'sidcraft-search-boost-suite' ) . '</button></p></form>';
+		if ( ! $c ) { return; }
+		if ( ! $c['tables'] && ! $c['options'] && ! $c['transients'] && ! $c['cron'] ) { echo '<p><strong>' . esc_html__( 'Nothing carries those names.', 'sidcraft-search-boost-suite' ) . '</strong></p>'; return; }
+		self::form_open( 'lo_custom_clean' ); echo '<input type="hidden" name="lo_prefix" value="' . esc_attr( implode( ' ', $c['prefixes'] ) ) . '"><table class="widefat striped" style="max-width:900px"><tbody>';
+		/* translators: 1: settings, 2: temporary entries, 3: scheduled tasks */
+		echo '<tr><td colspan="4">' . esc_html( sprintf( __( '%1$d settings, %2$d temporary entries and %3$d scheduled tasks will be removed.', 'sidcraft-search-boost-suite' ), $c['options'], $c['transients'], count( $c['cron'] ) ) ) . ( $c['sample'] ? '<br><span class="description">' . wp_kses( '<code>' . implode( '</code>, <code>', array_map( 'esc_html', $c['sample'] ) ) . '</code>', array( 'code' => array() ) ) . '</span>' : '' ) . '</td></tr>';
+		foreach ( $c['tables'] as $t ) { echo '<tr><td><input type="checkbox" name="lo_t[]" value="' . esc_attr( $t['name'] ) . '"></td><td><code>' . esc_html( $t['name'] ) . '</code></td><td>' . esc_html( sprintf( /* translators: %s: number of rows */ __( '%s rows', 'sidcraft-search-boost-suite' ), number_format_i18n( $t['rows'] ) ) ) . '</td><td>' . esc_html( size_format( $t['bytes'], 1 ) ) . '</td></tr>'; }
+		echo '</tbody></table><p class="description">' . esc_html__( 'Tick the tables to delete as well. Tables hold the plugin’s own data (for example sliders or orders), so they are not ticked for you.', 'sidcraft-search-boost-suite' ) . '</p><p><button class="button button-primary" data-sidcraft-confirm="' . esc_attr__( 'Remove what is listed and the ticked tables? A copy is saved first.', 'sidcraft-search-boost-suite' ) . '">' . esc_html__( 'Remove', 'sidcraft-search-boost-suite' ) . '</button></p></form>';
+	}
+
 	/** Leftovers of deleted plugins. */
 	private static function leftovers_panel() {
 		$r = Sidcraft_RankBoost_Leftovers::last(); $saved = Sidcraft_RankBoost_DbBackup::saved();
@@ -156,12 +184,9 @@ class Sidcraft_RankBoost_Speed_Admin {
 				}
 				echo '</tbody></table><p><button class="button button-primary" data-sidcraft-confirm="' . esc_attr__( 'Remove the ticked leftovers? A copy is saved first, but tables you tick are deleted from the database.', 'sidcraft-search-boost-suite' ) . '">' . esc_html__( 'Clean up the ticked plugins', 'sidcraft-search-boost-suite' ) . '</button> <span class="description">' . esc_html__( 'Settings, temporary data and scheduled tasks are ticked. Tables are never ticked for you.', 'sidcraft-search-boost-suite' ) . '</span></p></form>';
 			}
-			if ( $r['unknown'] ) {
-				echo '<h3>' . esc_html__( 'Tables Search Boost Suite does not recognise', 'sidcraft-search-boost-suite' ) . '</h3><p class="description">' . esc_html__( 'These do not belong to WordPress or to a plugin Search Boost Suite knows, and their plugin may still be installed. They are only listed: Search Boost Suite will not remove them. Check the name with the plugin author before deleting one yourself.', 'sidcraft-search-boost-suite' ) . '</p><table class="widefat striped" style="max-width:900px"><tbody>';
-				foreach ( $r['unknown'] as $t ) { echo '<tr><td><code>' . esc_html( $t['name'] ) . '</code></td><td>' . esc_html( sprintf( /* translators: %s: number of rows */ __( '%s rows', 'sidcraft-search-boost-suite' ), number_format_i18n( $t['rows'] ) ) ) . '</td><td>' . esc_html( size_format( $t['bytes'], 1 ) ) . '</td></tr>'; }
-				echo '</tbody></table>';
-			}
+			self::lo_tables( $r );
 		}
+		self::lo_custom();
 		if ( $saved ) {
 			echo '<h3>' . esc_html__( 'Safety copies of earlier clean-ups', 'sidcraft-search-boost-suite' ) . '</h3><p class="description">' . esc_html__( 'Each clean-up saves what it removed in a private folder. To undo one, download it and import it with phpMyAdmin. Delete the copies when you no longer need them.', 'sidcraft-search-boost-suite' ) . '</p><table class="widefat striped" style="max-width:900px"><tbody>';
 			foreach ( array_slice( $saved, 0, 10 ) as $f ) {
@@ -252,6 +277,20 @@ class Sidcraft_RankBoost_Speed_Admin {
 				$ids = isset( $_POST['lo_sig'] ) ? array_map( 'sanitize_key', (array) wp_unslash( $_POST['lo_sig'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by array_map.
 				$tb  = isset( $_POST['lo_tbl'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['lo_tbl'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by array_map, then checked against the fresh scan.
 				$res = Sidcraft_RankBoost_Leftovers::cleanup( $ids, $tb );
+				$msg = is_wp_error( $res ) ? $res->get_error_message() : sprintf( /* translators: 1: settings, 2: cache entries, 3: tasks, 4: tables */ __( 'Cleaned up: %1$d settings, %2$d temporary entries, %3$d scheduled tasks, %4$d tables. A copy of what was removed is saved under "Safety copies" below.', 'sidcraft-search-boost-suite' ), $res['options'], $res['transients'], $res['cron'], $res['tables'] ); break;
+			case 'lo_suspend': case 'lo_restore': case 'lo_drop': case 'lo_tdl':
+				$sec = 'database'; $tb = isset( $_POST['lo_t'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['lo_t'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by array_map, then checked against a fresh scan.
+				if ( ! $tb ) { $msg = __( 'Tick at least one table.', 'sidcraft-search-boost-suite' ); break; }
+				if ( 'lo_tdl' === $do ) { Sidcraft_RankBoost_Leftovers::send_table( $tb[0] ); }
+				if ( 'lo_suspend' === $do ) { $n = Sidcraft_RankBoost_Leftovers::suspend( $tb ); /* translators: %d: number of tables */ $msg = sprintf( _n( '%d table suspended.', '%d tables suspended.', $n, 'sidcraft-search-boost-suite' ), $n ); break; }
+				if ( 'lo_restore' === $do ) { /* translators: %d: number of tables */ $n = Sidcraft_RankBoost_Leftovers::restore( $tb ); $msg = sprintf( _n( '%d table restored.', '%d tables restored.', $n, 'sidcraft-search-boost-suite' ), $n ); break; }
+				$res = Sidcraft_RankBoost_Leftovers::drop( $tb ); $msg = is_wp_error( $res ) ? $res->get_error_message() : sprintf( /* translators: %d: number of tables */ _n( '%d table deleted. A copy is saved under "Safety copies" below.', '%d tables deleted. A copy is saved under "Safety copies" below.', $res['tables'], 'sidcraft-search-boost-suite' ), $res['tables'] ); break;
+			case 'lo_custom_scan':
+				$sec = 'database'; list( $pf, $err ) = Sidcraft_RankBoost_Leftovers::custom_prefixes( isset( $_POST['lo_prefix'] ) ? sanitize_text_field( wp_unslash( $_POST['lo_prefix'] ) ) : '' );
+				if ( $err ) { delete_transient( Sidcraft_RankBoost_Leftovers::CUSTOM ); $msg = $err; } else { Sidcraft_RankBoost_Leftovers::custom_scan( $pf ); $msg = __( 'Done. Check the list below before removing anything.', 'sidcraft-search-boost-suite' ); } break;
+			case 'lo_custom_clean':
+				$sec = 'database'; $tb = isset( $_POST['lo_t'] ) ? array_map( 'sanitize_text_field', (array) wp_unslash( $_POST['lo_t'] ) ) : array(); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised by array_map, then checked against a fresh scan.
+				$res = Sidcraft_RankBoost_Leftovers::custom_cleanup( isset( $_POST['lo_prefix'] ) ? sanitize_text_field( wp_unslash( $_POST['lo_prefix'] ) ) : '', $tb );
 				$msg = is_wp_error( $res ) ? $res->get_error_message() : sprintf( /* translators: 1: settings, 2: cache entries, 3: tasks, 4: tables */ __( 'Cleaned up: %1$d settings, %2$d temporary entries, %3$d scheduled tasks, %4$d tables. A copy of what was removed is saved under "Safety copies" below.', 'sidcraft-search-boost-suite' ), $res['options'], $res['transients'], $res['cron'], $res['tables'] ); break;
 			case 'lo_dl': $f = isset( $_POST['file'] ) ? sanitize_file_name( wp_unslash( $_POST['file'] ) ) : ''; Sidcraft_RankBoost_DbBackup::send_saved( $f ); break; // Sends the file and exits.
 			case 'lo_del': $sec = 'database'; $f = isset( $_POST['file'] ) ? sanitize_file_name( wp_unslash( $_POST['file'] ) ) : ''; $msg = Sidcraft_RankBoost_DbBackup::delete_saved( $f ) ? __( 'Safety copy deleted.', 'sidcraft-search-boost-suite' ) : __( 'Could not delete that file.', 'sidcraft-search-boost-suite' ); break;

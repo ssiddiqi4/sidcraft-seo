@@ -13,6 +13,9 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 class Sidcraft_RankBoost_Leftovers {
 
 	const CACHE = 'sidcraft_rankboost_leftovers';
+	const CUSTOM = 'sidcraft_rankboost_lo_custom';
+	/** Tables put aside (renamed) by the "suspend" test get this after the site prefix. */
+	const SUSP = 'sbsoff_';
 
 	/**
 	 * Known plugins: id => name, owner folder patterns (if any of these is installed the plugin is NOT treated as gone),
@@ -83,7 +86,7 @@ class Sidcraft_RankBoost_Leftovers {
 	private static function is_core_table( $suffix ) {
 		$suffix = preg_replace( '/^\d+_/', '', $suffix ); // Multisite: "2_posts".
 		if ( in_array( $suffix, array( 'posts', 'postmeta', 'comments', 'commentmeta', 'terms', 'termmeta', 'term_taxonomy', 'term_relationships', 'options', 'links', 'users', 'usermeta', 'blogs', 'blogmeta', 'site', 'sitemeta', 'signups', 'registration_log', 'blog_versions' ), true ) ) { return true; }
-		return 0 === strpos( $suffix, 'sidcraft_' ) || 0 === strpos( $suffix, 'svs_' );
+		return 0 === strpos( $suffix, 'sidcraft_' ) || 0 === strpos( $suffix, 'svs_' ) || 0 === strpos( $suffix, self::SUSP );
 	}
 
 	/** Folder names of everything installed (active or not), lower case. */
@@ -121,7 +124,7 @@ class Sidcraft_RankBoost_Leftovers {
 		global $wpdb;
 		$installed = self::installed(); $sigs = self::signatures(); $gone = array();
 		foreach ( $sigs as $id => $s ) { if ( ! self::owned( $s[1], $installed ) ) { $gone[ $id ] = $s; } }
-		$res = array( 'time' => time(), 'plugins' => array(), 'unknown' => array(), 'known' => count( $sigs ) );
+		$res = array( 'time' => time(), 'plugins' => array(), 'unknown' => array(), 'suspended' => array(), 'known' => count( $sigs ) );
 
 		// Options and transients: one pass over the names.
 		$bucket = array();
@@ -153,6 +156,7 @@ class Sidcraft_RankBoost_Leftovers {
 		foreach ( Sidcraft_RankBoost_DbClean::tables() as $r ) { $sizes[ $r['name'] ] = (int) $r['data'] + (int) $r['idx']; }
 		foreach ( Sidcraft_RankBoost_DbBackup::tables() as $t ) {
 			$suffix = substr( $t, strlen( $wpdb->prefix ) );
+			if ( 0 === strpos( $suffix, self::SUSP ) ) { $res['suspended'][] = array( 'name' => $t, 'orig' => $wpdb->prefix . substr( $suffix, strlen( self::SUSP ) ), 'rows' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $t ) ), 'bytes' => isset( $sizes[ $t ] ) ? $sizes[ $t ] : 0 ); continue; }
 			if ( self::is_core_table( $suffix ) ) { continue; }
 			$suffix = preg_replace( '/^\d+_/', '', $suffix );
 			$owner = '';
@@ -201,6 +205,12 @@ class Sidcraft_RankBoost_Leftovers {
 		}
 		if ( ! $plan ) { return new WP_Error( 'none', __( 'Nothing to remove. Run the scan again.', 'sidcraft-search-boost-suite' ) ); }
 
+		return self::run( $plan, $drop );
+	}
+
+	/** Save a copy of what will be removed, then remove it. $plan = list of signature-shaped arrays, $drop = tables. */
+	private static function run( array $plan, array $drop ) {
+		global $wpdb;
 		// 1. Save a copy of what will be removed.
 		$dir = Sidcraft_RankBoost_DbBackup::dir();
 		if ( '' === $dir ) { return new WP_Error( 'dir', __( 'The safety copy could not be saved (the uploads folder is not writable), so nothing was removed.', 'sidcraft-search-boost-suite' ) ); }
@@ -209,7 +219,7 @@ class Sidcraft_RankBoost_Leftovers {
 		if ( ! $fh ) { return new WP_Error( 'file', __( 'The safety copy could not be saved, so nothing was removed.', 'sidcraft-search-boost-suite' ) ); }
 		$bad   = false;
 		$write = static function ( $s ) use ( $fh, &$bad ) { if ( false === fwrite( $fh, $s ) ) { $bad = true; } };
-		$write( Sidcraft_RankBoost_DbBackup::header_text( 'Copy of leftovers removed by Sidcraft Search Boost Suite: ' . implode( ', ', array_map( static function ( $p ) { return $p[0]; }, $plan ) ) ) );
+		$write( Sidcraft_RankBoost_DbBackup::header_text( 'Copy of leftovers removed by Sidcraft Search Boost Suite: ' . ( $plan ? implode( ', ', array_map( static function ( $p ) { return $p[0]; }, $plan ) ) : 'tables' ) ) );
 		$ident = '`' . str_replace( '`', '``', $wpdb->options ) . '`';
 		foreach ( $plan as $s ) {
 			foreach ( $s[2] as $p ) {
@@ -242,9 +252,96 @@ class Sidcraft_RankBoost_Leftovers {
 		}
 		foreach ( array_unique( $drop ) as $t ) { $wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $t ) ); $n['tables']++; }
 		wp_cache_flush();
-		delete_transient( self::CACHE );
+		self::scan();
 		$n['file'] = $name;
 		return $n;
+	}
+
+	/* ---------- any plugin: tables nobody recognises, and clean-up by name ---------- */
+
+	/** Only tables from a fresh scan (unrecognised or suspended) can be acted on. */
+	private static function pick( array $names, $which ) {
+		$fresh = self::scan(); $ok = array();
+		foreach ( $fresh[ $which ] as $t ) { $ok[ $t['name'] ] = $t; }
+		$out = array(); foreach ( array_unique( $names ) as $n ) { if ( isset( $ok[ $n ] ) ) { $out[] = $ok[ $n ]; } }
+		return $out;
+	}
+
+	/** Put tables aside by renaming them. Nothing is lost, and the site shows whether anything still needs them. */
+	public static function suspend( array $names ) {
+		global $wpdb; if ( ! Sidcraft_RankBoost_DbBackup::allowed() ) { return 0; } $n = 0;
+		foreach ( self::pick( $names, 'unknown' ) as $t ) {
+			$new = $wpdb->prefix . self::SUSP . substr( $t['name'], strlen( $wpdb->prefix ) ); if ( strlen( $new ) > 64 || $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $new ) ) ) ) { continue; }
+			if ( false !== $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $t['name'], $new ) ) ) { $n++; }
+		}
+		self::scan(); return $n;
+	}
+
+	public static function restore( array $names ) {
+		global $wpdb; if ( ! Sidcraft_RankBoost_DbBackup::allowed() ) { return 0; } $n = 0;
+		foreach ( self::pick( $names, 'suspended' ) as $t ) {
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $t['orig'] ) ) ) ) { continue; }
+			if ( false !== $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', $t['name'], $t['orig'] ) ) ) { $n++; }
+		}
+		self::scan(); return $n;
+	}
+
+	/** Delete tables (unrecognised or suspended) after saving a copy. */
+	public static function drop( array $names ) {
+		if ( ! Sidcraft_RankBoost_DbBackup::allowed() ) { return new WP_Error( 'denied', __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ); }
+		$t = array_merge( self::pick( $names, 'unknown' ), self::pick( $names, 'suspended' ) ); if ( ! $t ) { return new WP_Error( 'none', __( 'Nothing to remove. Run the scan again.', 'sidcraft-search-boost-suite' ) ); }
+		return self::run( array(), array_values( array_unique( wp_list_pluck( $t, 'name' ) ) ) );
+	}
+
+	/** One table as an SQL file (any table from the scan lists). Sends the file and exits. */
+	public static function send_table( $name ) {
+		if ( ! Sidcraft_RankBoost_DbBackup::allowed() ) { wp_die( esc_html__( 'Not allowed.', 'sidcraft-search-boost-suite' ), 403 ); }
+		$t = array_merge( self::pick( array( $name ), 'unknown' ), self::pick( array( $name ), 'suspended' ) ); if ( ! $t ) { wp_die( esc_html__( 'Unknown table.', 'sidcraft-search-boost-suite' ), 404 ); }
+		nocache_headers(); header( 'Content-Type: application/sql; charset=utf-8' ); header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $t[0]['name'] ) . '.sql"' ); header( 'X-Content-Type-Options: nosniff' );
+		$sent = 0; $write = static function ( $s ) use ( &$sent ) { echo $s; $sent += strlen( $s ); if ( $sent > 262144 ) { $sent = 0; flush(); } }; // phpcs:ignore WordPress.Security.EscapeOutput -- an SQL file.
+		$write( Sidcraft_RankBoost_DbBackup::header_text( 'Copy of one table' ) ); Sidcraft_RankBoost_DbBackup::dump_table( $t[0]['name'], $write ); $write( Sidcraft_RankBoost_DbBackup::footer_text() ); exit;
+	}
+
+	/** Clean the text a person typed into safe name starts. Returns array( prefixes, error text or '' ). */
+	public static function custom_prefixes( $raw ) {
+		$out = array(); $installed = self::installed(); $bad = array( 'wp_', 'wp-', 'widget_', 'theme_', 'transient', 'site_', 'user_', 'cron', 'active_', 'sidebars', 'blog', 'comment', 'post', 'term', 'default', 'admin', 'siteurl', 'home', 'upload', 'sidcraft', 'svs_', 'sbsoff' );
+		foreach ( preg_split( '/[\s,]+/', strtolower( (string) $raw ) ) as $p ) {
+			$p = trim( $p ); if ( '' === $p ) { continue; }
+			if ( ! preg_match( '/^[a-z0-9_-]{4,40}$/', $p ) ) { /* translators: %s: the text typed */ return array( array(), sprintf( __( '“%s” is not usable. Use 4 to 40 letters, digits, - or _.', 'sidcraft-search-boost-suite' ), $p ) ); }
+			foreach ( $bad as $b ) { if ( 0 === strpos( $p, $b ) || 0 === strpos( $b, $p ) ) { /* translators: %s: the text typed */ return array( array(), sprintf( __( '“%s” could match WordPress itself or this plugin, so it is not allowed.', 'sidcraft-search-boost-suite' ), $p ) ); } }
+			foreach ( $installed as $i ) { $norm = str_replace( '-', '_', $i ); $q = str_replace( '-', '_', $p ); if ( 0 === strpos( $norm, $q ) || ( strlen( strtok( $norm, '_' ) ) >= 4 && 0 === strpos( $q, strtok( $norm, '_' ) ) ) ) { /* translators: 1: text typed, 2: plugin folder */ return array( array(), sprintf( __( '“%1$s” matches a plugin that is still installed (%2$s). Delete that plugin first.', 'sidcraft-search-boost-suite' ), $p, $i ) ); } }
+			$out[] = $p; if ( count( $out ) >= 5 ) { break; }
+		}
+		return array( $out, $out ? '' : __( 'Type the name the plugin uses in the database, for example nextend2_ or smartslider.', 'sidcraft-search-boost-suite' ) );
+	}
+
+	/** What carries one of these name starts: tables, settings, temporary data and scheduled tasks. */
+	public static function custom_scan( array $prefixes ) {
+		global $wpdb; $res = array( 'time' => time(), 'prefixes' => $prefixes, 'options' => 0, 'bytes' => 0, 'transients' => 0, 'sample' => array(), 'cron' => array(), 'tables' => array() );
+		if ( ! $prefixes ) { return $res; }
+		$sizes = array(); foreach ( Sidcraft_RankBoost_DbClean::tables() as $r ) { $sizes[ $r['name'] ] = (int) $r['data'] + (int) $r['idx']; }
+		foreach ( Sidcraft_RankBoost_DbBackup::tables() as $t ) {
+			$suffix = preg_replace( '/^\d+_/', '', substr( $t, strlen( $wpdb->prefix ) ) ); if ( self::is_core_table( $suffix ) ) { continue; }
+			if ( self::starts( $suffix, $prefixes ) ) { $res['tables'][] = array( 'name' => $t, 'rows' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $t ) ), 'bytes' => isset( $sizes[ $t ] ) ? $sizes[ $t ] : 0 ); }
+		}
+		foreach ( (array) $wpdb->get_results( "SELECT option_name AS n, LENGTH(option_value) AS b FROM {$wpdb->options} LIMIT 200000", ARRAY_A ) as $r ) {
+			list( $base, $tr ) = self::unwrap( $r['n'] ); if ( ! self::starts( $base, $prefixes ) ) { continue; }
+			if ( $tr ) { $res['transients']++; } else { $res['options']++; $res['bytes'] += (int) $r['b']; if ( count( $res['sample'] ) < 6 ) { $res['sample'][] = $r['n']; } }
+		}
+		$arr = _get_cron_array(); foreach ( is_array( $arr ) ? $arr : array() as $events ) { foreach ( (array) $events as $hook => $e ) { if ( self::starts( $hook, $prefixes ) ) { $res['cron'][ $hook ] = true; } } }
+		$res['cron'] = array_keys( $res['cron'] );
+		set_transient( self::CUSTOM, $res, HOUR_IN_SECONDS ); return $res;
+	}
+
+	public static function custom_last() { $c = get_transient( self::CUSTOM ); return is_array( $c ) ? $c : null; }
+
+	/** Remove what a name-start scan found (settings, temporary data, scheduled tasks always; tables only the ticked ones). */
+	public static function custom_cleanup( $raw, array $tables ) {
+		if ( ! Sidcraft_RankBoost_DbBackup::allowed() ) { return new WP_Error( 'denied', __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ); }
+		list( $pf, $err ) = self::custom_prefixes( $raw ); if ( $err ) { return new WP_Error( 'prefix', $err ); }
+		$fresh = self::custom_scan( $pf ); $ok = wp_list_pluck( $fresh['tables'], 'name' ); $drop = array_values( array_intersect( $tables, $ok ) );
+		if ( ! $fresh['options'] && ! $fresh['transients'] && ! $fresh['cron'] && ! $drop ) { return new WP_Error( 'none', __( 'Nothing to remove.', 'sidcraft-search-boost-suite' ) ); }
+		$r = self::run( array( 'custom' => array( implode( ', ', $pf ), array(), $pf, array(), $pf ) ), $drop ); delete_transient( self::CUSTOM ); return $r;
 	}
 
 	private static function lit( $v ) {
