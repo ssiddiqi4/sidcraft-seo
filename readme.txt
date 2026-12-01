@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.7.1
+Stable tag: 3.7.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -241,24 +241,34 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 == Changelog ==
 
+= 3.7.2 =
+* Fix: the leftover scan now recognises the other Sidcraft plugins (Commerce, BotVanguard, VidCellar, Mail SMTP, Page Builder) and the earlier name of this plugin (Sidcraft AutoSEO). Their tables were listed as "unknown owner", which could have led to deleting the live tables of a plugin that is still in use. Installed plugins' tables are now protected, and tables of deleted ones are offered as leftovers.
+* New: tables that belong to another WordPress install sharing the database (they have their own options table under another prefix) are listed for information only and are never offered for removal. Tables that look like a copy of this plugin's own under another prefix are labelled as such.
+
+
 = 3.7.1 =
 * Plugin Check clean-up: escaping of form field names and tab links, a note on a template data key, and the changelog shortened here (the full list is in changelog.txt).
 
+
 = 3.7.0 =
 * New: clean up after ANY plugin, not only the ones the scan knows. Tables of unknown owner can be suspended (renamed, as a safe test), restored, downloaded one by one, or deleted with a safety copy. "Clean up any plugin by name" finds every table, setting, temporary entry and scheduled task that starts with the names you type and removes what you choose, with a safety copy first. Names that could match WordPress, this plugin or a plugin that is still installed are refused.
+
 
 
 = 3.6.3 =
 * New: the leftover scan (Speed & Database > Database) now recognises Nextend Smart Slider 3, SEOPress, MetaSlider, Fluent Forms, WP Super Cache and Duplicator, so their tables, settings and scheduled tasks are listed and can be removed after the plugin is deleted. Smart Slider keeps its tables (nextend2_*) when it is uninstalled, which is why they stayed.
 
 
+
 = 3.6.2 =
 * Change: the second row of screens under each top tab is now a row of buttons, with the current screen highlighted, so it is easier to see.
+
 
 
 = 3.6.1 =
 * Change: the 31 tabs are now eight (Overview, Search appearance, Content, Links & redirects, Reports, Speed & Database, Settings, Help), each with a second row of links for the screens inside it. Nothing was removed, every screen keeps its address, and a top tab is hidden when a person's role gives no access to any screen inside it.
 * The User Guide and its screenshots show the new layout.
+
 
 
 = 3.6.0 =
@@ -267,19 +277,6 @@ No. See "External services" for the one optional request the plugin makes (Index
 * New: import structured data from any web page as a template (added switched off), and a checker that lists missing and recommended properties of a page's structured data, with buttons that open Google's Rich Results Test and the Schema Markup Validator.
 * Pillar posts are suggested first by Link Genius and marked in the page lists.
 
-
-= 3.5.0 =
-* New: **Winners and losers** on the Insights tab: the five phrases and five pages that gained or lost the most clicks, comparing the last 28 days with the 28 days before.
-* New: **Redirects in .htaccess**: write plain redirects as Apache rules so the server answers them before WordPress starts, optionally kept up to date automatically. Only a marked block is changed, a backup is saved, and the file is put back if the site stops answering.
-* New: **Image text** tab: find and replace in the alternative text, title or caption of many pictures, with a preview and an undo.
-* New: **Google Trends** tab: open comparisons in Google Trends and see the current trending searches for a country.
-* New: **Speakable** structured data for pages that suit being read aloud, with your own CSS selectors.
-* The User Guide has two new pages and updated pages for the above.
-
-
-= 3.4.0 =
-* New: a detailed, illustrated User Guide (34 pages with screenshots, in the `docs` folder) and a **Help** tab in the dashboard that shows it, with search and a sidebar to browse. Every screen also has a "Help for this screen" link to the matching guide page.
-* The guide works offline, loads nothing from other sites and follows light and dark mode.
 
 
 Older versions are listed in changelog.txt in the plugin folder.

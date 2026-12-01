@@ -78,6 +78,12 @@ class Sidcraft_RankBoost_Leftovers {
 			'fluentform'  => array( 'Fluent Forms', array( 'fluentform*' ), array( 'fluentform', '_fluentform' ), array( 'fluentform_' ), array( 'fluentform' ) ),
 			'wpsupercache' => array( 'WP Super Cache', array( 'wp-super-cache*' ), array( 'wpsupercache', 'wp_super_cache' ), array(), array( 'wp_cache', 'wpsc' ) ),
 			'duplicator'  => array( 'Duplicator', array( 'duplicator*' ), array( 'duplicator_' ), array( 'duplicator_' ), array( 'duplicator' ) ),
+			'sidccommerce' => array( 'Sidcraft Commerce', array( 'sidcraft-commerce*' ), array( 'sidcraft_commerce_', 'sidccofo_' ), array( 'sidccofo_' ), array( 'sidcraft_commerce', 'sidccofo' ) ),
+			'botvanguard' => array( 'Sidcraft BotVanguard', array( 'sidcraft-bot-shield*', 'botvanguard*' ), array( 'botvanguard' ), array( 'botvanguard_' ), array( 'botvanguard' ) ),
+			'vidcellar'   => array( 'VidCellar', array( 'vidcellar*' ), array( 'vidcellar' ), array( 'vidcellar_' ), array( 'vidcellar' ) ),
+			'sidmail'     => array( 'Sidcraft Mail SMTP', array( 'sidcraft-mail-smtp*' ), array( 'sidcraft_mail_smtp' ), array( 'sidcraft_mail_smtp_' ), array( 'sidcraft_mail_smtp' ) ),
+			'sidbuilder'  => array( 'Sidcraft Page Builder', array( 'sidcraft-page-builder*', 'sidcraft-builder-pro*', 'canvasly-wordpress-builder*' ), array( 'sidcraft_builder_pro', 'sidsyn_' ), array( 'sidcraft_builder_pro_' ), array( 'sidcraft_builder', 'sidsyn' ) ),
+			'autoseo'     => array( 'Sidcraft AutoSEO (the earlier name of Search Boost Suite)', array( 'sidcraft-autoseo*' ), array( 'sidcraft_autoseo', 'sidcraft-autoseo' ), array( 'sidcraft_autoseo_' ), array( 'sidcraft_autoseo' ) ),
 			'loginizer'   => array( 'Loginizer', array( 'loginizer*' ), array( 'loginizer' ), array( 'loginizer_' ), array( 'loginizer' ) ),
 		);
 	}
@@ -86,7 +92,7 @@ class Sidcraft_RankBoost_Leftovers {
 	private static function is_core_table( $suffix ) {
 		$suffix = preg_replace( '/^\d+_/', '', $suffix ); // Multisite: "2_posts".
 		if ( in_array( $suffix, array( 'posts', 'postmeta', 'comments', 'commentmeta', 'terms', 'termmeta', 'term_taxonomy', 'term_relationships', 'options', 'links', 'users', 'usermeta', 'blogs', 'blogmeta', 'site', 'sitemeta', 'signups', 'registration_log', 'blog_versions' ), true ) ) { return true; }
-		return 0 === strpos( $suffix, 'sidcraft_' ) || 0 === strpos( $suffix, 'svs_' ) || 0 === strpos( $suffix, self::SUSP );
+		return 0 === strpos( $suffix, 'sidcraft_rankboost_' ) || 0 === strpos( $suffix, 'svs_' ) || 0 === strpos( $suffix, self::SUSP );
 	}
 
 	/** Folder names of everything installed (active or not), lower case. */
@@ -124,7 +130,7 @@ class Sidcraft_RankBoost_Leftovers {
 		global $wpdb;
 		$installed = self::installed(); $sigs = self::signatures(); $gone = array();
 		foreach ( $sigs as $id => $s ) { if ( ! self::owned( $s[1], $installed ) ) { $gone[ $id ] = $s; } }
-		$res = array( 'time' => time(), 'plugins' => array(), 'unknown' => array(), 'suspended' => array(), 'known' => count( $sigs ) );
+		$res = array( 'time' => time(), 'plugins' => array(), 'unknown' => array(), 'suspended' => array(), 'other' => array(), 'known' => count( $sigs ) );
 
 		// Options and transients: one pass over the names.
 		$bucket = array();
@@ -154,10 +160,14 @@ class Sidcraft_RankBoost_Leftovers {
 		$tbl = array(); $unknown = array();
 		$sizes = array();
 		foreach ( Sidcraft_RankBoost_DbClean::tables() as $r ) { $sizes[ $r['name'] ] = (int) $r['data'] + (int) $r['idx']; }
-		foreach ( Sidcraft_RankBoost_DbBackup::tables() as $t ) {
+		// Other WordPress installs that share this database (their own options table, with another prefix): never offered for clean-up.
+		$all = Sidcraft_RankBoost_DbBackup::tables(); $others = array();
+		foreach ( $all as $t ) { if ( 'options' === substr( $t, -7 ) && $t !== $wpdb->options && 0 === strpos( $t, $wpdb->prefix ) && strlen( $t ) > strlen( $wpdb->prefix ) + 7 && preg_match( '/_$/', substr( $t, 0, -7 ) ) ) { $others[ substr( $t, 0, -7 ) ] = 0; } }
+		foreach ( $all as $t ) {
 			$suffix = substr( $t, strlen( $wpdb->prefix ) );
 			if ( 0 === strpos( $suffix, self::SUSP ) ) { $res['suspended'][] = array( 'name' => $t, 'orig' => $wpdb->prefix . substr( $suffix, strlen( self::SUSP ) ), 'rows' => (int) $wpdb->get_var( $wpdb->prepare( 'SELECT COUNT(*) FROM %i', $t ) ), 'bytes' => isset( $sizes[ $t ] ) ? $sizes[ $t ] : 0 ); continue; }
 			if ( self::is_core_table( $suffix ) ) { continue; }
+			foreach ( $others as $op => $x ) { if ( 0 === strpos( $t, $op ) ) { $others[ $op ]++; continue 2; } }
 			$suffix = preg_replace( '/^\d+_/', '', $suffix );
 			$owner = '';
 			foreach ( $sigs as $id => $s ) { if ( self::starts( $suffix, $s[3] ) ) { $owner = $id; break; } }
@@ -172,14 +182,14 @@ class Sidcraft_RankBoost_Leftovers {
 				$norm = str_replace( '-', '_', $i ); $first = strtok( $norm, '_' );
 				if ( 0 === strpos( $suffix, $norm ) || ( strlen( $first ) >= 4 && 0 === strpos( $suffix, $first ) ) ) { $mine = true; break; }
 			}
-			if ( ! $mine ) { $unknown[] = $row; }
+			if ( ! $mine ) { if ( preg_match( '/^[a-z0-9]{1,8}_sidcraft_(rankboost|autoseo|vs)_/', $suffix ) ) { $row['hint'] = 'copy'; } $unknown[] = $row; }
 		}
 		foreach ( $gone as $id => $s ) {
 			if ( ! isset( $bucket[ $id ] ) && empty( $cron[ $id ] ) && empty( $tbl[ $id ] ) ) { continue; }
 			$b = isset( $bucket[ $id ] ) ? $bucket[ $id ] : array( 'o' => 0, 'ob' => 0, 't' => 0, 'sample' => array() );
 			$res['plugins'][ $id ] = array( 'name' => $s[0], 'options' => $b['o'], 'bytes' => $b['ob'], 'transients' => $b['t'], 'sample' => $b['sample'], 'cron' => isset( $cron[ $id ] ) ? count( $cron[ $id ] ) : 0, 'tables' => isset( $tbl[ $id ] ) ? $tbl[ $id ] : array() );
 		}
-		$res['unknown'] = $unknown;
+		$res['unknown'] = $unknown; foreach ( $others as $op => $n ) { $res['other'][] = array( 'prefix' => $op, 'tables' => $n ); }
 		set_transient( self::CACHE, $res, HOUR_IN_SECONDS );
 		return $res;
 	}

@@ -1,5 +1,9 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.7.2 =
+* Fix: the leftover scan now recognises the other Sidcraft plugins (Commerce, BotVanguard, VidCellar, Mail SMTP, Page Builder) and the earlier name of this plugin (Sidcraft AutoSEO). Their tables were listed as "unknown owner", which could have led to deleting the live tables of a plugin that is still in use. Installed plugins' tables are now protected, and tables of deleted ones are offered as leftovers.
+* New: tables that belong to another WordPress install sharing the database (they have their own options table under another prefix) are listed for information only and are never offered for removal. Tables that look like a copy of this plugin's own under another prefix are labelled as such.
+
 = 3.7.1 =
 * Plugin Check clean-up: escaping of form field names and tab links, a note on a template data key, and the changelog shortened in readme.txt.
 
