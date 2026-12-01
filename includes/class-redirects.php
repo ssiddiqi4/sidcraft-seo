@@ -421,7 +421,7 @@ class Sidcraft_RankBoost_Redirects {
 	/** Runs early on every visitor request: an address that asks for a junk path is refused, and blocked for good through Sidcraft BotVanguard. */
 	public static function junk_hit() {
 		if ( ! Sidcraft_RankBoost_Settings::on( 'junk_block' ) || self::skip_request() || ( defined( 'WP_CLI' ) && WP_CLI ) ) { return; }
-		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only matched against a pattern.
+		$uri  = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
 		$path = (string) wp_parse_url( $uri, PHP_URL_PATH );
 		$s    = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read only, matched against a pattern.
 		if ( ! self::is_junk( $path ) && ! self::is_junk( $s ) ) { return; }
@@ -433,8 +433,10 @@ class Sidcraft_RankBoost_Redirects {
 			if ( '' !== $S && method_exists( $S, 'is_allowed_ip' ) && $S::is_allowed_ip( $ip ) ) { return; } // the owner's own never-block list.
 			list( $engine ) = Sidcraft_RankBoost_Admin::search_engine( $ip );
 			if ( $engine ) { return; } // a genuine search engine crawler is never blocked.
-			if ( '' !== $S && false !== $S::add_line( 'ip_block', $ip ) ) { $perm = true; }
-			$log = self::recent_junk(); array_unshift( $log, array( 'ip' => $ip, 't' => time(), 'path' => substr( '' !== $path ? $path : $s, 0, 80 ), 'perm' => $perm ) );
+			// A permanent block needs three junk requests from the same IPv4 address within a day, so one bad link or one odd request never blocks anyone. IPv6 addresses are only refused: a search engine's IPv6 crawler cannot be verified here.
+			$k = 'sidcraft_rankboost_junk_' . md5( $ip ); $hits = (int) get_transient( $k ) + 1; set_transient( $k, $hits, DAY_IN_SECONDS );
+			if ( $hits >= 3 && false === strpos( $ip, ':' ) && '' !== $S && false !== $S::add_line( 'ip_block', $ip ) ) { $perm = true; }
+			$log = self::recent_junk(); array_unshift( $log, array( 'ip' => sanitize_text_field( $ip ), 't' => time(), 'path' => sanitize_text_field( substr( '' !== $path ? $path : $s, 0, 80 ) ), 'perm' => $perm ) );
 			update_option( 'sidcraft_rankboost_junk', array_slice( $log, 0, 30 ), false );
 		}
 		if ( ! headers_sent() ) { status_header( 403 ); nocache_headers(); header( 'Content-Type: text/plain; charset=utf-8' ); header( 'X-Robots-Tag: noindex' ); }

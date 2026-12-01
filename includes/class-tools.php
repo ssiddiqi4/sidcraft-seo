@@ -149,7 +149,7 @@ class Sidcraft_RankBoost_Tools {
 		$lines = $remove ? array() : self::ht_lines(); $after = self::ht_compose( $before, $lines );
 		if ( $after === $before ) { return ''; }
 		$up = wp_upload_dir(); $dir = trailingslashit( $up['basedir'] ) . 'sidcraft-search-boost-suite/'; wp_mkdir_p( $dir ); file_put_contents( $dir . 'index.php', "<?php\n// Silence." ); file_put_contents( $dir . '.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- backup folder, closed to visitors.
-		file_put_contents( $dir . 'htaccess-' . gmdate( 'Ymd-His' ) . '.bak', $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		file_put_contents( $dir . 'htaccess-' . gmdate( 'Ymd-His' ) . '.bak.php', "<?php exit; ?>\n" . $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		if ( false === file_put_contents( $file, $after ) ) { return __( 'The .htaccess file could not be written.', 'sidcraft-search-boost-suite' ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		if ( $lines ) {
 			$r = wp_remote_get( add_query_arg( 'sbs_ht', time(), home_url( '/' ) ), array( 'timeout' => 10, 'redirection' => 0, 'sslverify' => false, 'headers' => array( 'Cache-Control' => 'no-cache' ) ) );

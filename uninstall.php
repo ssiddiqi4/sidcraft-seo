@@ -49,6 +49,7 @@ function sidcraft_rankboost_uninstall() {
 	}
 	$vs = get_option( 'sidcraft_vs_settings' );
 	if ( is_array( $vs ) && ! empty( $vs['delete_on_uninstall'] ) ) {
+		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'sidcraft_vs_hits' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removing this plugin's own table.
 		$wpdb->query( $wpdb->prepare( 'DROP TABLE IF EXISTS %i', $wpdb->prefix . 'svs_hits' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.DirectDatabaseQuery.SchemaChange -- removing our own table.
 		foreach ( array( 'sidcraft_vs_settings', 'sidcraft_vs_db', 'sidcraft_vs_salt' ) as $option_name ) { delete_option( $option_name ); }
 	}

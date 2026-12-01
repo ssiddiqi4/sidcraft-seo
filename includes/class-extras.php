@@ -244,7 +244,7 @@ class Sidcraft_RankBoost_Extras {
 	}
 	/** The old address with the base still works: send it to the new one. */
 	public static function cat_redirect() {
-		$uri = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared and used after esc_url_raw().
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared and used after esc_url_raw().
 		$path = (string) wp_parse_url( $uri, PHP_URL_PATH ); $home = untrailingslashit( (string) wp_parse_url( home_url(), PHP_URL_PATH ) ); $rel = ltrim( substr( $path, strlen( $home ) ), '/' ); $b = self::cat_base() . '/';
 		if ( 0 !== strpos( $rel, $b ) ) { return; }
 		$rest = substr( $rel, strlen( $b ) ); $slug = strtok( $rest, '/' ); if ( '' === (string) $slug ) { return; }

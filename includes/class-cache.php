@@ -23,7 +23,7 @@ class Sidcraft_RankBoost_Cache {
 	/** Called while the plugin file loads, before WordPress builds anything. */
 	public static function maybe_serve() {
 		$o = Sidcraft_RankBoost_Speed::all();
-		if ( ! $o['cache'] || ! self::request_ok() ) { return; }
+		if ( ! $o['cache'] || ! self::supported() || ! self::request_ok() ) { return; }
 		$f = self::file_for_request(); if ( '' === $f || ! is_file( $f ) ) { return; }
 		if ( time() - (int) filemtime( $f ) > (int) $o['cache_hours'] * HOUR_IN_SECONDS ) { return; }
 		if ( ! headers_sent() ) {
@@ -39,7 +39,7 @@ class Sidcraft_RankBoost_Cache {
 	private static function request_ok() {
 		$m = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_key( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
 		if ( 'get' !== $m ) { return false; }
-		$uri = isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared and hashed, never output.
+		$uri = isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared and hashed, never output.
 		if ( '' === $uri || strlen( $uri ) > 600 ) { return false; }
 		$path = (string) wp_parse_url( $uri, PHP_URL_PATH ); $qs = (string) wp_parse_url( $uri, PHP_URL_QUERY );
 		if ( '' !== $qs ) { parse_str( $qs, $q ); foreach ( array_keys( $q ) as $k ) { if ( ! in_array( strtolower( (string) $k ), self::$ignore, true ) ) { return false; } } }
@@ -56,7 +56,7 @@ class Sidcraft_RankBoost_Cache {
 	private static function file_for_request() {
 		$d = self::dir(); if ( '' === $d ) { return ''; }
 		$host = isset( $_SERVER['HTTP_HOST'] ) ? preg_replace( '/[^a-z0-9.:-]/', '', strtolower( sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) ) ) : '';
-		$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '/', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only hashed.
+		$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '/', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only hashed.
 		$own = strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
 		if ( '' === $host || '' === $own || preg_replace( '/:\d+$/', '', $host ) !== $own ) { return ''; }
 		return $d . '/' . ( is_ssl() ? 's-' : 'h-' ) . $host . '/' . sha1( $path ) . '.html';
@@ -65,7 +65,8 @@ class Sidcraft_RankBoost_Cache {
 	/* ---------------------------------------------------------- storing */
 
 	public static function init() {
-		add_action( 'template_redirect', array( __CLASS__, 'start' ), -9999 );
+		// The saved copy is made from the finished page with WordPress's own output-buffer filter (WordPress 6.9 and newer), so this plugin never opens a buffer itself.
+		if ( self::supported() ) { $o = Sidcraft_RankBoost_Speed::all(); if ( $o['cache'] || $o['min_html'] ) { add_filter( 'wp_template_enhancement_output_buffer', array( __CLASS__, 'finish' ), 9999 ); } }
 		{
 			foreach ( array( 'save_post', 'deleted_post', 'trashed_post', 'untrashed_post', 'comment_post', 'edit_comment', 'delete_comment', 'wp_set_comment_status', 'switch_theme', 'wp_update_nav_menu', 'customize_save_after', 'activated_plugin', 'deactivated_plugin', 'upgrader_process_complete', 'update_option_permalink_structure', 'update_option_sidebars_widgets', 'update_option_blogname', 'update_option_page_on_front', 'update_option_show_on_front', 'update_option_widget_block' ) as $h ) {
 				add_action( $h, array( __CLASS__, 'clear_soon' ) );
@@ -75,16 +76,12 @@ class Sidcraft_RankBoost_Cache {
 		add_action( self::CLEAR_HOOK, array( __CLASS__, 'scheduled_clear' ) );
 	}
 
-	/** Decide whether this page may be saved, and if so catch its HTML. */
-	public static function start() {
-		$o = Sidcraft_RankBoost_Speed::all();
-		if ( ! $o['cache'] && ! $o['min_html'] ) { return; }
-		if ( is_admin() || is_feed() || is_embed() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) { return; }
-		ob_start( array( __CLASS__, 'finish' ) );
-	}
+	/** True when this WordPress has the template output-buffer filter (6.9 and newer). Without it the page cache and HTML minify cannot run. */
+	public static function supported() { return function_exists( 'wp_start_template_enhancement_output_buffer' ); }
 
-	/** Output-buffer callback: shrink the HTML, then save a copy when everything about the request says it is safe. */
+	/** Filter on the finished page: shrink the HTML, then save a copy when everything about the request says it is safe. Always returns the page. */
 	public static function finish( $html ) {
+		if ( is_admin() || is_feed() || is_embed() || wp_doing_ajax() || wp_doing_cron() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) { return $html; }
 		if ( ! is_string( $html ) || strlen( $html ) < 255 || false === stripos( $html, '</html>' ) || 0 !== strpos( ltrim( $html ), '<' ) ) { return $html; }
 		foreach ( headers_list() as $h ) { if ( 0 === stripos( $h, 'content-type:' ) && false === stripos( $h, 'text/html' ) ) { return $html; } }
 		$o = Sidcraft_RankBoost_Speed::all();

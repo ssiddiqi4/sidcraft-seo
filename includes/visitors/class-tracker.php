@@ -24,7 +24,7 @@ class Sidcraft_VS_Tracker {
 		if ( ! $o['enabled'] || is_admin() || is_preview() || is_customize_preview() || is_feed() || self::skip_user() ) { return; }
 		if ( is_404() && ! $o['track_404'] ) { return; }
 		wp_enqueue_script( 'sidcraft-vs-track', SIDCRAFT_VS_URL . 'assets/js/track.js', array(), SIDCRAFT_VS_VERSION, array( 'in_footer' => true, 'strategy' => 'defer' ) );
-		wp_localize_script( 'sidcraft-vs-track', 'sidcraftVS', array( 'url' => esc_url_raw( rest_url( 'sidcraft-vs/v1' ) ), 'fast' => esc_url_raw( SIDCRAFT_VS_URL . 'hit.php' ), 'nf' => is_404() ? 1 : 0, 'dnt' => $o['respect_dnt'] ? 1 : 0 ) );
+		wp_localize_script( 'sidcraft-vs-track', 'sidcraftVS', array( 'url' => esc_url_raw( rest_url( 'sidcraft-vs/v1' ) ), 'nf' => is_404() ? 1 : 0, 'dnt' => $o['respect_dnt'] ? 1 : 0 ) );
 	}
 
 	public static function routes() {
@@ -57,7 +57,7 @@ class Sidcraft_VS_Tracker {
 		return new WP_REST_Response( self::record( is_array( $p ) ? $p : array() ), 200 );
 	}
 
-	/** Records one page view. Returns the JSON answer as an array. Used by the REST route and by the lightweight endpoint (hit.php). */
+	/** Records one page view. Returns the JSON answer as an array. Used by the REST route. */
 	public static function record( array $p ) {
 		$o = Sidcraft_VS_Settings::all(); $none = array( 'ok' => 0 );
 		if ( ! $o['enabled'] ) { return $none; }

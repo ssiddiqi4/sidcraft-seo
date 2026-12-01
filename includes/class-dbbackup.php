@@ -142,26 +142,27 @@ class Sidcraft_RankBoost_DbBackup {
 	public static function saved() {
 		$d = self::dir(); $out = array();
 		if ( '' === $d ) { return $out; }
-		foreach ( (array) glob( $d . '/cleanup-*.sql' ) as $f ) {
+		foreach ( (array) glob( $d . '/cleanup-*.sql*' ) as $f ) {
 			if ( self::valid_name( basename( $f ) ) ) { $out[] = array( 'name' => basename( $f ), 'size' => (int) filesize( $f ), 'time' => (int) filemtime( $f ) ); }
 		}
 		usort( $out, static function ( $a, $b ) { return $b['time'] <=> $a['time']; } );
 		return $out;
 	}
 
-	public static function valid_name( $n ) { return is_string( $n ) && (bool) preg_match( '/^cleanup-\d{8}-\d{6}-[0-9a-f]{16}\.sql$/', $n ); }
+	public static function valid_name( $n ) { return is_string( $n ) && (bool) preg_match( '/^cleanup-\d{8}-\d{6}-[0-9a-f]{16}\.sql(\.php)?$/', $n ); }
 
 	public static function send_saved( $name ) {
 		if ( ! self::allowed() || ! self::valid_name( $name ) ) { wp_die( esc_html__( 'Not allowed.', 'sidcraft-search-boost-suite' ), 403 ); }
 		$f = self::dir() . '/' . $name;
 		if ( '' === self::dir() || ! is_file( $f ) ) { wp_die( esc_html__( 'That file no longer exists.', 'sidcraft-search-boost-suite' ), 404 ); }
-		while ( ob_get_level() > 0 ) { ob_end_clean(); }
+		$body = (string) file_get_contents( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own saved copy.
+		if ( '.php' === substr( $name, -4 ) ) { $body = (string) preg_replace( '/^<\?php exit; \?>\R/', '', $body ); $name = substr( $name, 0, -4 ); } // new copies start with a line that makes a direct web request print nothing.
 		nocache_headers();
 		header( 'Content-Type: application/sql; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . $name . '"' );
-		header( 'Content-Length: ' . filesize( $f ) );
+		header( 'Content-Length: ' . strlen( $body ) );
 		header( 'X-Content-Type-Options: nosniff' );
-		readfile( $f );
+		echo $body; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- an SQL file for download.
 		exit;
 	}
 

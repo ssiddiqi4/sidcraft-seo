@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.7.3
+Stable tag: 3.7.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,12 +32,12 @@ It is an independent plugin by Suhaib Siddiqi and is not affiliated with, endors
 This plugin can send page addresses to the **IndexNow** protocol endpoint so that participating search engines (Microsoft Bing, Yandex, Seznam, Naver and others) learn about new, changed or removed pages quickly.
 
 * **What is sent:** the public address (URL) of a page, the site's host name, and a random key that identifies the site. Nothing else: no page content, no visitor data, no personal data.
-* **When:** only when a public page or post is published, updated or removed, and only on a live public site. It is never sent from a local or private site (localhost, IP address, `.local` or `.test` domains), from a site set to "discourage search engines", or from a non-production environment.
+* **When:** only if you switch it on (it is off by default), when a public page or post is published, updated or removed, and only on a live public site. It is never sent from a local or private site (localhost, IP address, `.local` or `.test` domains), from a site set to "discourage search engines", or from a non-production environment.
 * **Where:** `https://api.indexnow.org/indexnow`
 * **Service:** IndexNow, operated with participating search engines. Documentation: https://www.indexnow.org/documentation
 * **Terms and privacy:** https://www.indexnow.org/terms and the Microsoft Privacy Statement at https://privacy.microsoft.com/privacystatement
 
-You can turn this off at any time under **Sidcraft Search Boost Suite > Settings** ("Tell Bing & other IndexNow search engines..."). The plugin also serves a plain-text key file at `/{key}.txt` on your site, which IndexNow uses to confirm that you own the site.
+It is off until you tick "Tell Bing & other IndexNow search engines..." under **Sidcraft Search Boost Suite > Settings**, and you can turn it off again at any time. The plugin also serves a plain-text key file at `/{key}.txt` on your site, which IndexNow uses to confirm that you own the site.
 
 **Optional broken-link check of other websites.** If you tick "Broken-link scan also checks links to other websites" (off by default), the plugin sends a lightweight HEAD or GET request to each external address that appears in your content, to see whether it still exists. Only the linked address is requested, nothing about your site or visitors is sent, and only the HTTP status is read. With the option off, only links to your own site are checked, and those requests never leave your server.
 
@@ -241,8 +241,13 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 == Changelog ==
 
+= 3.7.4 =
+* WordPress.org review fixes: the standalone Visitor Stats endpoint (hit.php) that started WordPress itself is removed (the REST route does the counting); the page cache and HTML minify now use WordPress's own output-buffer filter (WordPress 6.9 and newer) instead of opening a buffer; IndexNow and the weekly sitemap send are off until you switch them on, and say where they send; the error-log button no longer loads a core file; saved safety copies and .htaccess backups start with a line that makes a direct web request print nothing; restoring an archived page needs permission to publish when it was published before; a junk-path visitor is permanently blocked only after three requests in a day, never an IPv6 address; request addresses are sanitised with esc_url_raw(); the Visitor Stats table and report cache use the longer sidcraft_vs_ prefix (the old table is renamed automatically).
+
+
 = 3.7.3 =
 * Change: "Tables of unknown owner" now lists only tables that no installed plugin, must-use plugin or theme refers to. A table whose name (or its leading word, such as sidccofo_) appears in the code of anything installed is treated as in use and left out, and "Clean up any plugin by name" refuses to remove such a table. If the files cannot all be checked in time, no unknown tables are listed.
+
 
 
 = 3.7.2 =
@@ -251,13 +256,16 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 
 
+
 = 3.7.1 =
 * Plugin Check clean-up: escaping of form field names and tab links, a note on a template data key, and the changelog shortened here (the full list is in changelog.txt).
 
 
 
+
 = 3.7.0 =
 * New: clean up after ANY plugin, not only the ones the scan knows. Tables of unknown owner can be suspended (renamed, as a safe test), restored, downloaded one by one, or deleted with a safety copy. "Clean up any plugin by name" finds every table, setting, temporary entry and scheduled task that starts with the names you type and removes what you choose, with a safety copy first. Names that could match WordPress, this plugin or a plugin that is still installed are refused.
+
 
 
 
@@ -268,8 +276,10 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 
 
+
 = 3.6.2 =
 * Change: the second row of screens under each top tab is now a row of buttons, with the current screen highlighted, so it is easier to see.
+
 
 
 
@@ -281,15 +291,6 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 
 
-= 3.6.0 =
-* New: **Clients & reports**: keep a list of clients and e-mail each a branded Google search report (your name, logo, colour and text; optional removal of the plugin credit), weekly, monthly or on demand.
-* New: **More tools** tab. Easy Digital Downloads product data and checkout pages kept out of search; bbPress topics with replies get question-and-answer data; FAQ, accordion and toggle elements from the Sidcraft Page Builder and Elementor become FAQ data; cloaked affiliate links (such as /go/) are marked as external; your logo can be added to social images; pillar posts; PageSpeed Insights score and timings per page.
-* New: import structured data from any web page as a template (added switched off), and a checker that lists missing and recommended properties of a page's structured data, with buttons that open Google's Rich Results Test and the Schema Markup Validator.
-* Pillar posts are suggested first by Link Genius and marked in the page lists.
-
-
-
-Older versions are listed in changelog.txt in the plugin folder.
 
 Older versions are listed in changelog.txt in the plugin folder.
 

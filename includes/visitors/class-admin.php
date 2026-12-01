@@ -75,7 +75,7 @@ class Sidcraft_VS_Admin {
 		$days = (int) round( ( strtotime( $to ) - strtotime( $from ) ) / DAY_IN_SECONDS ) + 1;
 		$pf = gmdate( 'Y-m-d', strtotime( $from ) - $days * DAY_IN_SECONDS ); $pt = gmdate( 'Y-m-d', strtotime( $from ) - DAY_IN_SECONDS );
 		$o = Sidcraft_VS_Settings::all();
-		$key = 'svs_report_' . md5( $from . '|' . $to . '|' . (int) $o['track_bots'] );
+		$key = 'sidcraft_vs_report_' . md5( $from . '|' . $to . '|' . (int) $o['track_bots'] );
 		$data = get_transient( $key );
 		if ( ! is_array( $data ) ) {
 			$data = array(

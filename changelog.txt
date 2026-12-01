@@ -1,5 +1,8 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.7.4 =
+* WordPress.org review fixes: the standalone Visitor Stats endpoint (hit.php) that started WordPress itself is removed (the REST route does the counting); the page cache and HTML minify now use WordPress's own output-buffer filter (WordPress 6.9 and newer) instead of opening a buffer; IndexNow and the weekly sitemap send are off until you switch them on, and say where they send; the error-log button no longer loads a core file; saved safety copies and .htaccess backups start with a line that makes a direct web request print nothing; restoring an archived page needs permission to publish when it was published before; a junk-path visitor is permanently blocked only after three requests in a day, never an IPv6 address; request addresses are sanitised with esc_url_raw(); the Visitor Stats table and report cache use the longer sidcraft_vs_ prefix (the old table is renamed automatically).
+
 = 3.7.3 =
 * Change: "Tables of unknown owner" now lists only tables that no installed plugin, must-use plugin or theme refers to. A table whose name (or its leading word, such as sidccofo_) appears in the code of anything installed is treated as in use and left out, and "Clean up any plugin by name" refuses to remove such a table. If the files cannot all be checked in time, no unknown tables are listed.
 

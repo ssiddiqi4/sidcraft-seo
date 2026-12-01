@@ -15,7 +15,7 @@ class Sidcraft_RankBoost_Settings {
 			'schema'             => 1,
 			'sitemap'            => 1,
 			'sitemap_own'        => 1,     // build our own /sitemap.xml (index + posts, pages, taxonomies) and list it in robots.txt.
-			'sitemap_autosend'   => 1,     // tell IndexNow search engines about the whole sitemap after the first start and then every week.
+			'sitemap_autosend'   => 0,     // (off until you switch it on) tell IndexNow search engines about the whole sitemap after the first start and then every week.
 			'sitemap_file'       => 1,     // also write real sitemap.xml files into the site folder (works on every server).
 			'sitemap_images'     => 1,     // featured image of each page inside the sitemap.
 			'auto_redirects'     => 1,     // 301 when a slug changes, and fix near-miss 404s.
@@ -28,7 +28,7 @@ class Sidcraft_RankBoost_Settings {
 			'related_style'      => 'collapsed', // collapsed (folded, click to open) or open.
 			'check_external'     => 0,     // broken-link scan also checks links to other websites (sends their addresses a request).
 			'auto_excerpt'       => 1,     // write a short excerpt when a post has none.
-			'indexnow'           => 1,
+			'indexnow'           => 0,     // off until you switch it on: it sends page addresses to IndexNow search engines.
 			'hygiene'            => 1,     // remove generator tags, attachment pages, thin archives.
 			'noindex_thin_tags'  => 1,
 			'redirect_author'    => 1,     // single-author sites: author archive -> home.

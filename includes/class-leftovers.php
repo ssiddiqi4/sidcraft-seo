@@ -92,7 +92,7 @@ class Sidcraft_RankBoost_Leftovers {
 	private static function is_core_table( $suffix ) {
 		$suffix = preg_replace( '/^\d+_/', '', $suffix ); // Multisite: "2_posts".
 		if ( in_array( $suffix, array( 'posts', 'postmeta', 'comments', 'commentmeta', 'terms', 'termmeta', 'term_taxonomy', 'term_relationships', 'options', 'links', 'users', 'usermeta', 'blogs', 'blogmeta', 'site', 'sitemeta', 'signups', 'registration_log', 'blog_versions' ), true ) ) { return true; }
-		return 0 === strpos( $suffix, 'sidcraft_rankboost_' ) || 0 === strpos( $suffix, 'svs_' ) || 0 === strpos( $suffix, self::SUSP );
+		return 0 === strpos( $suffix, 'sidcraft_rankboost_' ) || 0 === strpos( $suffix, 'sidcraft_vs_' ) || 0 === strpos( $suffix, 'svs_hits' ) || 0 === strpos( $suffix, self::SUSP );
 	}
 
 	/** Folder names of everything installed (active or not), lower case. */
@@ -231,11 +231,12 @@ class Sidcraft_RankBoost_Leftovers {
 		// 1. Save a copy of what will be removed.
 		$dir = Sidcraft_RankBoost_DbBackup::dir();
 		if ( '' === $dir ) { return new WP_Error( 'dir', __( 'The safety copy could not be saved (the uploads folder is not writable), so nothing was removed.', 'sidcraft-search-boost-suite' ) ); }
-		$name = 'cleanup-' . gmdate( 'Ymd-His' ) . '-' . bin2hex( random_bytes( 8 ) ) . '.sql';
+		$name = 'cleanup-' . gmdate( 'Ymd-His' ) . '-' . bin2hex( random_bytes( 8 ) ) . '.sql.php';
 		$fh   = fopen( $dir . '/' . $name, 'wb' );
 		if ( ! $fh ) { return new WP_Error( 'file', __( 'The safety copy could not be saved, so nothing was removed.', 'sidcraft-search-boost-suite' ) ); }
 		$bad   = false;
 		$write = static function ( $s ) use ( $fh, &$bad ) { if ( false === fwrite( $fh, $s ) ) { $bad = true; } };
+		$write( "<?php exit; ?>\n" ); // the copy is a .php file whose first line stops it, so it prints nothing even on a server that ignores the folder's access rules.
 		$write( Sidcraft_RankBoost_DbBackup::header_text( 'Copy of leftovers removed by Sidcraft Search Boost Suite: ' . ( $plan ? implode( ', ', array_map( static function ( $p ) { return $p[0]; }, $plan ) ) : 'tables' ) ) );
 		$ident = '`' . str_replace( '`', '``', $wpdb->options ) . '`';
 		foreach ( $plan as $s ) {

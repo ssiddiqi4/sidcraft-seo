@@ -79,9 +79,8 @@ class Sidcraft_RankBoost_Perf {
 
 	public static function clear_log() {
 		$p = self::log_path(); if ( ! is_file( $p ) ) { return false; }
-		global $wp_filesystem;
-		if ( empty( $wp_filesystem ) ) { require_once ABSPATH . 'wp-admin/includes/file.php'; WP_Filesystem(); }
-		return $wp_filesystem ? $wp_filesystem->put_contents( $p, '' ) : false;
+		wp_delete_file( $p ); // PHP writes a fresh log the next time it has something to report.
+		return ! is_file( $p );
 	}
 
 	/* --------------------------------------------------------- server health */

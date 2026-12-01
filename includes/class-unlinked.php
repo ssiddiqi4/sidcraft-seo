@@ -99,6 +99,7 @@ class Sidcraft_RankBoost_Unlinked {
 		if ( self::STATUS !== get_post_status( $id ) ) { return false; }
 		$prev   = (string) get_post_meta( $id, self::PREV, true );
 		$status = in_array( $prev, array( 'publish', 'private', 'pending', 'draft' ), true ) ? $prev : 'draft';
+		if ( in_array( $status, array( 'publish', 'private' ), true ) && ! current_user_can( 'publish_post', $id ) ) { $status = 'pending'; } // someone who may edit but not publish cannot restore straight to a published state.
 		$ok     = wp_update_post( array( 'ID' => $id, 'post_status' => $status ) );
 		if ( $ok && ! is_wp_error( $ok ) ) { delete_post_meta( $id, self::PREV ); return true; }
 		return false;

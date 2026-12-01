@@ -5,13 +5,16 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 /** The statistics table and every query against it. */
 class Sidcraft_VS_DB {
 
-	const DB_VERSION = '1';
+	const DB_VERSION = '2';
 
-	public static function table() { global $wpdb; return $wpdb->prefix . 'svs_hits'; }
+	public static function table() { global $wpdb; return $wpdb->prefix . 'sidcraft_vs_hits'; }
+	/** The table was called svs_hits before 3.7.4; the name was renamed to carry the plugin's longer prefix. */
+	private static function old_table() { global $wpdb; return $wpdb->prefix . 'svs_hits'; }
 
 	public static function install() {
 		global $wpdb; require_once ABSPATH . 'wp-admin/includes/upgrade.php';
 		$t = self::table(); $c = $wpdb->get_charset_collate();
+		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( self::old_table() ) ) ) && ! $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $t ) ) ) ) { $wpdb->query( $wpdb->prepare( 'RENAME TABLE %i TO %i', self::old_table(), $t ) ); }
 		dbDelta( "CREATE TABLE {$t} (
   id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
   ts datetime NOT NULL,
