@@ -11,7 +11,7 @@ class Sidcraft_RankBoost_Help {
 			'schematpl' => 'schema-templates', 'podcast' => 'podcast', 'moreseo' => 'more-seo', 'locations' => 'locations', 'insights' => 'insights', 'compete' => 'competitor-check',
 			'contentai' => 'content-ai', 'linkgenius' => 'link-genius', 'aivis' => 'ai-visibility', 'aisetup' => 'ai-setup', 'links' => 'broken-links', 'unlinked' => 'unlinked-content',
 			'urls' => 'broken-urls', 'redirects' => 'redirects', 'files' => 'files', 'autopilot' => 'autopilot', 'migrate' => 'migrate', 'speed' => 'speed', 'settings' => 'settings',
-			'roles' => 'roles', 'setup' => 'setup-wizard',
+			'roles' => 'roles', 'setup' => 'setup-wizard', 'imgtext' => 'image-text', 'trends' => 'google-trends',
 		);
 	}
 

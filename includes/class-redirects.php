@@ -103,6 +103,7 @@ class Sidcraft_RankBoost_Redirects {
 		}
 		if ( 'exact' === $kind ) { $wpdb->delete( self::table404(), array( 'path' => $src ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 		else { self::rebuild_rules(); }
+		do_action( 'sidcraft_rankboost_redirects_changed' );
 		return true;
 	}
 
@@ -124,7 +125,7 @@ class Sidcraft_RankBoost_Redirects {
 	public static function update_meta( $id, $cat, $from, $to ) {
 		global $wpdb; $id = (int) $id; if ( $id < 1 ) { return false; }
 		$r = $wpdb->update( self::table(), array( 'cat' => substr( trim( sanitize_text_field( (string) $cat ) ), 0, 40 ), 'active_from' => self::dt( $from ), 'active_to' => self::dt( $to ) ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
-		self::rebuild_rules(); return false !== $r;
+		self::rebuild_rules(); do_action( 'sidcraft_rankboost_redirects_changed' ); return false !== $r;
 	}
 	public static function categories() { global $wpdb; return (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT cat FROM %i WHERE cat <> '' ORDER BY cat ASC LIMIT 100", self::table() ) ); } // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 
@@ -213,6 +214,7 @@ class Sidcraft_RankBoost_Redirects {
 		global $wpdb;
 		$r = $wpdb->delete( self::table(), array( 'id' => (int) $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 		self::rebuild_rules();
+		do_action( 'sidcraft_rankboost_redirects_changed' );
 		return $r;
 	}
 

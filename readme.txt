@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.4.0
+Stable tag: 3.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -240,6 +240,14 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.5.0 =
+* New: **Winners and losers** on the Insights tab: the five phrases and five pages that gained or lost the most clicks, comparing the last 28 days with the 28 days before.
+* New: **Redirects in .htaccess**: write plain redirects as Apache rules so the server answers them before WordPress starts, optionally kept up to date automatically. Only a marked block is changed, a backup is saved, and the file is put back if the site stops answering.
+* New: **Image text** tab: find and replace in the alternative text, title or caption of many pictures, with a preview and an undo.
+* New: **Google Trends** tab: open comparisons in Google Trends and see the current trending searches for a country.
+* New: **Speakable** structured data for pages that suit being read aloud, with your own CSS selectors.
+* The User Guide has two new pages and updated pages for the above.
 
 = 3.4.0 =
 * New: a detailed, illustrated User Guide (34 pages with screenshots, in the `docs` folder) and a **Help** tab in the dashboard that shows it, with search and a sidebar to browse. Every screen also has a "Help for this screen" link to the matching guide page.
