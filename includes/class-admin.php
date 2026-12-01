@@ -122,8 +122,9 @@ class Sidcraft_RankBoost_Admin {
 		foreach ( $vis as $k => $g ) { printf( '<a class="nav-tab %s" href="%s">%s</a>', $k === $cur ? 'nav-tab-active' : '', $url( $g[1][0] ), esc_html( $g[0] ) ); }
 		echo '</h2>';
 		if ( '' !== $cur && count( $vis[ $cur ][1] ) > 1 ) {
-			$li = array(); foreach ( $vis[ $cur ][1] as $t ) { $li[] = sprintf( '<li><a class="%s" href="%s">%s</a></li>', $t === $tab ? 'current' : '', $url( $t ), esc_html( $all[ $t ] ) ); }
-			echo '<ul class="subsubsub" style="float:none;margin:10px 0 6px">' . implode( ' | ', $li ) . '</ul><br class="clear">'; // phpcs:ignore WordPress.Security.EscapeOutput -- each item is escaped above.
+			echo '<div class="sidcraft-subnav" style="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 10px">';
+			foreach ( $vis[ $cur ][1] as $t ) { printf( '<a class="button %s" href="%s"%s>%s</a>', $t === $tab ? 'button-primary' : 'button-secondary', $url( $t ), $t === $tab ? ' aria-current="page"' : '', esc_html( $all[ $t ] ) ); }
+			echo '</div>';
 		}
 	}
 

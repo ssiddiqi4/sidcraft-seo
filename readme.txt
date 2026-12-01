@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.6.1
+Stable tag: 3.6.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -240,6 +240,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.6.2 =
+* Change: the second row of screens under each top tab is now a row of buttons, with the current screen highlighted, so it is easier to see.
 
 = 3.6.1 =
 * Change: the 31 tabs are now eight (Overview, Search appearance, Content, Links & redirects, Reports, Speed & Database, Settings, Help), each with a second row of links for the screens inside it. Nothing was removed, every screen keeps its address, and a top tab is hidden when a person's role gives no access to any screen inside it.
