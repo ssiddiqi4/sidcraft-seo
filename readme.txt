@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.7.4
+Stable tag: 3.7.5
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,7 +49,7 @@ No other external services are used. No data is collected by the plugin author.
 * **Chrome UX Report API** (`https://chromeuxreport.googleapis.com/`), only if you tick "check Core Web Vitals" and add a key: the address of up to 40 of your pages a day is sent to Google to get real-visitor speed data. Same terms and privacy links as above.
 * **Bing Webmaster API** (`https://ssl.bing.com/webmaster/api.svc/`), only if you add a key: your site address and API key are sent to Bing to read your top search phrases. Privacy: https://privacy.microsoft.com/privacystatement
 
-* **Google Indexing API** (`https://indexing.googleapis.com/`, sign-in at `https://oauth2.googleapis.com/token`), only if you tick it under Insights and choose content types: when a page of a chosen type is published, updated or unpublished, or when you press the button, its address is sent to Google with the service-account key you saved. Nothing else is sent. Terms: https://policies.google.com/terms and https://policies.google.com/privacy
+* **Google Indexing API** (`https://indexing.googleapis.com/`, sign-in at `https://oauth2.googleapis.com/token`), only if you tick it under Insights and choose content types (Google supports this API only for job posting and live-stream pages, not ordinary posts, pages or products): when a page of a chosen type is published, updated or unpublished, or when you press the button, its address is sent to Google with the service-account key you saved. Nothing else is sent. Terms: https://policies.google.com/terms and https://policies.google.com/privacy
 * **Rank tracker** uses the Search Console API described above: the phrases you list are sent to Google to read their daily position for your site.
 * **Competitor check** reads the public pages you type (from your server, with a request like a search engine's) and measures them. Only if you tick the AI box, the measurements (numbers, not page text) are sent to your chosen AI service. **URL inspection** uses the Search Console API described above and sends one of your page addresses to Google.
 
@@ -240,6 +240,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.7.5 =
+* Google Indexing API: a clearer warning that Google supports it only for job posting and live-stream pages.
 
 = 3.7.4 =
 * WordPress.org review fixes: the standalone Visitor Stats endpoint (hit.php) that started WordPress itself is removed (the REST route does the counting); the page cache and HTML minify now use WordPress's own output-buffer filter (WordPress 6.9 and newer) instead of opening a buffer; IndexNow and the weekly sitemap send are off until you switch them on, and say where they send; the error-log button no longer loads a core file; saved safety copies and .htaccess backups start with a line that makes a direct web request print nothing; restoring an archived page needs permission to publish when it was published before; a junk-path visitor is permanently blocked only after three requests in a day, never an IPv6 address; request addresses are sanitised with esc_url_raw(); the Visitor Stats table and report cache use the longer sidcraft_vs_ prefix (the old table is renamed automatically).
