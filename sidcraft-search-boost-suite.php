@@ -84,6 +84,8 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-fixer.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-links.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-unlinked.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-suggest.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-phrases.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-store.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-editor.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-minify.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-speed.php';
@@ -155,6 +157,7 @@ add_action(
 		Sidcraft_RankBoost_HtmlSitemap::init();
 		Sidcraft_RankBoost_Locations::init();
 		Sidcraft_RankBoost_GIndex::init();
+		Sidcraft_RankBoost_Store::init();
 		Sidcraft_RankBoost_RankTracker::init();
 		Sidcraft_VS_DB::maybe_upgrade();
 		Sidcraft_VS_Tracker::init();

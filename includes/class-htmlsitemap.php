@@ -19,7 +19,7 @@ class Sidcraft_RankBoost_HtmlSitemap {
 		foreach ( $types as $pt ) {
 			$o = get_post_type_object( $pt ); if ( ! $o ) { continue; }
 			$posts = get_posts( array( 'post_type' => $pt, 'post_status' => 'publish', 'numberposts' => $limit, 'orderby' => $o->hierarchical ? 'menu_order title' : 'date', 'order' => $o->hierarchical ? 'ASC' : 'DESC', 'has_password' => false, 'no_found_rows' => true ) );
-			$li = ''; foreach ( $posts as $p ) { if ( '1' === (string) get_post_meta( $p->ID, '_sidcraft_rankboost_noindex', true ) || '1' === (string) get_post_meta( $p->ID, '_sidcraft_rankboost_nosite', true ) ) { continue; } $li .= '<li><a href="' . esc_url( get_permalink( $p ) ) . '">' . esc_html( get_the_title( $p ) ) . '</a>' . ( 'yes' === $a['dates'] ? ' <small>' . esc_html( get_the_date( '', $p ) ) . '</small>' : '' ) . '</li>'; }
+			$li = ''; foreach ( $posts as $p ) { if ( in_array( (int) $p->ID, Sidcraft_RankBoost_Store::private_page_ids(), true ) || '1' === (string) get_post_meta( $p->ID, '_sidcraft_rankboost_noindex', true ) || '1' === (string) get_post_meta( $p->ID, '_sidcraft_rankboost_nosite', true ) ) { continue; } $li .= '<li><a href="' . esc_url( get_permalink( $p ) ) . '">' . esc_html( get_the_title( $p ) ) . '</a>' . ( 'yes' === $a['dates'] ? ' <small>' . esc_html( get_the_date( '', $p ) ) . '</small>' : '' ) . '</li>'; }
 			if ( '' !== $li ) { $html .= '<h2>' . esc_html( $o->labels->name ) . '</h2><ul>' . $li . '</ul>'; }
 		}
 		foreach ( array_filter( array_map( 'sanitize_key', explode( ',', (string) $a['taxonomies'] ) ) ) as $tx ) {

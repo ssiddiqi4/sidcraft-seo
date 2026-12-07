@@ -53,6 +53,7 @@ class Sidcraft_RankBoost_Templates {
 			'title' => __( 'Title of the page, term or author', 'sidcraft-search-boost-suite' ), 'sitename' => __( 'Site name', 'sidcraft-search-boost-suite' ), 'sitedesc' => __( 'Site tagline', 'sidcraft-search-boost-suite' ), 'sep' => __( 'Separator', 'sidcraft-search-boost-suite' ),
 			'excerpt' => __( 'Automatic description of the page', 'sidcraft-search-boost-suite' ), 'category' => __( 'First category', 'sidcraft-search-boost-suite' ), 'tag' => __( 'First tag', 'sidcraft-search-boost-suite' ), 'date' => __( 'Publish date', 'sidcraft-search-boost-suite' ), 'modified' => __( 'Last modified date', 'sidcraft-search-boost-suite' ),
 			'name' => __( 'Author name', 'sidcraft-search-boost-suite' ), 'focuskw' => __( 'Main phrase', 'sidcraft-search-boost-suite' ), 'parent_title' => __( 'Parent page title', 'sidcraft-search-boost-suite' ), 'term_title' => __( 'Category / tag name', 'sidcraft-search-boost-suite' ), 'term_description' => __( 'Category / tag description', 'sidcraft-search-boost-suite' ),
+			'price' => __( 'Product price', 'sidcraft-search-boost-suite' ), 'sku' => __( 'Product SKU', 'sidcraft-search-boost-suite' ), 'brand' => __( 'Product brand', 'sidcraft-search-boost-suite' ), 'stock' => __( 'Product stock status', 'sidcraft-search-boost-suite' ),
 			'pt_single' => __( 'Post type, singular', 'sidcraft-search-boost-suite' ), 'pt_plural' => __( 'Post type, plural', 'sidcraft-search-boost-suite' ), 'searchphrase' => __( 'What was searched for', 'sidcraft-search-boost-suite' ), 'page' => __( 'Page 2 of 5 (empty on page 1)', 'sidcraft-search-boost-suite' ), 'currentyear' => __( 'Current year', 'sidcraft-search-boost-suite' ), 'id' => __( 'Post ID', 'sidcraft-search-boost-suite' ),
 		);
 	}
@@ -88,6 +89,7 @@ class Sidcraft_RankBoost_Templates {
 				case 'page':     $n = (int) max( 1, get_query_var( 'paged' ), get_query_var( 'page' ) ); global $wp_query; $m = isset( $wp_query->max_num_pages ) ? (int) $wp_query->max_num_pages : 1; /* translators: 1: page number 2: number of pages */ return ( $n > 1 && ! empty( $o['paged'] ) ) ? sprintf( __( 'Page %1$d of %2$d', 'sidcraft-search-boost-suite' ), $n, max( $n, $m ) ) : '';
 				case 'currentyear': return gmdate( 'Y' );
 				case 'id':       return $post ? (string) $post->ID : '';
+				case 'price': case 'sku': case 'brand': case 'stock': return Sidcraft_RankBoost_Store::variable( $name, $post );
 			}
 			return '';
 		};

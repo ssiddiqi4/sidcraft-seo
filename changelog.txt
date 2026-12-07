@@ -1,6 +1,11 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
 = 3.7.5 =
+* Up to five search phrases per page: the main phrase and four others, each with its own score, in the block-editor sidebar and the editing-screen box. Extra phrases are imported from Rank Math, Yoast SEO, All in One SEO and SEOPress.
+* Store SEO for WooCommerce and Sidcraft Commerce: store pages out of search results and sitemaps; filtered product lists set to noindex; GTIN and MPN fields; versions' price range and verified reviews for Sidcraft Commerce; the shop's duplicate product structured data switched off; price, stock and brand sharing tags; new title variables; a product check.
+* Products no longer get an automatic excerpt (in a shop it is the visible short description).
+* Fixed a PHP warning on the WooCommerce shop page.
+* Fixed: pages whose SEO fields were edited in the block-editor sidebar were left out of the sitemap.
 * Google Indexing API: a clearer warning that Google supports it only for job posting and live-stream pages.
 
 = 3.7.4 =

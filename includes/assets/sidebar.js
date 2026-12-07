@@ -33,6 +33,27 @@
 	function px( s, font ) { cv.font = font; return cv.measureText( s ).width; }
 	function clip( s, max, font ) { if ( px( s, font ) <= max ) { return s; } var lo = 0, hi = s.length; while ( lo < hi ) { var mid = Math.ceil( ( lo + hi ) / 2 ); if ( px( s.slice( 0, mid ) + '…', font ) <= max ) { lo = mid; } else { hi = mid - 1; } } return s.slice( 0, lo ).trim() + '…'; }
 
+	/* ---------- other phrases: the same seven checks as class-phrases.php ---------- */
+	function otherPhrases( list, main ) {
+		var out = [], m = norm( main ).trim();
+		String( list || '' ).split( /[,\n]+/ ).forEach( function ( p ) { p = norm( p ).replace( /\s+/g, ' ' ).trim(); if ( p && p !== m && out.indexOf( p ) < 0 ) { out.push( p ); } } );
+		return out.slice( 0, 4 );
+	}
+	function scorePhrase( kw, d ) {
+		var c = parse( d.content ), slug = norm( d.slug ).replace( /-/g, ' ' ), missing = [];
+		var places = [
+			[ __( 'SEO title', 'sidcraft-search-boost-suite' ), norm( d.seoTitle || d.autoTitle || d.postTitle ).indexOf( kw ) > -1 ],
+			[ __( 'meta description', 'sidcraft-search-boost-suite' ), norm( d.seoDesc || d.autoDesc ).indexOf( kw ) > -1 ],
+			[ __( 'web address', 'sidcraft-search-boost-suite' ), kw.split( ' ' ).every( function ( w ) { return slug.indexOf( w ) > -1; } ) ],
+			[ __( 'first paragraph', 'sidcraft-search-boost-suite' ), norm( c.paras[ 0 ] || '' ).indexOf( kw ) > -1 ],
+			[ __( 'a subheading', 'sidcraft-search-boost-suite' ), c.heads.some( function ( h ) { return h.l > 1 && norm( h.t ).indexOf( kw ) > -1; } ) ],
+			[ __( 'the text', 'sidcraft-search-boost-suite' ), norm( c.text ).indexOf( kw ) > -1 ],
+			[ __( 'an image description', 'sidcraft-search-boost-suite' ), c.imgs.some( function ( i ) { return norm( i.alt ).indexOf( kw ) > -1; } ) ]
+		];
+		places.forEach( function ( x ) { if ( ! x[ 1 ] ) { missing.push( x[ 0 ] ); } } );
+		return { phrase: kw, score: Math.round( ( places.length - missing.length ) / places.length * 100 ), missing: missing };
+	}
+
 	/* ---------- analysis ---------- */
 	function analyze( d ) {
 		var kw = norm( d.focus ), seo = [], read = [], c = parse( d.content ), words = wordsOf( c.text ), wc = words.length;
@@ -183,6 +204,11 @@
 		if ( tab === 'seo' ) {
 			body = el( 'div', null,
 				el( comp.TextControl, { label: __( 'Main phrase', 'sidcraft-search-boost-suite' ), value: meta[ P + 'focus' ] || '', placeholder: auto.focus || '', onChange: function ( v ) { set( P + 'focus', v ); } } ),
+				el( comp.TextControl, { label: __( 'Other phrases', 'sidcraft-search-boost-suite' ), help: __( 'Up to four more, separated by commas.', 'sidcraft-search-boost-suite' ), value: meta[ P + 'extra' ] || '', onChange: function ( v ) { set( P + 'extra', v ); } } ),
+				otherPhrases( meta[ P + 'extra' ], data.focus ).length ? el( 'ul', { style: { fontSize: 12, margin: '0 0 10px' } }, ( data.focus ? [ norm( data.focus ).trim() ] : [] ).concat( otherPhrases( meta[ P + 'extra' ], data.focus ) ).map( function ( p ) {
+					var r = scorePhrase( p, data );
+					return el( 'li', { key: p, style: { marginBottom: 4 } }, el( 'strong', null, r.score + ' ' ), r.phrase, r.missing.length ? el( 'div', { style: { color: '#646970' } }, __( 'Not found in:', 'sidcraft-search-boost-suite' ) + ' ' + r.missing.join( ', ' ) ) : null );
+				} ) ) : null,
 				el( 'div', { style: { display: 'flex', gap: 6, margin: '4px 0 8px' } }, [ false, true ].map( function ( m ) { return el( comp.Button, { key: String( m ), variant: mobile === m ? 'primary' : 'secondary', size: 'small', onClick: function () { setMobile( m ); } }, m ? __( 'Mobile', 'sidcraft-search-boost-suite' ) : __( 'Desktop', 'sidcraft-search-boost-suite' ) ); } ) ),
 				el( Serp, { title: title, desc: desc, slug: sel.slug, mobile: mobile } ),
 				el( 'div', { style: { height: 10 } } ),

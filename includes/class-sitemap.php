@@ -38,10 +38,15 @@ class Sidcraft_RankBoost_Sitemap {
 		return $entry;
 	}
 
+	/** Pages not marked noindex. The block editor stores an unticked box as an empty value, so "has no value stored" is not enough. */
+	private static function indexable() {
+		return array( 'relation' => 'OR', array( 'key' => '_sidcraft_rankboost_noindex', 'compare' => 'NOT EXISTS' ), array( 'key' => '_sidcraft_rankboost_noindex', 'value' => '1', 'compare' => '!=' ) );
+	}
+
 	public static function query( $args, $type ) {
 		// phpcs:disable WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- hides noindex pages from the sitemap.
 		$args['meta_query']   = isset( $args['meta_query'] ) ? $args['meta_query'] : array();
-		$args['meta_query'][] = array( 'key' => '_sidcraft_rankboost_noindex', 'compare' => 'NOT EXISTS' );
+		$args['meta_query'][] = self::indexable();
 		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 		return $args;
 	}
@@ -157,7 +162,8 @@ class Sidcraft_RankBoost_Sitemap {
 		return array(
 			'post_type' => $type, 'post_status' => 'publish', 'has_password' => false, 'orderby' => 'ID', 'order' => 'ASC',
 			'ignore_sticky_posts' => true, 'update_post_term_cache' => false, 'lazy_load_term_meta' => false,
-			'meta_query' => array( array( 'key' => '_sidcraft_rankboost_noindex', 'compare' => 'NOT EXISTS' ) ),
+			'meta_query' => array( self::indexable() ),
+			'post__not_in' => Sidcraft_RankBoost_Store::private_page_ids(), // phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- a handful of store pages.
 		);
 		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
 	}

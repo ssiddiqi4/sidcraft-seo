@@ -27,7 +27,7 @@ class Sidcraft_RankBoost_Editor {
 
 	/** Meta keys and how to clean each. */
 	public static function schema() {
-		return array( 'title' => 'text', 'desc' => 'text', 'focus' => 'text', 'canonical' => 'url', 'noindex' => 'flag', 'nofollow' => 'flag', 'og_title' => 'text', 'og_desc' => 'text', 'og_image' => 'url' );
+		return array( 'title' => 'text', 'desc' => 'text', 'focus' => 'text', 'extra' => 'text', 'gtin' => 'text', 'mpn' => 'text', 'canonical' => 'url', 'noindex' => 'flag', 'nofollow' => 'flag', 'og_title' => 'text', 'og_desc' => 'text', 'og_image' => 'url' );
 	}
 
 	/** Save posted values. Empty values are removed so that the automatic value is used again. */
@@ -37,6 +37,7 @@ class Sidcraft_RankBoost_Editor {
 			if ( 'flag' === $type ) { $v = ! empty( $raw ) ? '1' : ''; }
 			elseif ( 'url' === $type ) { $v = '' === trim( (string) $raw ) ? '' : esc_url_raw( trim( (string) $raw ) ); }
 			else { $v = sanitize_text_field( (string) $raw ); }
+			if ( 'extra' === $key ) { $v = implode( ', ', Sidcraft_RankBoost_Phrases::parse( $v, isset( $in['focus'] ) ? sanitize_text_field( wp_unslash( $in['focus'] ) ) : '' ) ); }
 			$v = trim( $v );
 			if ( '' === $v ) { delete_post_meta( $post_id, '_sidcraft_rankboost_' . $key ); } else { update_post_meta( $post_id, '_sidcraft_rankboost_' . $key, $v ); }
 		}
@@ -88,6 +89,11 @@ class Sidcraft_RankBoost_Editor {
 		self::row( __( 'SEO title', 'sidcraft-search-boost-suite' ), $in( 'title', $auto_title ) . '<span class="description" id="sidcraft-len-title"></span>', __( 'The headline in search results. About 50 to 60 characters.', 'sidcraft-search-boost-suite' ) );
 		self::row( __( 'Meta description', 'sidcraft-search-boost-suite' ), $ta( 'desc', $auto_desc ) . '<span class="description" id="sidcraft-len-desc"></span>', __( 'The text under the headline. About 120 to 158 characters.', 'sidcraft-search-boost-suite' ) );
 		self::row( __( 'Main phrase', 'sidcraft-search-boost-suite' ), $in( 'focus', Sidcraft_RankBoost_Meta::focus_for_post( $post->ID ) ), __( 'The words people would search for to find this page.', 'sidcraft-search-boost-suite' ) );
+		self::row( __( 'Other phrases', 'sidcraft-search-boost-suite' ), $in( 'extra', __( 'phrase two, phrase three', 'sidcraft-search-boost-suite' ) ) . Sidcraft_RankBoost_Phrases::table( $post ), __( 'Up to four more, separated by commas. Scores update when you save.', 'sidcraft-search-boost-suite' ) );
+		if ( Sidcraft_RankBoost_Store::is_product_type( $post->post_type ) ) {
+			self::row( __( 'GTIN (barcode number)', 'sidcraft-search-boost-suite' ), $in( 'gtin' ), __( 'UPC, EAN or ISBN: 8, 12, 13 or 14 digits. Leave empty to use the shop’s own field, if it has one.', 'sidcraft-search-boost-suite' ) );
+			self::row( __( 'Manufacturer part number', 'sidcraft-search-boost-suite' ), $in( 'mpn' ), __( 'The maker’s own code (MPN), if there is one.', 'sidcraft-search-boost-suite' ) );
+		}
 		self::row( __( 'Canonical address', 'sidcraft-search-boost-suite' ), $in( 'canonical', (string) get_permalink( $post ), 'url' ), __( 'Only change this if the same content exists at another address that should be the official one.', 'sidcraft-search-boost-suite' ) );
 		self::row( __( 'Search engines', 'sidcraft-search-boost-suite' ), '<input type="hidden" name="' . esc_attr( $f( 'noindex' ) ) . '" value=""><label><input type="checkbox" name="' . esc_attr( $f( 'noindex' ) ) . '" value="1" ' . checked( '' !== self::val( $post, 'noindex' ), true, false ) . '> ' . esc_html__( 'Hide this page from search engines (noindex)', 'sidcraft-search-boost-suite' ) . '</label><br><input type="hidden" name="' . esc_attr( $f( 'nofollow' ) ) . '" value=""><label><input type="checkbox" name="' . esc_attr( $f( 'nofollow' ) ) . '" value="1" ' . checked( '' !== self::val( $post, 'nofollow' ), true, false ) . '> ' . esc_html__( 'Do not follow the links on this page (nofollow)', 'sidcraft-search-boost-suite' ) . '</label>' );
 		self::row( __( 'Social share title', 'sidcraft-search-boost-suite' ), $in( 'og_title', $auto_title ), __( 'Shown when the page is shared on Facebook, LinkedIn, X and messengers. Empty = the SEO title.', 'sidcraft-search-boost-suite' ) );

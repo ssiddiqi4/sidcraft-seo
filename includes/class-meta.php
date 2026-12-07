@@ -128,7 +128,8 @@ class Sidcraft_RankBoost_Meta {
 			if ( '' === $c['desc'] ) { $c['desc'] = sprintf( 'Posts by %s on %s.', $u ? $u->display_name : '', $site ); }
 			$c['url']   = $u ? get_author_posts_url( $u->ID ) : '';
 		} elseif ( is_post_type_archive() ) {
-			$pt = get_queried_object();
+			$qv = get_query_var( 'post_type' );
+			$pt = get_post_type_object( is_array( $qv ) ? (string) reset( $qv ) : (string) $qv ); // a shop’s archive has its page as the queried object.
 			$c['title'] = self::with_suffix( $pt && isset( $pt->labels->name ) ? $pt->labels->name : 'Archive' );
 			$c['desc']  = Sidcraft_RankBoost_Util::truncate( sprintf( 'Browse %s on %s.', $pt ? $pt->labels->name : 'content', $site ), 158 );
 			$c['url']   = get_post_type_archive_link( get_query_var( 'post_type' ) );
@@ -241,7 +242,7 @@ class Sidcraft_RankBoost_Meta {
 		if ( wp_is_post_revision( $post_id ) || wp_is_post_autosave( $post_id ) || 'publish' !== $post->post_status ) { return; }
 		if ( ! in_array( $post->post_type, Sidcraft_RankBoost_Util::post_types(), true ) ) { return; }
 		// Empty excerpt: write one from the text. Never overwrites an excerpt a person wrote.
-		if ( Sidcraft_RankBoost_Settings::on( 'auto_excerpt' ) && '' === trim( $post->post_excerpt ) && '1' !== (string) get_post_meta( $post_id, '_sidcraft_rankboost_no_auto_excerpt', true ) ) {
+		if ( Sidcraft_RankBoost_Settings::on( 'auto_excerpt' ) && ! Sidcraft_RankBoost_Store::is_product_type( $post->post_type ) && '' === trim( $post->post_excerpt ) && '1' !== (string) get_post_meta( $post_id, '_sidcraft_rankboost_no_auto_excerpt', true ) ) {
 			$text = Sidcraft_RankBoost_Util::post_text( $post );
 			if ( Sidcraft_RankBoost_Util::len( $text ) >= 60 ) {
 				remove_action( 'save_post', array( __CLASS__, 'on_save' ), 20 );

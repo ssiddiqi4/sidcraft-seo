@@ -98,23 +98,23 @@ class Sidcraft_RankBoost_Migrate {
 		$o = array( 'title' => '', 'desc' => '', 'focus' => '', 'canonical' => '', 'noindex' => false, 'nofollow' => false, 'og_title' => '', 'og_desc' => '', 'og_image' => '' );
 		switch ( $src ) {
 			case 'yoast':
-				$o = array( 'title' => $g( '_yoast_wpseo_title' ), 'desc' => $g( '_yoast_wpseo_metadesc' ), 'focus' => $g( '_yoast_wpseo_focuskw' ), 'canonical' => $g( '_yoast_wpseo_canonical' ), 'noindex' => '1' === $g( '_yoast_wpseo_meta-robots-noindex' ), 'nofollow' => '1' === $g( '_yoast_wpseo_meta-robots-nofollow' ), 'og_title' => $g( '_yoast_wpseo_opengraph-title' ), 'og_desc' => $g( '_yoast_wpseo_opengraph-description' ), 'og_image' => $g( '_yoast_wpseo_opengraph-image' ) );
+				$o = array( 'title' => $g( '_yoast_wpseo_title' ), 'desc' => $g( '_yoast_wpseo_metadesc' ), 'focus' => $g( '_yoast_wpseo_focuskw' ), 'extra' => implode( ',', array_column( (array) json_decode( $g( '_yoast_wpseo_focuskeywords' ), true ), 'keyword' ) ), 'canonical' => $g( '_yoast_wpseo_canonical' ), 'noindex' => '1' === $g( '_yoast_wpseo_meta-robots-noindex' ), 'nofollow' => '1' === $g( '_yoast_wpseo_meta-robots-nofollow' ), 'og_title' => $g( '_yoast_wpseo_opengraph-title' ), 'og_desc' => $g( '_yoast_wpseo_opengraph-description' ), 'og_image' => $g( '_yoast_wpseo_opengraph-image' ) );
 				break;
 			case 'rankmath':
 				$rb = get_post_meta( $id, 'rank_math_robots', true ); $rb = is_array( $rb ) ? $rb : array();
 				$kw = explode( ',', $g( 'rank_math_focus_keyword' ) );
-				$o = array( 'title' => $g( 'rank_math_title' ), 'desc' => $g( 'rank_math_description' ), 'focus' => trim( $kw[0] ), 'canonical' => $g( 'rank_math_canonical_url' ), 'noindex' => in_array( 'noindex', $rb, true ), 'nofollow' => in_array( 'nofollow', $rb, true ), 'og_title' => $g( 'rank_math_facebook_title' ), 'og_desc' => $g( 'rank_math_facebook_description' ), 'og_image' => $g( 'rank_math_facebook_image' ) );
+				$o = array( 'title' => $g( 'rank_math_title' ), 'desc' => $g( 'rank_math_description' ), 'focus' => trim( $kw[0] ), 'extra' => implode( ',', array_slice( $kw, 1 ) ), 'canonical' => $g( 'rank_math_canonical_url' ), 'noindex' => in_array( 'noindex', $rb, true ), 'nofollow' => in_array( 'nofollow', $rb, true ), 'og_title' => $g( 'rank_math_facebook_title' ), 'og_desc' => $g( 'rank_math_facebook_description' ), 'og_image' => $g( 'rank_math_facebook_image' ) );
 				break;
 			case 'seopress':
 				$kw = explode( ',', $g( '_seopress_analysis_target_kw' ) );
-				$o = array( 'title' => $g( '_seopress_titles_title' ), 'desc' => $g( '_seopress_titles_desc' ), 'focus' => trim( $kw[0] ), 'canonical' => $g( '_seopress_robots_canonical' ), 'noindex' => 'yes' === $g( '_seopress_robots_index' ), 'nofollow' => 'yes' === $g( '_seopress_robots_follow' ), 'og_title' => $g( '_seopress_social_fb_title' ), 'og_desc' => $g( '_seopress_social_fb_desc' ), 'og_image' => $g( '_seopress_social_fb_img' ) );
+				$o = array( 'title' => $g( '_seopress_titles_title' ), 'desc' => $g( '_seopress_titles_desc' ), 'focus' => trim( $kw[0] ), 'extra' => implode( ',', array_slice( $kw, 1 ) ), 'canonical' => $g( '_seopress_robots_canonical' ), 'noindex' => 'yes' === $g( '_seopress_robots_index' ), 'nofollow' => 'yes' === $g( '_seopress_robots_follow' ), 'og_title' => $g( '_seopress_social_fb_title' ), 'og_desc' => $g( '_seopress_social_fb_desc' ), 'og_image' => $g( '_seopress_social_fb_img' ) );
 				break;
 			case 'aioseo':
 				global $wpdb;
 				$r = $wpdb->get_row( $wpdb->prepare( 'SELECT * FROM %i WHERE post_id = %d', $wpdb->prefix . 'aioseo_posts', $id ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 				if ( $r ) {
 					$kp = json_decode( (string) ( $r['keyphrases'] ?? '' ), true ); $own = empty( $r['robots_default'] );
-					$o = array( 'title' => trim( (string) $r['title'] ), 'desc' => trim( (string) $r['description'] ), 'focus' => trim( (string) ( $kp['focus']['keyphrase'] ?? '' ) ), 'canonical' => trim( (string) $r['canonical_url'] ), 'noindex' => $own && ! empty( $r['robots_noindex'] ), 'nofollow' => $own && ! empty( $r['robots_nofollow'] ), 'og_title' => trim( (string) $r['og_title'] ), 'og_desc' => trim( (string) $r['og_description'] ), 'og_image' => trim( (string) ( $r['og_image_custom_url'] ?? '' ) ) );
+					$o = array( 'title' => trim( (string) $r['title'] ), 'desc' => trim( (string) $r['description'] ), 'focus' => trim( (string) ( $kp['focus']['keyphrase'] ?? '' ) ), 'extra' => implode( ',', array_column( (array) ( $kp['additional'] ?? array() ), 'keyphrase' ) ), 'canonical' => trim( (string) $r['canonical_url'] ), 'noindex' => $own && ! empty( $r['robots_noindex'] ), 'nofollow' => $own && ! empty( $r['robots_nofollow'] ), 'og_title' => trim( (string) $r['og_title'] ), 'og_desc' => trim( (string) $r['og_description'] ), 'og_image' => trim( (string) ( $r['og_image_custom_url'] ?? '' ) ) );
 				}
 				break;
 		}
@@ -142,6 +142,10 @@ class Sidcraft_RankBoost_Migrate {
 				if ( '' === $v ) { continue; }
 				if ( ! $overwrite && '' !== Sidcraft_RankBoost_Meta::override( $id, $k ) ) { continue; }
 				if ( ! $dry ) { update_post_meta( $id, '_sidcraft_rankboost_' . $k, sanitize_text_field( $v ) ); } $changed++;
+			}
+			$extra = implode( ', ', Sidcraft_RankBoost_Phrases::parse( $d['extra'] ?? '', $d['focus'] ) );
+			if ( '' !== $extra && ( $overwrite || '' === (string) get_post_meta( $id, Sidcraft_RankBoost_Phrases::META, true ) ) ) {
+				if ( ! $dry ) { update_post_meta( $id, Sidcraft_RankBoost_Phrases::META, sanitize_text_field( $extra ) ); } $changed++;
 			}
 			foreach ( array( 'canonical' => 'url', 'og_image' => 'url' ) as $k => $t ) {
 				$v = esc_url_raw( $d[ $k ] ); if ( '' === $v ) { continue; }
