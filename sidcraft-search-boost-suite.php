@@ -77,6 +77,8 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-redirects.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-redirects-plus.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-images.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-imageopt.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-imageopt-cdn.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-imageopt-resize.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-hygiene.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-related.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-indexnow.php';

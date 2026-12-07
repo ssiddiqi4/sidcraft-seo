@@ -22,7 +22,7 @@ It is an independent plugin by Suhaib Siddiqi and is not affiliated with, endors
 * **Import from Yoast SEO, Rank Math, All in One SEO and SEOPress:** titles, descriptions, phrases, social fields, templates and redirects.
 * **Schema:** business or person, Product (WooCommerce or Sidcraft Commerce), Event, Recipe, How-to, Video, Review, FAQ, author profiles and custom JSON-LD.
 * **Store SEO for WooCommerce and Sidcraft Commerce:** cart, checkout and account pages kept out of search, one clean set of product structured data with GTIN and MPN, price and stock on sharing tags, %%price%%, %%sku%%, %%brand%% and %%stock%% in title templates, and a check for products with missing details.
-* **Image Optimization:** scale down large uploads, serve WebP or AVIF copies, lazy loading, tidy file names and a list of images over 500 KB. Originals are never overwritten.
+* **Image Optimization:** scale down large pictures (new and existing), serve WebP or AVIF copies, including for pictures moved to a CDN with Sidcraft Cloud Media Offload, lazy loading, tidy file names and a list of images over 500 KB. Originals are never overwritten.
 * **Redirects:** automatic, exact, prefix and pattern (regex), 410 gone, CSV import and export.
 * **Search Console insights:** what each page ranks for, pages closest to page one, titles that earn too few clicks, a weekly email, Core Web Vitals from real visitors.
 * **AI-search readiness:** llms.txt, rules for each AI crawler, answer-engine checks.
@@ -244,7 +244,7 @@ No. See "External services" for the one optional request the plugin makes (Index
 == Changelog ==
 
 = 3.7.5 =
-* New Image Optimization tab: resize large uploads, WebP or AVIF copies for new and existing images, lazy loading, tidy file names, a list of images over 500 KB and CDN guidance.
+* New Image Optimization tab: resize new uploads and existing images, WebP or AVIF copies (also for images moved to a CDN with Sidcraft Cloud Media Offload), lazy loading, tidy file names and a list of images over 500 KB.
 * Up to five search phrases per page: the main phrase and four others, each with its own score, in the block-editor sidebar and the editing-screen box. Extra phrases are imported from Rank Math, Yoast SEO, All in One SEO and SEOPress.
 * Store SEO for WooCommerce and Sidcraft Commerce: store pages out of search results and sitemaps; filtered product lists set to noindex; GTIN and MPN fields; versions' price range and verified reviews for Sidcraft Commerce; the shop's duplicate product structured data switched off; price, stock and brand sharing tags; new title variables; a product check.
 * Products no longer get an automatic excerpt (in a shop it is the visible short description).
