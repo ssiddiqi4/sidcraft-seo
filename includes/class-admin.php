@@ -104,6 +104,7 @@ class Sidcraft_RankBoost_Admin {
 			'links' => array( __( 'Links & redirects', 'sidcraft-search-boost-suite' ), array( 'links', 'unlinked', 'redirects', 'urls' ) ),
 			'reports' => array( __( 'Reports', 'sidcraft-search-boost-suite' ), array( 'insights', 'aivis', 'compete', 'trends', 'clients' ) ),
 			'speed' => array( __( 'Speed & Database', 'sidcraft-search-boost-suite' ), array( 'speed' ) ),
+			'imageopt' => array( __( 'Image Optimization', 'sidcraft-search-boost-suite' ), array( 'imageopt' ) ),
 			'settings' => array( __( 'Settings', 'sidcraft-search-boost-suite' ), array( 'settings', 'aisetup', 'advanced', 'migrate', 'roles' ) ),
 			'help' => array( __( 'Help', 'sidcraft-search-boost-suite' ), array( 'help' ) ),
 		);

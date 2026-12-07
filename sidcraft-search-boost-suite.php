@@ -76,6 +76,7 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-adminbar.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-redirects.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-redirects-plus.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-images.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-imageopt.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-hygiene.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-related.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-indexnow.php';
@@ -124,6 +125,7 @@ add_action(
 		Sidcraft_RankBoost_SchemaMore::init();
 		Sidcraft_RankBoost_Clients::init();
 		Sidcraft_RankBoost_Images::init();
+		Sidcraft_RankBoost_ImageOpt::init();
 		Sidcraft_RankBoost_Hygiene::init();
 		Sidcraft_RankBoost_Related::init();
 		Sidcraft_RankBoost_Breadcrumbs::init();
