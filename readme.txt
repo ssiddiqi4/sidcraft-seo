@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.7.8
+Stable tag: 3.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -103,6 +103,9 @@ Keys are stored encrypted with the salts in your wp-config.php and are never sho
 
 **Speed & Database (optional)**
 A page cache, HTML/CSS/JavaScript minify, database backup (download database.sql), database clean-up (revisions, spam, expired transients, orphaned data), a scan for the leftovers of deleted plugins, and performance debugging (health checks, speed test, slow-page log, error-log reader). Every option is off until you switch it on. The cache is stored as files in the uploads folder and needs no change to wp-config.php or the server; use only one caching plugin at a time.
+
+**Page Quality (built in)**
+A 0 to 100 score for every page from measured reading (active time, scroll depth, quick exits, click-through), joined with Google Search Console clicks and impressions. Set weak pages to Draft, noindex or 301 them, with undo.
 
 **Visitor Stats (built in)**
 Private, cookie-free visitor statistics in your dashboard (Sidcraft Search Boost Suite > Visitor Stats): visitors, page views, pages per visit, bounce rate, time on page, live visitors, top pages, traffic sources, referring sites, campaigns, countries (with Cloudflare), browsers, systems, devices and broken-link (404) hits. No cookies, no stored IP addresses, nothing sent to another service, and it works with page caches. Exclude roles and your own IP addresses (with an "Add My IP Address" button), respect Do Not Track, export CSV, automatic clean-up of old data.
@@ -242,6 +245,11 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.8.0 =
+* New: Page Quality (Search Boost Suite > Page Quality). Every page with at least 5 measured visits gets a score from 0 to 100 (Good, Fair or Low) from real reading: active time (the clock stops after 30 seconds without a scroll, tap, key or mouse move), how far down the article was read, quick exits (under 15 seconds without going on) and click-through to another page. Robots are never counted and recent visits weigh more. The table joins each page with Google Search Console clicks, impressions and position, and can be filtered, sorted and downloaded as CSV.
+* New: from that table, tick pages and set them to Draft, add noindex, 301-redirect them or move them to the Archive. Draft, noindex and 301 are logged and can be undone. Nothing is ever deleted.
+* Visitor Stats: the page script now measures active time instead of plain visible time, records scroll depth and click-through, and on phones also checks in at 10, 30 and 60 seconds. Visits before this version are not used for quality scores. Clear your page cache once after updating.
 
 = 3.7.8 =
 * Image Optimization: "Convert the next batch" and "Resize the next batch" now have an "Images per batch" dropdown, from 10 to 300 in steps of 10 (20 by default). Your choice is remembered. Bigger batches get more time to finish, so a slow server may still stop early; press the button again for the rest. A red warning under each button says to run small batches unless the server has plenty of resources, because a batch that is too large can cause a 500 or 504 error. The new "Convert all" and "Resize all" buttons work through the whole library ten pictures at a time with a progress bar and a Stop button; they wait and retry when the server is slow, and stop with a message instead of showing a 500 or 504 error.

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           3.7.8
+ * Version:           3.8.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SIDCRAFT_RANKBOOST_VERSION', '3.7.8' );
+define( 'SIDCRAFT_RANKBOOST_VERSION', '3.8.0' );
 define( 'SIDCRAFT_RANKBOOST_FILE', __FILE__ );
 define( 'SIDCRAFT_RANKBOOST_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -106,6 +106,7 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/visitors/class-db.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/visitors/class-ua.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/visitors/class-tracker.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/visitors/class-admin.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/visitors/class-quality.php';
 
 // Serve a saved copy of the page (when the page cache is on) before WordPress does any more work.
 Sidcraft_RankBoost_Cache::maybe_serve();
@@ -202,6 +203,7 @@ add_action(
 			add_action( 'admin_init', function () { register_setting( 'sidcraft_rankboost_biz_group', Sidcraft_RankBoost_SchemaBuilder::SITE, array( 'type' => 'array', 'sanitize_callback' => array( 'Sidcraft_RankBoost_SchemaBuilder', 'sanitize_site' ), 'default' => Sidcraft_RankBoost_SchemaBuilder::site_defaults() ) ); } );
 			Sidcraft_RankBoost_Speed_Admin::init();
 			Sidcraft_VS_Admin::init();
+			Sidcraft_VS_Quality::init();
 			if ( ! Sidcraft_RankBoost_Util::other_seo_plugin() ) { Sidcraft_RankBoost_Editor::init(); }
 		}
 		// Output modules step aside when another SEO plugin is already doing the same job.

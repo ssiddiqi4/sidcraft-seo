@@ -5,7 +5,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 /** The statistics table and every query against it. */
 class Sidcraft_VS_DB {
 
-	const DB_VERSION = '2';
+	const DB_VERSION = '3';
 
 	public static function table() { global $wpdb; return $wpdb->prefix . 'sidcraft_vs_hits'; }
 	/** The table was called svs_hits before 3.7.4; the name was renamed to carry the plugin's longer prefix. */
@@ -32,6 +32,9 @@ class Sidcraft_VS_DB {
   device varchar(10) NOT NULL DEFAULT '',
   country char(2) NOT NULL DEFAULT '',
   duration smallint(5) unsigned NOT NULL DEFAULT 0,
+  scroll tinyint(3) unsigned NOT NULL DEFAULT 0,
+  clicked tinyint(1) unsigned NOT NULL DEFAULT 0,
+  eng tinyint(1) unsigned NOT NULL DEFAULT 0,
   PRIMARY KEY  (id),
   KEY day_visitor (day,visitor),
   KEY day_path (day,path(100)),
@@ -64,6 +67,33 @@ class Sidcraft_VS_DB {
 	public static function set_duration( $id, $seconds ) {
 		global $wpdb; $t = self::table();
 		return $wpdb->query( $wpdb->prepare( "UPDATE %i SET duration = %d WHERE id = %d AND duration < %d", $t, $seconds, $id, $seconds ) );
+	}
+
+	/**
+	 * What the page reported when the visitor left: active seconds, how far down the article they got (0 to 100) and whether
+	 * they went on to another page of the site. Numbers only ever go up, so a late or repeated report cannot lower them.
+	 * eng = 1 marks a visit measured by the idle-aware script, so older visits (plain visible time) never mix into quality scores.
+	 */
+	public static function set_engagement( $id, $seconds, $depth, $click ) {
+		global $wpdb; $t = self::table();
+		return $wpdb->query( $wpdb->prepare( 'UPDATE %i SET duration = GREATEST(duration, %d), scroll = GREATEST(scroll, %d), clicked = GREATEST(clicked, %d), eng = 1 WHERE id = %d', $t, min( 1800, max( 0, (int) $seconds ) ), min( 100, max( 0, (int) $depth ) ), $click ? 1 : 0, (int) $id ) );
+	}
+
+	/**
+	 * One row per page for the quality report: measured visits, and recency-weighted averages (a visit in the last 14 days counts
+	 * twice as much as an older one). Robots, 404s and visits the idle-aware script did not measure are left out.
+	 */
+	public static function engagement_by_page( $from, $to ) {
+		global $wpdb; $t = self::table();
+		$recent = wp_date( 'Y-m-d', time() - 14 * DAY_IN_SECONDS );
+		$rows = $wpdb->get_results( $wpdb->prepare(
+			"SELECT path, MAX(title) AS title, COUNT(*) AS visits, SUM(IF(day >= %s, 2, 1)) AS w,
+				SUM(IF(day >= %s, 2, 1) * LEAST(duration, 600)) AS act, SUM(IF(day >= %s, 2, 1) * scroll) AS sc,
+				SUM(IF(day >= %s, 2, 1) * IF(duration < 15 AND clicked = 0, 1, 0)) AS quick, SUM(IF(day >= %s, 2, 1) * clicked) AS clk
+			FROM %i WHERE day BETWEEN %s AND %s AND status = 200 AND device <> 'bot' AND eng = 1 GROUP BY path",
+			$recent, $recent, $recent, $recent, $recent, $t, $from, $to
+		), ARRAY_A );
+		return (array) $rows;
 	}
 
 	public static function purge( $days ) {

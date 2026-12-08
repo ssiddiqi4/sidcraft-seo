@@ -105,7 +105,7 @@ class Sidcraft_VS_Tracker {
 		return array( 'ok' => $id ? 1 : 0, 'id' => $id, 'k' => $id ? self::sign( $id ) : '' );
 	}
 
-	/** The page reports how long it was open (the visible time, capped at 30 minutes). */
+	/** The page reports how long it was open (the active time, capped at 30 minutes, with how far down it was read and whether the visitor went on to another page). */
 	public static function time( WP_REST_Request $req ) {
 		$p = $req->get_json_params(); if ( ! is_array( $p ) ) { $p = $req->get_body_params(); }
 		return new WP_REST_Response( self::record_time( is_array( $p ) ? $p : array() ), 200 );
@@ -113,7 +113,13 @@ class Sidcraft_VS_Tracker {
 
 	public static function record_time( array $p ) {
 		$id = isset( $p['id'] ) ? (int) $p['id'] : 0; $k = isset( $p['k'] ) ? (string) $p['k'] : ''; $s = isset( $p['s'] ) ? (int) $p['s'] : 0;
-		if ( $id > 0 && $s > 0 && hash_equals( self::sign( $id ), $k ) ) { Sidcraft_VS_DB::set_duration( $id, min( 1800, $s ) ); }
+		if ( $id < 1 || ! hash_equals( self::sign( $id ), $k ) ) { return array( 'ok' => 1 ); }
+		if ( isset( $p['v'] ) && 2 === (int) $p['v'] ) {
+			// The idle-aware script: active seconds (capped at 30 minutes), scroll depth and click-through.
+			Sidcraft_VS_DB::set_engagement( $id, $s, isset( $p['d'] ) ? (int) $p['d'] : 0, ! empty( $p['c'] ) );
+		} elseif ( $s > 0 ) {
+			Sidcraft_VS_DB::set_duration( $id, min( 1800, $s ) );
+		}
 		return array( 'ok' => 1 );
 	}
 }
