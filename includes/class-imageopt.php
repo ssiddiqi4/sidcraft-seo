@@ -17,6 +17,8 @@ class Sidcraft_RankBoost_ImageOpt {
 	public static function defaults() { return array( 'resize' => 0, 'max_width' => 1920, 'format' => '', 'lazy' => 0, 'names' => 0, 'cdn' => 0 ); }
 	public static function all() { $o = get_option( self::OPTION, array() ); return wp_parse_args( is_array( $o ) ? $o : array(), self::defaults() ); }
 	public static function sanitize( $in ) {
+		// Saving the settings screen puts every picture back in line, so both buttons can be run again.
+		if ( isset( $_POST['option_page'] ) && 'sidcraft_rankboost_imageopt_group' === $_POST['option_page'] ) { self::requeue(); } // phpcs:ignore WordPress.Security.NonceVerification -- options.php has checked the nonce.
 		$format = isset( $in['format'] ) && in_array( $in['format'], array( 'webp', 'avif' ), true ) && self::supports( $in['format'] ) ? $in['format'] : '';
 		return array(
 			'resize'    => empty( $in['resize'] ) ? 0 : 1,
@@ -26,6 +28,13 @@ class Sidcraft_RankBoost_ImageOpt {
 			'names'     => empty( $in['names'] ) ? 0 : 1,
 			'cdn'       => empty( $in['cdn'] ) ? 0 : 1,
 		);
+	}
+
+	/** Forget what has been processed, for one picture or all of them. Existing copies are not made again. */
+	public static function requeue( $id = 0 ) {
+		foreach ( array( self::DONE, Sidcraft_RankBoost_ImageCDN::META, Sidcraft_RankBoost_ImageResize::CHECKED ) as $key ) {
+			if ( $id ) { delete_post_meta( $id, $key ); } else { delete_post_meta_by_key( $key ); }
+		}
 	}
 
 	/** Whether this server can write the format. */

@@ -310,6 +310,7 @@ class Sidcraft_RankBoost_ImageRename {
 			/* translators: %d: number of pages */
 			$msg[] = sprintf( __( 'Alt text saved. Pages updated: %d.', 'sidcraft-search-boost-suite' ), $pages );
 		}
+		Sidcraft_RankBoost_ImageOpt::requeue( $id );
 		$args = array( 'page' => 'sidcraft-search-boost-suite', 'tab' => 'imageopt', 'imgpage' => isset( $_POST['imgpage'] ) ? (int) $_POST['imgpage'] : 1, 'done' => rawurlencode( $msg ? implode( ' ', $msg ) : __( 'Nothing to change.', 'sidcraft-search-boost-suite' ) ) );
 		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
 		exit;
