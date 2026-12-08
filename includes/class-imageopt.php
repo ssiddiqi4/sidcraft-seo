@@ -372,19 +372,51 @@ class Sidcraft_RankBoost_ImageOpt {
 		self::report( $o['format'] );
 	}
 
+	/**
+	 * Which pictures still need attention: the full-size file is over the heavy-picture size and visitors do not already
+	 * get a smaller WebP or AVIF copy. Returns the listed ones (id => file) and how many were left out for that reason.
+	 */
+	public static function heavy_list( array $ids, $format ) {
+		$big    = array();
+		$served = 0;
+		$limit  = self::limit();
+		foreach ( $ids as $id ) {
+			$file = get_attached_file( $id );
+			if ( ! $file || ! file_exists( $file ) || filesize( $file ) <= $limit ) { continue; }
+			$copy = '' !== $format ? $file . '.' . $format : '';
+			if ( '' !== $copy && file_exists( $copy ) && filesize( $copy ) <= $limit ) { $served++; continue; }
+			$big[ $id ] = $file;
+		}
+		return array( 'big' => $big, 'served' => $served );
+	}
+
+	/** One line on why a heavy picture is still listed. */
+	public static function why_listed( $id, $format ) {
+		$checked = (string) get_post_meta( $id, Sidcraft_RankBoost_ImageResize::CHECKED, true ) === Sidcraft_RankBoost_ImageResize::key( (int) self::all()['max_width'] );
+		if ( $checked && get_post_meta( $id, Sidcraft_RankBoost_ImageResize::REPLACED, true ) ) {
+			return '' === $format ? __( 'Already recompressed, still over this size. Choose WebP or AVIF in step 2.', 'sidcraft-search-boost-suite' ) : __( 'Already recompressed, still over this size. Press “Convert the next batch” for a smaller copy.', 'sidcraft-search-boost-suite' );
+		}
+		if ( '' === $format ) {
+			return $checked ? __( 'Recompressing did not make it smaller. Choose WebP or AVIF in step 2.', 'sidcraft-search-boost-suite' ) : __( 'Not optimized yet.', 'sidcraft-search-boost-suite' );
+		}
+		return $checked ? __( 'No smaller copy yet. Press “Convert the next batch”.', 'sidcraft-search-boost-suite' ) : __( 'Not optimized yet.', 'sidcraft-search-boost-suite' );
+	}
+
 	/** Images whose full-size file is over the heavy-picture size (500 KB by default), 20 to a page, with where each is used. */
 	private static function report( $format ) {
 		$ids = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif' ), 'posts_per_page' => 500, 'fields' => 'ids', 'no_found_rows' => true ) );
-		$big = array();
-		foreach ( $ids as $id ) {
-			$file = get_attached_file( $id );
-			if ( $file && file_exists( $file ) && filesize( $file ) > self::limit() ) { $big[ $id ] = $file; }
-		}
-		$size = size_format( self::limit() );
+		$sel    = self::heavy_list( $ids, $format );
+		$big    = $sel['big'];
+		$served = $sel['served'];
+		$size   = size_format( self::limit() );
 		/* translators: %s: file size, for example 500 KB */
 		echo '<h3>' . esc_html( sprintf( __( 'Images over %s', 'sidcraft-search-boost-suite' ), $size ) ) . '</h3>';
+		if ( $served ) {
+			/* translators: 1: number of pictures 2: WebP or AVIF */
+			echo '<p>' . esc_html( sprintf( _n( '%1$d more picture is over this size but visitors get a smaller %2$s copy of it, so it is not listed.', '%1$d more pictures are over this size but visitors get a smaller %2$s copy of them, so they are not listed.', $served, 'sidcraft-search-boost-suite' ), $served, strtoupper( $format ) ) ) . '</p>';
+		}
 		if ( ! $big ) {
-			echo '<p>' . esc_html__( 'None among the 500 most recent images stored on this site.', 'sidcraft-search-boost-suite' ) . '</p>';
+			echo '<p>' . esc_html__( 'None among the 500 most recent images stored on this site need attention.', 'sidcraft-search-boost-suite' ) . '</p>';
 			return;
 		}
 		$pages = (int) ceil( count( $big ) / 20 );
@@ -395,7 +427,8 @@ class Sidcraft_RankBoost_ImageOpt {
 		foreach ( array_slice( $big, ( $paged - 1 ) * 20, 20, true ) as $id => $file ) {
 			$meta = wp_get_attachment_metadata( $id );
 			$copy = '' !== $format && file_exists( $file . '.' . $format ) ? size_format( filesize( $file . '.' . $format ) ) : '–';
-			echo '<tr><td style="word-break:break-all"><a href="' . esc_url( (string) get_edit_post_link( $id, 'raw' ) ) . '">' . esc_html( wp_basename( $file ) ) . '</a></td><td>' . esc_html( size_format( filesize( $file ) ) ) . '</td><td>' . esc_html( ! empty( $meta['width'] ) ? $meta['width'] . ' × ' . $meta['height'] : '–' ) . '</td><td>' . esc_html( $copy ) . '</td><td>' . Sidcraft_RankBoost_ImageRename::used_cell( $id ) . '</td><td>' . Sidcraft_RankBoost_ImageRename::form( $id, $paged ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- both cells escape their parts.
+			if ( '–' === $copy ) { $copy .= '<br><small>' . esc_html( self::why_listed( $id, $format ) ) . '</small>'; }
+			echo '<tr><td style="word-break:break-all"><a href="' . esc_url( (string) get_edit_post_link( $id, 'raw' ) ) . '">' . esc_html( wp_basename( $file ) ) . '</a></td><td>' . esc_html( size_format( filesize( $file ) ) ) . '</td><td>' . esc_html( ! empty( $meta['width'] ) ? $meta['width'] . ' × ' . $meta['height'] : '–' ) . '</td><td>' . ( '–' === substr( $copy, 0, 3 ) ? $copy : esc_html( $copy ) ) . '</td><td>' . Sidcraft_RankBoost_ImageRename::used_cell( $id ) . '</td><td>' . Sidcraft_RankBoost_ImageRename::form( $id, $paged ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- both cells escape their parts.
 		}
 		echo '</tbody></table>';
 		if ( $pages > 1 ) {

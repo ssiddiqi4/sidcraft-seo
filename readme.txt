@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.7.6
+Stable tag: 3.7.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -242,6 +242,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.7.7 =
+* Image Optimization: the list of heavy images now leaves out pictures that visitors already get as a smaller WebP or AVIF copy, says how many were left out, and shows under each picture why it is still listed (not optimized yet, recompressing did not make it smaller, or already recompressed and still over the size). PNG files rarely get smaller when recompressed; choosing WebP or AVIF in step 2 is what takes them off the list.
 
 = 3.7.6 =
 * Image Optimization: pictures between 500 KB and 1 MB are now optimized too. A new "Heavy pictures" size (300 KB, 500 KB, 750 KB or 1 MB; 500 KB by default) decides which pictures are recompressed by "Resize the next batch" even when their pixel size is already within the limit (for example a 1 MB picture of 1200 × 800), and which pictures the list at the bottom shows. Changing the size checks the pictures again. A new option, "Recompress new uploads that are larger than this automatically" (off until you switch it on), does the same to each new upload while WordPress is creating its sizes. The original file is always kept.
