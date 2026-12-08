@@ -89,15 +89,15 @@ class Sidcraft_RankBoost_ImageRename {
 
 	/* ---------- alt text ---------- */
 
-	/** Save the alt text on the picture and, when asked, wherever pages already show it. Returns the number of pages changed. */
-	public static function set_alt( $id, $alt, $on_pages ) {
+	/** Save the alt text on the picture and, when asked, wherever pages already show it (or on page $only alone). Returns the number of pages changed. */
+	public static function set_alt( $id, $alt, $on_pages, $only = 0 ) {
 		update_post_meta( $id, '_wp_attachment_image_alt', wp_slash( $alt ) );
 		if ( ! $on_pages || '' === $alt ) { return 0; }
 		global $wpdb;
 		$re      = self::pattern( $id, self::names( $id ) );
 		$class   = '/wp-image-' . (int) $id . '(?!\d)/';
 		$changed = 0;
-		foreach ( array_keys( self::used_on( $id ) ) as $pid ) {
+		foreach ( $only ? array( $only ) : array_keys( self::used_on( $id ) ) as $pid ) {
 			$post = get_post( $pid );
 			$did  = false;
 			$new  = preg_replace_callback( '/<img\b[^>]*>/i', function ( $m ) use ( $re, $class, $alt ) {
@@ -260,6 +260,7 @@ class Sidcraft_RankBoost_ImageRename {
 			$title = get_the_title( $pid );
 			$edit  = (string) get_edit_post_link( $pid, 'raw' );
 			$view  = is_post_type_viewable( (string) get_post_type( $pid ) ) ? ' · <a href="' . esc_url( (string) get_permalink( $pid ) ) . '" target="_blank" rel="noopener">' . esc_html__( 'view', 'sidcraft-search-boost-suite' ) . '</a>' : '';
+			$view .= ' · <a href="' . esc_url( admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=imageopt&imgpost=' . (int) $pid ) ) . '#sbs-page-pictures">' . esc_html__( 'edit its pictures', 'sidcraft-search-boost-suite' ) . '</a>';
 			$out[] = '<a href="' . esc_url( $edit ) . '">' . esc_html( '' !== $title ? $title : '#' . $pid ) . '</a> <span class="description">(' . esc_html( $how ) . ')</span>' . $view;
 		}
 		if ( count( $used ) > 5 ) {
@@ -286,15 +287,118 @@ class Sidcraft_RankBoost_ImageRename {
 		return $h . '<p><button class="button button-primary">' . esc_html__( 'Save', 'sidcraft-search-boost-suite' ) . '</button></p></form></details>';
 	}
 
-	public static function submit() {
-		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Not allowed.', 'sidcraft-search-boost-suite' ), 403 ); }
-		check_admin_referer( self::NONCE );
-		$id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
-		if ( ! wp_attachment_is_image( $id ) ) { wp_die( esc_html__( 'Not allowed.', 'sidcraft-search-boost-suite' ), 403 ); }
-		$name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
-		$alt  = isset( $_POST['alt'] ) ? sanitize_text_field( wp_unslash( $_POST['alt'] ) ) : '';
-		$msg  = array();
-		if ( '' !== $name && $name !== self::stem( $id ) ) {
+	/* ---------- the pictures on one page ---------- */
+
+	/** Library pictures a page shows: ID => the alt text it shows now. "other" counts pictures not in the library. */
+	public static function pictures_on( $post, &$other = 0 ) {
+		$post = get_post( $post );
+		$ids  = array();
+		$urls = array();
+		$text = $post->post_content . ' ' . str_replace( '\\/', '/', (string) get_post_meta( $post->ID, '_sidsyn_document_data', true ) );
+		if ( preg_match_all( '/wp-image-(\d+)/', $text, $m ) ) { $ids = $m[1]; }
+		if ( preg_match_all( '/"image_id"\s*:\s*"?(\d+)/', $text, $m ) ) { $ids = array_merge( $ids, $m[1] ); }
+		if ( preg_match_all( '#(?:https?:)?//[^\s"\'<>()\\\\,]+\.(?:jpe?g|png|gif|webp|avif)#i', $text, $m ) ) { $urls = array_unique( $m[0] ); }
+		$ids[] = get_post_thumbnail_id( $post );
+		$ids   = array_merge( $ids, explode( ',', (string) get_post_meta( $post->ID, '_product_image_gallery', true ) ) );
+		foreach ( $urls as $url ) {
+			$id = self::id_from_url( $url );
+			if ( $id ) { $ids[] = $id; } else { $other++; }
+		}
+		$out = array();
+		foreach ( array_unique( array_filter( array_map( 'intval', $ids ) ) ) as $id ) {
+			if ( ! wp_attachment_is_image( $id ) ) { continue; }
+			$out[ $id ] = self::alt_on( $post, $id );
+		}
+		return $out;
+	}
+
+	/** The library picture behind an address, including the address of one of its smaller sizes. */
+	private static function id_from_url( $url ) {
+		global $wpdb;
+		$up   = wp_get_upload_dir();
+		$base = preg_replace( '#^https?:#', '', trailingslashit( $up['baseurl'] ) );
+		$url  = preg_replace( '#^https?:#', '', $url );
+		if ( 0 !== strpos( $url, $base ) ) { return (int) attachment_url_to_postid( $url ); } // For example a cloud storage address.
+		$rel   = rawurldecode( substr( $url, strlen( $base ) ) );
+		$plain = preg_replace( '/-\d+x\d+(?=\.\w+$)/', '', $rel );
+		foreach ( array_unique( array( $rel, $plain, preg_replace( '/(?=\.\w+$)/', '-scaled', $plain ) ) ) as $try ) {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- looks up one file; only on this screen.
+			$id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attached_file' AND meta_value = %s LIMIT 1", $try ) );
+			if ( $id ) { return $id; }
+		}
+		// Resized, edited and original files are only named in the picture's details.
+		$folder = '.' === dirname( $rel ) ? '' : dirname( $rel ) . '/';
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery -- looks up one file; only on this screen.
+		$rows = $wpdb->get_col( $wpdb->prepare( "SELECT post_id FROM {$wpdb->postmeta} WHERE meta_key = '_wp_attachment_metadata' AND meta_value LIKE %s LIMIT 20", '%' . $wpdb->esc_like( '"' . wp_basename( $rel ) . '"' ) . '%' ) );
+		foreach ( $rows as $id ) { if ( self::folder( $id ) === $folder ) { return (int) $id; } }
+		return 0;
+	}
+
+	private static function alt_on( $post, $id ) {
+		$re = self::pattern( $id, self::names( $id ) );
+		if ( preg_match_all( '/<img\b[^>]*>/i', $post->post_content, $m ) ) {
+			foreach ( $m[0] as $tag ) {
+				if ( ( preg_match( '/wp-image-' . (int) $id . '(?!\d)/', $tag ) || preg_match( $re, $tag ) ) && preg_match( '/\salt\s*=\s*(["\'])(.*?)\1/is', $tag, $a ) && '' !== $a[2] ) {
+					return html_entity_decode( $a[2], ENT_QUOTES, 'UTF-8' );
+				}
+			}
+		}
+		return (string) get_post_meta( $id, '_wp_attachment_image_alt', true );
+	}
+
+	/** Page picker, and one name and alt text field for each picture on the chosen page. */
+	public static function page_editor() {
+		$chosen = isset( $_GET['imgpost'] ) ? (int) $_GET['imgpost'] : 0; // phpcs:ignore WordPress.Security.NonceVerification -- display only.
+		$types  = array_diff( get_post_types( array( 'public' => true ) ), array( 'attachment' ) );
+		$posts  = get_posts( array( 'post_type' => array_values( $types ), 'post_status' => array( 'publish', 'draft', 'pending', 'future', 'private' ), 'posts_per_page' => 500, 'orderby' => 'modified' ) );
+		if ( $chosen && get_post( $chosen ) && ! in_array( $chosen, wp_list_pluck( $posts, 'ID' ), true ) ) { $posts[] = get_post( $chosen ); }
+		echo '<h3 id="sbs-page-pictures">' . esc_html__( 'Edit the pictures on a page', 'sidcraft-search-boost-suite' ) . '</h3>';
+		echo '<p>' . esc_html__( 'Choose a page, post or product to give each of its pictures its own file name and alt text.', 'sidcraft-search-boost-suite' ) . '</p>';
+		echo '<form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '#sbs-page-pictures"><input type="hidden" name="page" value="sidcraft-search-boost-suite"><input type="hidden" name="tab" value="imageopt"><select name="imgpost" style="max-width:420px"><option value="0">' . esc_html__( 'Choose…', 'sidcraft-search-boost-suite' ) . '</option>';
+		foreach ( $posts as $p ) {
+			$type = get_post_type_object( $p->post_type );
+			echo '<option value="' . (int) $p->ID . '" ' . selected( $chosen, $p->ID, false ) . '>' . esc_html( ( '' !== $p->post_title ? $p->post_title : '#' . $p->ID ) . ' (' . ( $type ? $type->labels->singular_name : $p->post_type ) . ')' ) . '</option>';
+		}
+		echo '</select> <button class="button">' . esc_html__( 'Show pictures', 'sidcraft-search-boost-suite' ) . '</button></form>';
+		if ( ! $chosen || ! get_post( $chosen ) ) { return; }
+		$other    = 0;
+		$pictures = self::pictures_on( $chosen, $other );
+		if ( ! $pictures ) {
+			echo '<p>' . esc_html__( 'No pictures from the media library were found on it.', 'sidcraft-search-boost-suite' ) . '</p>';
+			return;
+		}
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '">';
+		wp_nonce_field( self::NONCE );
+		echo '<input type="hidden" name="action" value="sidcraft_rankboost_imagerename"><input type="hidden" name="imgpost" value="' . (int) $chosen . '">';
+		echo '<table class="widefat striped" style="margin-top:10px"><thead><tr><th style="width:80px">' . esc_html__( 'Picture', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'File name', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Alt text', 'sidcraft-search-boost-suite' ) . '</th></tr></thead><tbody>';
+		foreach ( $pictures as $id => $alt ) {
+			$n    = 'rows[' . (int) $id . ']';
+			$why  = self::blocked( $id );
+			$ext  = pathinfo( (string) get_post_meta( $id, '_wp_attached_file', true ), PATHINFO_EXTENSION );
+			$stem = self::stem( $id );
+			echo '<tr><td>' . wp_get_attachment_image( $id, array( 60, 60 ) ) . '</td><td>';
+			if ( '' === $why ) {
+				echo '<input type="hidden" name="' . esc_attr( $n ) . '[old_name]" value="' . esc_attr( $stem ) . '"><input type="text" name="' . esc_attr( $n ) . '[name]" value="' . esc_attr( $stem ) . '" style="width:85%"> <span class="description">.' . esc_html( $ext ) . '</span>';
+			} else {
+				echo esc_html( $stem . '.' . $ext ) . '<br><span class="description">' . esc_html( $why ) . '</span>';
+			}
+			echo '</td><td><input type="hidden" name="' . esc_attr( $n ) . '[old_alt]" value="' . esc_attr( $alt ) . '"><input type="text" name="' . esc_attr( $n ) . '[alt]" value="' . esc_attr( $alt ) . '" style="width:100%"></td></tr>';
+		}
+		echo '</tbody></table>';
+		if ( $other ) {
+			/* translators: %d: number of pictures */
+			echo '<p class="description">' . esc_html( sprintf( __( 'Pictures on this page that are not in the media library, and so cannot be edited here: %d.', 'sidcraft-search-boost-suite' ), $other ) ) . '</p>';
+		}
+		echo '<p><label><input type="checkbox" name="on_pages" value="1" checked> ' . esc_html__( 'Also use changed alt text wherever else these pictures are shown', 'sidcraft-search-boost-suite' ) . '</label></p>';
+		echo '<p><button class="button button-primary">' . esc_html__( 'Save these pictures', 'sidcraft-search-boost-suite' ) . '</button></p></form>';
+	}
+
+	/* ---------- saving ---------- */
+
+	/** Apply a new name and/or alt text to one picture. Returns the messages. */
+	private static function change( $id, $name, $alt, $on_pages, $only ) {
+		$msg = array();
+		if ( null !== $name && '' !== $name && $name !== self::stem( $id ) ) {
 			$res = self::rename( $id, $name );
 			if ( is_wp_error( $res ) ) {
 				$msg[] = $res->get_error_message();
@@ -304,14 +408,44 @@ class Sidcraft_RankBoost_ImageRename {
 				if ( ! Sidcraft_RankBoost_Settings::on( 'auto_redirects' ) ) { $msg[] = __( 'Redirects are switched off in Settings, so links to the old address will not be forwarded.', 'sidcraft-search-boost-suite' ); }
 			}
 		}
-		if ( $alt !== (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) || ( ! empty( $_POST['on_pages'] ) && '' !== $alt ) ) {
-			$pages = self::set_alt( $id, $alt, ! empty( $_POST['on_pages'] ) );
+		if ( null !== $alt ) {
+			$pages = self::set_alt( $id, $alt, $on_pages, $only );
 			if ( $pages ) { Sidcraft_RankBoost_Cache::clear_all(); }
 			/* translators: %d: number of pages */
 			$msg[] = sprintf( __( 'Alt text saved. Pages updated: %d.', 'sidcraft-search-boost-suite' ), $pages );
 		}
 		Sidcraft_RankBoost_ImageOpt::requeue( $id );
-		$args = array( 'page' => 'sidcraft-search-boost-suite', 'tab' => 'imageopt', 'imgpage' => isset( $_POST['imgpage'] ) ? (int) $_POST['imgpage'] : 1, 'done' => rawurlencode( $msg ? implode( ' ', $msg ) : __( 'Nothing to change.', 'sidcraft-search-boost-suite' ) ) );
+		return $msg;
+	}
+
+	public static function submit() {
+		if ( ! current_user_can( 'manage_options' ) ) { wp_die( esc_html__( 'Not allowed.', 'sidcraft-search-boost-suite' ), 403 ); }
+		check_admin_referer( self::NONCE );
+		$on_pages = ! empty( $_POST['on_pages'] );
+		$args     = array( 'page' => 'sidcraft-search-boost-suite', 'tab' => 'imageopt' );
+		$msg      = array();
+		if ( isset( $_POST['rows'] ) && is_array( $_POST['rows'] ) ) { // The pictures of one page.
+			$post = isset( $_POST['imgpost'] ) ? (int) $_POST['imgpost'] : 0;
+			foreach ( wp_unslash( $_POST['rows'] ) as $id => $row ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- each value is sanitized below.
+				$id = (int) $id;
+				if ( ! wp_attachment_is_image( $id ) || ! is_array( $row ) ) { continue; }
+				$v    = array_map( 'sanitize_text_field', array_filter( $row, 'is_string' ) );
+				$name = isset( $v['name'], $v['old_name'] ) && $v['name'] !== $v['old_name'] ? $v['name'] : null;
+				$alt  = isset( $v['alt'], $v['old_alt'] ) && $v['alt'] !== $v['old_alt'] ? $v['alt'] : null;
+				if ( null === $name && null === $alt ) { continue; }
+				$msg = array_merge( $msg, self::change( $id, $name, $alt, true, $on_pages ? 0 : $post ) );
+			}
+			$args['imgpost'] = $post;
+		} else {
+			$id = isset( $_POST['id'] ) ? (int) $_POST['id'] : 0;
+			if ( ! wp_attachment_is_image( $id ) ) { wp_die( esc_html__( 'Not allowed.', 'sidcraft-search-boost-suite' ), 403 ); }
+			$name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : null;
+			$alt  = isset( $_POST['alt'] ) ? sanitize_text_field( wp_unslash( $_POST['alt'] ) ) : '';
+			$alt  = $alt !== (string) get_post_meta( $id, '_wp_attachment_image_alt', true ) || ( $on_pages && '' !== $alt ) ? $alt : null;
+			$msg  = self::change( $id, $name, $alt, $on_pages, 0 );
+			$args['imgpage'] = isset( $_POST['imgpage'] ) ? (int) $_POST['imgpage'] : 1;
+		}
+		$args['done'] = rawurlencode( $msg ? implode( ' ', $msg ) : __( 'Nothing to change.', 'sidcraft-search-boost-suite' ) );
 		wp_safe_redirect( add_query_arg( $args, admin_url( 'admin.php' ) ) );
 		exit;
 	}

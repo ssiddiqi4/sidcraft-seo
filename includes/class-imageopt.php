@@ -360,6 +360,7 @@ class Sidcraft_RankBoost_ImageOpt {
 			echo '</form>';
 		}
 		echo '</div>';
+		Sidcraft_RankBoost_ImageRename::page_editor();
 		self::report( $o['format'] );
 	}
 
