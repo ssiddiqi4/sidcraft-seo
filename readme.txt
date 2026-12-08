@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.7.5
+Stable tag: 3.7.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,7 +22,7 @@ It is an independent plugin by Suhaib Siddiqi and is not affiliated with, endors
 * **Import from Yoast SEO, Rank Math, All in One SEO and SEOPress:** titles, descriptions, phrases, social fields, templates and redirects.
 * **Schema:** business or person, Product (WooCommerce or Sidcraft Commerce), Event, Recipe, How-to, Video, Review, FAQ, author profiles and custom JSON-LD.
 * **Store SEO for WooCommerce and Sidcraft Commerce:** cart, checkout and account pages kept out of search, one clean set of product structured data with GTIN and MPN, price and stock on sharing tags, %%price%%, %%sku%%, %%brand%% and %%stock%% in title templates, and a check for products with missing details.
-* **Image Optimization:** scale down large pictures (new and existing), serve WebP or AVIF copies, including for pictures moved to a CDN with Sidcraft Cloud Media Offload, lazy loading, tidy file names, and a list of images over 500 KB showing where each is used, with file name and alt text editing, also for every picture on a page you choose. Originals are never overwritten.
+* **Image Optimization:** scale down large pictures (new and existing), serve WebP or AVIF copies, including for pictures moved to a CDN with Sidcraft Cloud Media Offload, lazy loading, tidy file names, and a list of heavy images (over 500 KB by default, adjustable up to 1 MB) showing where each is used, with file name and alt text editing, also for every picture on a page you choose. Pictures over that size are recompressed too, even when their pixel size is already small. Originals are never overwritten.
 * **Redirects:** automatic, exact, prefix and pattern (regex), 410 gone, CSV import and export.
 * **Search Console insights:** what each page ranks for, pages closest to page one, titles that earn too few clicks, a weekly email, Core Web Vitals from real visitors.
 * **AI-search readiness:** llms.txt, rules for each AI crawler, answer-engine checks.
@@ -242,6 +242,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.7.6 =
+* Image Optimization: pictures between 500 KB and 1 MB are now optimized too. A new "Heavy pictures" size (300 KB, 500 KB, 750 KB or 1 MB; 500 KB by default) decides which pictures are recompressed by "Resize the next batch" even when their pixel size is already within the limit (for example a 1 MB picture of 1200 × 800), and which pictures the list at the bottom shows. Changing the size checks the pictures again. A new option, "Recompress new uploads that are larger than this automatically" (off until you switch it on), does the same to each new upload while WordPress is creating its sizes. The original file is always kept.
 
 = 3.7.5 =
 * New Image Optimization tab: resize new uploads and existing images, WebP or AVIF copies (also for images moved to a CDN with Sidcraft Cloud Media Offload), lazy loading, tidy file names, and a list of images over 500 KB showing where each is used, with file renaming and alt text editing, also picture by picture for a chosen page.

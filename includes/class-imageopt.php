@@ -11,10 +11,12 @@ class Sidcraft_RankBoost_ImageOpt {
 	const OPTION  = 'sidcraft_rankboost_imageopt';
 	const DONE    = '_sidcraft_rankboost_opt';
 	const NONCE   = 'sidcraft_rankboost_imageopt';
-	const LIMIT   = 512000; // 500 KB.
+	const LIMIT   = 512000; // 500 KB: the default size above which a picture counts as heavy.
 	const CDN_URL = 'https://wordpress.org/plugins/sidcraft-cloud-media-offload/';
 
-	public static function defaults() { return array( 'resize' => 0, 'max_width' => 1920, 'format' => '', 'lazy' => 0, 'names' => 0, 'cdn' => 0 ); }
+	public static function defaults() { return array( 'resize' => 0, 'max_width' => 1920, 'format' => '', 'lazy' => 0, 'names' => 0, 'cdn' => 0, 'heavy_kb' => 500, 'heavy_new' => 0 ); }
+	/** Size in bytes above which a picture counts as heavy: listed in the report and recompressed by the library resize. */
+	public static function limit() { return max( 200, min( 1024, (int) self::all()['heavy_kb'] ) ) * 1024; }
 	public static function all() { $o = get_option( self::OPTION, array() ); return wp_parse_args( is_array( $o ) ? $o : array(), self::defaults() ); }
 	public static function sanitize( $in ) {
 		// Saving the settings screen puts every picture back in line, so both buttons can be run again.
@@ -27,6 +29,8 @@ class Sidcraft_RankBoost_ImageOpt {
 			'lazy'      => empty( $in['lazy'] ) ? 0 : 1,
 			'names'     => empty( $in['names'] ) ? 0 : 1,
 			'cdn'       => empty( $in['cdn'] ) ? 0 : 1,
+			'heavy_kb'  => max( 200, min( 1024, (int) ( $in['heavy_kb'] ?? 500 ) ) ),
+			'heavy_new' => empty( $in['heavy_new'] ) ? 0 : 1,
 		);
 	}
 
@@ -304,11 +308,15 @@ class Sidcraft_RankBoost_ImageOpt {
 		settings_fields( 'sidcraft_rankboost_imageopt_group' );
 
 		echo '<h3>' . esc_html__( '1. Resize before uploading', 'sidcraft-search-boost-suite' ) . '</h3>';
-		echo '<p>' . esc_html__( 'Scale large pictures down (for example from 5000px to 1200–1920px) and aim for files under 500 KB. To do it on your computer first, use', 'sidcraft-search-boost-suite' ) . ' ' . self::link( 'https://squoosh.app/', 'Squoosh' ) . ' ' . esc_html__( 'or', 'sidcraft-search-boost-suite' ) . ' ' . self::link( 'https://imageoptim.com/', 'ImageOptim' ) . '.</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- link() escapes.
+		echo '<p>' . esc_html__( 'Scale large pictures down (for example from 5000px to 1200–1920px) and aim for files under about 500 KB. To do it on your computer first, use', 'sidcraft-search-boost-suite' ) . ' ' . self::link( 'https://squoosh.app/', 'Squoosh' ) . ' ' . esc_html__( 'or', 'sidcraft-search-boost-suite' ) . ' ' . self::link( 'https://imageoptim.com/', 'ImageOptim' ) . '.</p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- link() escapes.
 		echo self::box( 'resize', ! empty( $o['resize'] ), __( 'Scale down new uploads automatically', 'sidcraft-search-boost-suite' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- box() escapes.
 		echo '<p><label>' . esc_html__( 'Longest side, in pixels (1200 to 2560):', 'sidcraft-search-boost-suite' ) . ' <input type="number" min="1200" max="2560" name="' . esc_attr( self::OPTION ) . '[max_width]" value="' . (int) $o['max_width'] . '"></label></p>';
 
-		echo '<p class="description">' . esc_html__( 'Pictures already in the library can be resized with the button further down, using the same limit.', 'sidcraft-search-boost-suite' ) . '</p>';
+		echo '<p><label>' . esc_html__( 'Heavy pictures: recompress files larger than', 'sidcraft-search-boost-suite' ) . ' <select name="' . esc_attr( self::OPTION ) . '[heavy_kb]">';
+		foreach ( array( 300, 500, 750, 1024 ) as $kb ) { echo '<option value="' . (int) $kb . '" ' . selected( (int) $o['heavy_kb'], $kb, false ) . '>' . esc_html( size_format( $kb * 1024 ) ) . '</option>'; }
+		echo '</select></label></p>';
+		echo self::box( 'heavy_new', ! empty( $o['heavy_new'] ), __( 'Recompress new uploads that are larger than this automatically (the file you upload is kept as the original)', 'sidcraft-search-boost-suite' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- box() escapes.
+		echo '<p class="description">' . esc_html__( 'Pictures already in the library are resized with the button further down, using the pixel limit above. A picture whose file is larger than the size chosen here is also recompressed when its pixels are already within the limit, for example a 1 MB picture of 1200 × 800. The same size decides which pictures the list at the bottom shows. For PNG files the biggest saving usually comes from WebP or AVIF in step 2.', 'sidcraft-search-boost-suite' ) . '</p>';
 
 		echo '<h3>' . esc_html__( '2. Use next-gen formats', 'sidcraft-search-boost-suite' ) . '</h3>';
 		echo '<p>' . esc_html__( 'WebP and AVIF are usually much smaller than JPEG and PNG, and keep transparency. A copy is made next to each file and shown in its place when it is smaller. SVG logos and icons are left as they are.', 'sidcraft-search-boost-suite' ) . '</p>';
@@ -351,8 +359,8 @@ class Sidcraft_RankBoost_ImageOpt {
 		}
 		$sizing = count( Sidcraft_RankBoost_ImageResize::waiting( $o['max_width'], $o['cdn'] ) );
 		echo '<h3>' . esc_html__( 'Resize images already in the library', 'sidcraft-search-boost-suite' ) . '</h3>';
-		/* translators: 1: number of images 2: width limit in pixels */
-		echo '<p>' . esc_html( sprintf( __( '%1$d JPEG and PNG images have not been checked against the %2$d pixel limit above. Larger ones get a smaller copy that is shown instead; the original file is kept, so this uses more storage, not less.', 'sidcraft-search-boost-suite' ), $sizing, $o['max_width'] ) ) . '</p>';
+		/* translators: 1: number of images 2: width limit in pixels 3: file size limit, for example 500 KB */
+		echo '<p>' . esc_html( sprintf( __( '%1$d JPEG and PNG images have not been checked against the %2$d pixel limit and the %3$s size limit above. Larger ones get a smaller copy that is shown instead; the original file is kept, so this uses more storage, not less.', 'sidcraft-search-boost-suite' ), $sizing, $o['max_width'], size_format( self::limit() ) ) ) . '</p>';
 		if ( $sizing ) {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sidcraft_rankboost_imageresize">';
 			wp_nonce_field( self::NONCE );
@@ -364,15 +372,17 @@ class Sidcraft_RankBoost_ImageOpt {
 		self::report( $o['format'] );
 	}
 
-	/** Images whose full-size file is over 500 KB, 20 to a page, with where each is used. */
+	/** Images whose full-size file is over the heavy-picture size (500 KB by default), 20 to a page, with where each is used. */
 	private static function report( $format ) {
 		$ids = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif' ), 'posts_per_page' => 500, 'fields' => 'ids', 'no_found_rows' => true ) );
 		$big = array();
 		foreach ( $ids as $id ) {
 			$file = get_attached_file( $id );
-			if ( $file && file_exists( $file ) && filesize( $file ) > self::LIMIT ) { $big[ $id ] = $file; }
+			if ( $file && file_exists( $file ) && filesize( $file ) > self::limit() ) { $big[ $id ] = $file; }
 		}
-		echo '<h3>' . esc_html__( 'Images over 500 KB', 'sidcraft-search-boost-suite' ) . '</h3>';
+		$size = size_format( self::limit() );
+		/* translators: %s: file size, for example 500 KB */
+		echo '<h3>' . esc_html( sprintf( __( 'Images over %s', 'sidcraft-search-boost-suite' ), $size ) ) . '</h3>';
 		if ( ! $big ) {
 			echo '<p>' . esc_html__( 'None among the 500 most recent images stored on this site.', 'sidcraft-search-boost-suite' ) . '</p>';
 			return;

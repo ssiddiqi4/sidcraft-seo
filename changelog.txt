@@ -1,5 +1,8 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.7.6 =
+* Image Optimization: pictures between 500 KB and 1 MB are now optimized too. A new "Heavy pictures" size (300 KB, 500 KB, 750 KB or 1 MB; 500 KB by default) decides which pictures are recompressed by "Resize the next batch" even when their pixel size is already within the limit (for example a 1 MB picture of 1200 × 800), and which pictures the list at the bottom shows. Changing the size checks the pictures again. A new option, "Recompress new uploads that are larger than this automatically" (off until you switch it on), does the same to each new upload while WordPress is creating its sizes. The original file is always kept.
+
 = 3.7.5 =
 * New Image Optimization tab: resize new uploads and existing images, WebP or AVIF copies (also for images moved to a CDN with Sidcraft Cloud Media Offload), lazy loading, tidy file names, and a list of images over 500 KB showing where each is used, with file renaming and alt text editing, also picture by picture for a chosen page.
 * Up to five search phrases per page: the main phrase and four others, each with its own score, in the block-editor sidebar and the editing-screen box. Extra phrases are imported from Rank Math, Yoast SEO, All in One SEO and SEOPress.

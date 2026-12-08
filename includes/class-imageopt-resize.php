@@ -9,7 +9,30 @@ class Sidcraft_RankBoost_ImageResize {
 	const CHECKED  = '_sidcraft_rankboost_sized'; // Width limit the picture was last checked against.
 	const REPLACED = '_sidcraft_rankboost_oldfull'; // File names that were the full size before.
 
+	/** What a picture was checked against: the pixel limit and the heavy-picture size, so changing either checks it again. */
+	public static function key( $max ) { return (int) $max . ':' . (int) Sidcraft_RankBoost_ImageOpt::limit(); }
+
+	/** Whether the full-size file is larger than the heavy-picture size. For a file no longer on this site the size WordPress recorded is used. */
+	private static function heavy( $id, array $meta ) {
+		$file = get_attached_file( $id, true );
+		$size = $file && file_exists( $file ) ? (int) filesize( $file ) : (int) ( $meta['filesize'] ?? 0 );
+		return $size > Sidcraft_RankBoost_ImageOpt::limit();
+	}
+
+	/** New upload: recompress a heavy picture while WordPress is still generating its sizes. The upload is kept as the original. */
+	public static function on_upload( $meta, $id ) {
+		if ( ! is_array( $meta ) || empty( $meta['width'] ) || empty( $meta['height'] ) || ! in_array( get_post_mime_type( $id ), array( 'image/jpeg', 'image/png' ), true ) ) { return $meta; }
+		$old = get_attached_file( $id, true );
+		$max = (int) Sidcraft_RankBoost_ImageOpt::all()['max_width'];
+		if ( ! $old || ! file_exists( $old ) || ! self::heavy( $id, $meta ) ) { return $meta; }
+		$key = self::key( $max );
+		// Recompress only: scaling large pictures down stays with "Scale down new uploads" and WordPress's own -scaled copy.
+		self::shrink( $id, $old, $meta, $max, $key, true, false );
+		return $meta;
+	}
+
 	public static function init() {
+		if ( ! empty( Sidcraft_RankBoost_ImageOpt::all()['heavy_new'] ) ) { add_filter( 'wp_generate_attachment_metadata', array( __CLASS__, 'on_upload' ), 15, 2 ); }
 		// Before WordPress adds srcset (priority 10+) and before the offload plugin rewrites addresses (99).
 		add_filter( 'the_content', array( __CLASS__, 'swap' ), 9 );
 	}
@@ -17,8 +40,15 @@ class Sidcraft_RankBoost_ImageResize {
 	/** Resize one picture. Returns "resized", "kept" (nothing to do), "skipped" (left for later) or WP_Error. */
 	public static function resize( $id, $max, $cdn ) {
 		$meta = wp_get_attachment_metadata( $id );
-		if ( empty( $meta['width'] ) || empty( $meta['height'] ) || max( $meta['width'], $meta['height'] ) <= $max || ! in_array( get_post_mime_type( $id ), array( 'image/jpeg', 'image/png' ), true ) ) {
-			update_post_meta( $id, self::CHECKED, $max );
+		$key  = self::key( $max );
+		if ( empty( $meta['width'] ) || empty( $meta['height'] ) || ! in_array( get_post_mime_type( $id ), array( 'image/jpeg', 'image/png' ), true ) ) {
+			update_post_meta( $id, self::CHECKED, $key );
+			return 'kept';
+		}
+		// Too many pixels: scale down. Within the pixel limit but a heavy file: recompress at the same size.
+		$recompress = max( $meta['width'], $meta['height'] ) <= $max;
+		if ( $recompress && ! self::heavy( $id, $meta ) ) {
+			update_post_meta( $id, self::CHECKED, $key );
 			return 'kept';
 		}
 		$items = Sidcraft_RankBoost_ImageCDN::items( $id );
@@ -31,21 +61,23 @@ class Sidcraft_RankBoost_ImageResize {
 			if ( is_wp_error( $fetched ) ) { return $fetched; }
 		}
 		if ( ! $old || ! file_exists( $old ) ) { return new WP_Error( 'sidcraft_resize', __( 'A picture file is missing.', 'sidcraft-search-boost-suite' ) ); }
-		$result = self::shrink( $id, $old, $meta, $max );
+		$result = self::shrink( $id, $old, $meta, $max, $key, $recompress, true );
 		// A file brought back only to be read goes away again; it is still in cloud storage.
 		if ( true === $fetched && file_exists( $old ) ) { wp_delete_file( $old ); }
 		return $result;
 	}
 
-	private static function shrink( $id, $old, array $meta, $max ) {
+	private static function shrink( $id, $old, array &$meta, $max, $key, $recompress = false, $save_meta = true ) {
 		$editor = wp_get_image_editor( $old );
 		if ( is_wp_error( $editor ) ) { return $editor; }
 		if ( method_exists( $editor, 'maybe_exif_rotate' ) ) { $editor->maybe_exif_rotate(); }
-		$done = $editor->resize( $max, $max, false );
-		if ( is_wp_error( $done ) ) { return $done; }
+		if ( ! $recompress ) {
+			$done = $editor->resize( $max, $max, false );
+			if ( is_wp_error( $done ) ) { return $done; }
+		}
 		$editor->set_quality( 82 );
 		$info = pathinfo( $old );
-		$name = wp_unique_filename( $info['dirname'], preg_replace( '/(-scaled|-sized-\d+)$/', '', $info['filename'] ) . '-sized-' . $max . '.' . $info['extension'] );
+		$name = wp_unique_filename( $info['dirname'], preg_replace( '/(-scaled|-sized-\d+|-opt)$/', '', $info['filename'] ) . ( $recompress ? '-opt' : '-sized-' . $max ) . '.' . $info['extension'] );
 		$new  = trailingslashit( $info['dirname'] ) . $name;
 		$save = $editor->save( $new );
 		if ( is_wp_error( $save ) ) { return $save; }
@@ -53,7 +85,7 @@ class Sidcraft_RankBoost_ImageResize {
 		clearstatcache();
 		if ( filesize( $new ) >= filesize( $old ) ) { // Not worth it.
 			wp_delete_file( $new );
-			update_post_meta( $id, self::CHECKED, $max );
+			update_post_meta( $id, self::CHECKED, $key );
 			return 'kept';
 		}
 
@@ -75,12 +107,12 @@ class Sidcraft_RankBoost_ImageResize {
 		$meta['filesize'] = filesize( $new );
 		$meta['file']     = _wp_relative_upload_path( $new );
 		update_attached_file( $id, $new );
-		update_post_meta( $id, self::CHECKED, $max );
+		update_post_meta( $id, self::CHECKED, $key );
 		delete_post_meta( $id, Sidcraft_RankBoost_ImageCDN::META );
 		$format = Sidcraft_RankBoost_ImageOpt::all()['format'];
 		if ( '' !== $format ) { Sidcraft_RankBoost_ImageOpt::make_copy( $new, $format ); }
-		// For offloaded pictures this also makes the offload plugin upload the new file.
-		wp_update_attachment_metadata( $id, $meta );
+		// For offloaded pictures this also makes the offload plugin upload the new file. A new upload is saved by WordPress itself right after the filter returns.
+		if ( $save_meta ) { wp_update_attachment_metadata( $id, $meta ); }
 		return 'resized';
 	}
 
@@ -89,7 +121,7 @@ class Sidcraft_RankBoost_ImageResize {
 		$ids = get_posts( array(
 			'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png' ), 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true,
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- finds pictures not yet checked; only on this screen.
-			'meta_query' => array( 'relation' => 'OR', array( 'key' => self::CHECKED, 'compare' => 'NOT EXISTS' ), array( 'key' => self::CHECKED, 'value' => $max, 'compare' => '!=' ) ),
+			'meta_query' => array( 'relation' => 'OR', array( 'key' => self::CHECKED, 'compare' => 'NOT EXISTS' ), array( 'key' => self::CHECKED, 'value' => self::key( $max ), 'compare' => '!=' ) ),
 		) );
 		if ( $cdn || ! Sidcraft_RankBoost_ImageCDN::available() ) { return $ids; }
 		SidCM_DB::prime( $ids );
