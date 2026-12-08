@@ -381,5 +381,7 @@ class Sidcraft_RankBoost_ImageOpt {
 		if ( $pages > 1 ) {
 			echo '<div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( (string) paginate_links( array( 'base' => add_query_arg( 'imgpage', '%#%', admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=imageopt' ) ), 'format' => '', 'total' => $pages, 'current' => $paged ) ) ) . '</div></div>';
 		}
+		echo '<p style="max-width:860px"><strong>' . esc_html__( 'What does “–” under “Converted copy” mean?', 'sidcraft-search-boost-suite' ) . '</strong> ' . esc_html__( 'That picture has no WebP or AVIF copy yet. To make the copies, choose WebP under “2. Use next-gen formats”, save, then press “Convert the next batch”. Press it again until no images are waiting.', 'sidcraft-search-boost-suite' ) . '</p>';
+		echo '<p class="description" style="max-width:860px">' . esc_html__( 'The dash stays for a GIF, WebP or AVIF file, which is not converted, and for a picture whose copy would not have been smaller.', 'sidcraft-search-boost-suite' ) . '</p>';
 	}
 }
