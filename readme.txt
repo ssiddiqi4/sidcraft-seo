@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.7.7
+Stable tag: 3.7.8
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -242,6 +242,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.7.8 =
+* Image Optimization: "Convert the next batch" and "Resize the next batch" now have an "Images per batch" dropdown, from 10 to 300 in steps of 10 (20 by default). Your choice is remembered. Bigger batches get more time to finish, so a slow server may still stop early; press the button again for the rest.
 
 = 3.7.7 =
 * Image Optimization: the list of heavy images now leaves out pictures that visitors already get as a smaller WebP or AVIF copy, says how many were left out, and shows under each picture why it is still listed (not optimized yet, recompressing did not make it smaller, or already recompressed and still over the size). PNG files rarely get smaller when recompressed; choosing WebP or AVIF in step 2 is what takes them off the list.

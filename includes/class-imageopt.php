@@ -231,15 +231,39 @@ class Sidcraft_RankBoost_ImageOpt {
 		exit;
 	}
 
-	/** Convert existing images for up to about 20 seconds; press again for the rest. */
+	const BATCH_OPT = 'sidcraft_rankboost_imageopt_batch';
+
+	/** Batch size picked on the screen: 10 to 300 in steps of 10 (default 20), remembered for next time. */
+	private static function batch_size( $save = false ) {
+		if ( $save && isset( $_POST['batch'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- guard() checked the nonce.
+			$n = max( 10, min( 300, 10 * (int) round( absint( wp_unslash( $_POST['batch'] ) ) / 10 ) ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- absint() cleans it.
+			update_option( self::BATCH_OPT, $n, false );
+			return $n;
+		}
+		$n = (int) get_option( self::BATCH_OPT, 20 );
+		return $n >= 10 && $n <= 300 ? $n : 20;
+	}
+
+	/** Dropdown of batch sizes, 10 to 300. */
+	private static function batch_picker() {
+		$cur = self::batch_size();
+		echo '<label for="sidcraft-batch">' . esc_html__( 'Images per batch:', 'sidcraft-search-boost-suite' ) . '</label> <select name="batch" id="sidcraft-batch">';
+		for ( $n = 10; $n <= 300; $n += 10 ) { echo '<option value="' . (int) $n . '"' . selected( $cur, $n, false ) . '>' . (int) $n . '</option>'; }
+		echo '</select> ';
+	}
+
+	/** Convert existing images, one batch of the chosen size; press again for the rest. */
 	public static function convert_batch() {
 		self::guard();
+		$size  = self::batch_size( true );
+		$limit = 20 + (int) ( $size * 1.2 );
+		if ( function_exists( 'set_time_limit' ) ) { @set_time_limit( $limit + 30 ); } // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- larger batches need more time.
 		$o     = self::all();
 		$count = 0;
 		$error = '';
 		if ( '' !== $o['format'] ) {
 			$start = time();
-			foreach ( array_slice( self::to_convert( $o ), 0, 100 ) as $id ) {
+			foreach ( array_slice( self::to_convert( $o ), 0, $size ) as $id ) {
 				if ( $o['cdn'] && Sidcraft_RankBoost_ImageCDN::items( $id ) ) {
 					$res = Sidcraft_RankBoost_ImageCDN::sync( $id, $o['format'] );
 					if ( is_wp_error( $res ) ) { $error = $res->get_error_message(); } else { $count++; update_post_meta( $id, self::DONE, $o['format'] ); }
@@ -247,7 +271,7 @@ class Sidcraft_RankBoost_ImageOpt {
 					self::convert( $id, $o['format'] );
 					$count++;
 				}
-				if ( time() - $start >= 20 ) { break; }
+				if ( time() - $start >= $limit ) { break; }
 			}
 		}
 		/* translators: 1: images processed 2: images still waiting */
@@ -255,18 +279,22 @@ class Sidcraft_RankBoost_ImageOpt {
 		self::back( '' === $error ? $msg : $msg . ' ' . $error );
 	}
 
-	/** Resize existing images for up to about 20 seconds; press again for the rest. */
+	/** Resize existing images, one batch of the chosen size; press again for the rest. */
 	public static function resize_batch() {
 		self::guard();
+		$size    = self::batch_size( true );
+		$limit   = 20 + (int) ( $size * 1.2 );
+		if ( function_exists( 'set_time_limit' ) ) { @set_time_limit( $limit + 30 ); } // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- larger batches need more time.
 		$o       = self::all();
 		$resized = 0;
+		$done    = 0;
 		$error   = '';
 		$start   = time();
 		foreach ( Sidcraft_RankBoost_ImageResize::waiting( $o['max_width'], $o['cdn'] ) as $id ) {
 			$res = Sidcraft_RankBoost_ImageResize::resize( $id, $o['max_width'], $o['cdn'] );
 			if ( is_wp_error( $res ) ) { $error = $res->get_error_message(); }
 			if ( 'resized' === $res ) { $resized++; }
-			if ( time() - $start >= 20 ) { break; }
+			if ( ++$done >= $size || time() - $start >= $limit ) { break; }
 		}
 		/* translators: 1: images resized 2: images still to check */
 		$msg = sprintf( __( '%1$d images resized, %2$d still to check.', 'sidcraft-search-boost-suite' ), $resized, count( Sidcraft_RankBoost_ImageResize::waiting( $o['max_width'], $o['cdn'] ) ) );
@@ -353,6 +381,7 @@ class Sidcraft_RankBoost_ImageOpt {
 			if ( $left ) {
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sidcraft_rankboost_imageopt">';
 				wp_nonce_field( self::NONCE );
+				self::batch_picker();
 				submit_button( __( 'Convert the next batch', 'sidcraft-search-boost-suite' ), 'secondary', 'submit', false );
 				echo '</form>';
 			}
@@ -364,6 +393,7 @@ class Sidcraft_RankBoost_ImageOpt {
 		if ( $sizing ) {
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sidcraft_rankboost_imageresize">';
 			wp_nonce_field( self::NONCE );
+			self::batch_picker();
 			submit_button( __( 'Resize the next batch', 'sidcraft-search-boost-suite' ), 'secondary', 'submit', false );
 			echo '</form>';
 		}
