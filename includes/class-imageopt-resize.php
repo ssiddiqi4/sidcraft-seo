@@ -119,7 +119,7 @@ class Sidcraft_RankBoost_ImageResize {
 	/** Pictures not yet checked against this width limit. */
 	public static function waiting( $max, $cdn ) {
 		$ids = get_posts( array(
-			'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png' ), 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true,
+			'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png' ), 'posts_per_page' => -1, 'fields' => 'ids', 'no_found_rows' => true, 'cache_results' => false, 'update_post_meta_cache' => false, 'update_post_term_cache' => false,
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- finds pictures not yet checked; only on this screen.
 			'meta_query' => array( 'relation' => 'OR', array( 'key' => self::CHECKED, 'compare' => 'NOT EXISTS' ), array( 'key' => self::CHECKED, 'value' => self::key( $max ), 'compare' => '!=' ) ),
 		) );

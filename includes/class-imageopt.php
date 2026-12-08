@@ -272,6 +272,7 @@ class Sidcraft_RankBoost_ImageOpt {
 				} else {
 					self::convert( $id, $o['format'] );
 					$done++;
+					if ( get_post_meta( $id, self::DONE, true ) !== $o['format'] ) { $error = __( 'The result for a picture could not be saved in the database, so it will come back as waiting.', 'sidcraft-search-boost-suite' ); }
 				}
 			}
 			$left = count( self::to_convert( $o ) );
@@ -300,7 +301,7 @@ class Sidcraft_RankBoost_ImageOpt {
 			'step'  => self::STEP,
 			't'     => array(
 				'running' => __( 'Working: %1$d of %2$d done (%3$d left)…', 'sidcraft-search-boost-suite' ),
-				'finished' => __( 'Finished. Nothing is waiting.', 'sidcraft-search-boost-suite' ),
+				'finished' => __( 'Finished. Nothing is waiting. Reloading the page to show the result…', 'sidcraft-search-boost-suite' ),
 				'stopped'  => __( 'Stopped. %d still waiting; press the button to continue.', 'sidcraft-search-boost-suite' ),
 				'stuck'    => __( 'Stopped: the same pictures keep failing (%d left). Check the notice below, then try again.', 'sidcraft-search-boost-suite' ),
 				'server'   => __( 'The server did not answer (error %s). Waiting a little, then trying again…', 'sidcraft-search-boost-suite' ),
@@ -334,7 +335,7 @@ class Sidcraft_RankBoost_ImageOpt {
 							fails = 0; left = j.data.left;
 							var d = Math.max(0, total - left); fill.style.width = (total ? Math.min(100, d * 100 / total) : 100) + '%';
 							msg.textContent = f(C.t.running, d, total, left) + (j.data.error ? ' ' + j.data.error : '');
-							if (left === 0) { fill.style.width = '100%'; return end(C.t.finished); }
+							if (left === 0) { fill.style.width = '100%'; end(C.t.finished); setTimeout(function(){ location.reload(); }, 1500); return; }
 							same = (left === last) ? same + 1 : 0; last = left;
 							if (same >= 3) { return end(f(C.t.stuck, left)); }
 							setTimeout(next, 800);
@@ -418,7 +419,7 @@ class Sidcraft_RankBoost_ImageOpt {
 
 	private static function waiting( $format, $limit ) {
 		return get_posts( array(
-			'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png' ), 'posts_per_page' => $limit, 'fields' => 'ids', 'no_found_rows' => true,
+			'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png' ), 'posts_per_page' => $limit, 'fields' => 'ids', 'no_found_rows' => true, 'cache_results' => false, 'update_post_meta_cache' => false, 'update_post_term_cache' => false,
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- finds images without a copy yet; only on this screen.
 			'meta_query' => array( 'relation' => 'OR', array( 'key' => self::DONE, 'compare' => 'NOT EXISTS' ), array( 'key' => self::DONE, 'value' => $format, 'compare' => '!=' ) ),
 		) );
