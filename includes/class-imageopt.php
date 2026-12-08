@@ -244,6 +244,11 @@ class Sidcraft_RankBoost_ImageOpt {
 		return $n >= 10 && $n <= 300 ? $n : 20;
 	}
 
+	/** Red warning shown under each batch button. */
+	private static function batch_warning() {
+		echo '<p style="color:#d63638;font-weight:600;max-width:860px;margin-top:10px">' . esc_html__( 'WARNING: Run small batches unless your server has plenty of resources. A batch that is too large can make your server give a 500 or 504 error. If that happens, choose a smaller number.', 'sidcraft-search-boost-suite' ) . '</p>';
+	}
+
 	/** Dropdown of batch sizes, 10 to 300. */
 	private static function batch_picker() {
 		$cur = self::batch_size();
@@ -383,6 +388,7 @@ class Sidcraft_RankBoost_ImageOpt {
 				wp_nonce_field( self::NONCE );
 				self::batch_picker();
 				submit_button( __( 'Convert the next batch', 'sidcraft-search-boost-suite' ), 'secondary', 'submit', false );
+				self::batch_warning();
 				echo '</form>';
 			}
 		}
@@ -395,6 +401,7 @@ class Sidcraft_RankBoost_ImageOpt {
 			wp_nonce_field( self::NONCE );
 			self::batch_picker();
 			submit_button( __( 'Resize the next batch', 'sidcraft-search-boost-suite' ), 'secondary', 'submit', false );
+			self::batch_warning();
 			echo '</form>';
 		}
 		echo '</div>';

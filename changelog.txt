@@ -1,7 +1,7 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
 = 3.7.8 =
-* Image Optimization: "Convert the next batch" and "Resize the next batch" now have an "Images per batch" dropdown, from 10 to 300 in steps of 10 (20 by default). Your choice is remembered. Bigger batches get more time to finish, so a slow server may still stop early; press the button again for the rest.
+* Image Optimization: "Convert the next batch" and "Resize the next batch" now have an "Images per batch" dropdown, from 10 to 300 in steps of 10 (20 by default). Your choice is remembered. Bigger batches get more time to finish, so a slow server may still stop early; press the button again for the rest. A red warning under each button says to run small batches unless the server has plenty of resources, because a batch that is too large can cause a 500 or 504 error.
 
 = 3.7.7 =
 * Image Optimization: the list of heavy images now leaves out pictures that visitors already get as a smaller WebP or AVIF copy, says how many were left out, and shows under each picture why it is still listed (not optimized yet, recompressing did not make it smaller, or already recompressed and still over the size). PNG files rarely get smaller when recompressed; choosing WebP or AVIF in step 2 is what takes them off the list.
