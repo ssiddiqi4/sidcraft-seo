@@ -47,6 +47,7 @@ class Sidcraft_RankBoost_ImageOpt {
 		if ( '' !== $o['format'] && $o['cdn'] ) { add_action( 'sidcm_offloaded', array( __CLASS__, 'on_offloaded' ), 10, 2 ); }
 		Sidcraft_RankBoost_ImageResize::init();
 		add_action( 'delete_attachment', array( __CLASS__, 'delete_copies' ) );
+		Sidcraft_RankBoost_ImageRename::init();
 		if ( is_admin() ) {
 			add_action( 'admin_init', function () { register_setting( 'sidcraft_rankboost_imageopt_group', self::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( __CLASS__, 'sanitize' ), 'default' => self::defaults() ) ); } );
 			add_action( 'admin_post_sidcraft_rankboost_imageopt', array( __CLASS__, 'convert_batch' ) );
@@ -288,7 +289,7 @@ class Sidcraft_RankBoost_ImageOpt {
 		echo '<p>' . esc_html__( 'Images are often the largest part of a page. Smaller files download faster, especially on phones, and a faster main image improves Largest Contentful Paint, one of Google’s Core Web Vitals. Page experience is one of the things Google looks at; helpful content still matters most.', 'sidcraft-search-boost-suite' ) . '</p>';
 		echo '<p>' . esc_html__( 'Descriptive file names and alt text tell search engines and screen readers what a picture shows, which helps it appear in image search.', 'sidcraft-search-boost-suite' ) . '</p>';
 		if ( ! current_user_can( 'manage_options' ) ) { echo '</div>'; return; }
-		echo '<p class="description">' . esc_html__( 'Every option is off until you switch it on. Your original images are never overwritten or deleted.', 'sidcraft-search-boost-suite' ) . '</p>';
+		echo '<p class="description">' . esc_html__( 'Every option is off until you switch it on. Your original images are never overwritten or deleted; renaming a picture further down moves it to the new name.', 'sidcraft-search-boost-suite' ) . '</p>';
 
 		echo '<form method="post" action="options.php">';
 		settings_fields( 'sidcraft_rankboost_imageopt_group' );
@@ -349,26 +350,36 @@ class Sidcraft_RankBoost_ImageOpt {
 			submit_button( __( 'Resize the next batch', 'sidcraft-search-boost-suite' ), 'secondary', 'submit', false );
 			echo '</form>';
 		}
-		self::report( $o['format'] );
 		echo '</div>';
+		self::report( $o['format'] );
 	}
 
-	/** Images whose full-size file is over 500 KB. */
+	/** Images whose full-size file is over 500 KB, 20 to a page, with where each is used. */
 	private static function report( $format ) {
-		$ids  = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif' ), 'posts_per_page' => 500, 'fields' => 'ids', 'no_found_rows' => true ) );
-		$rows = '';
+		$ids = get_posts( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif' ), 'posts_per_page' => 500, 'fields' => 'ids', 'no_found_rows' => true ) );
+		$big = array();
 		foreach ( $ids as $id ) {
 			$file = get_attached_file( $id );
-			if ( ! $file || ! file_exists( $file ) || filesize( $file ) <= self::LIMIT ) { continue; }
-			$meta = wp_get_attachment_metadata( $id );
-			$copy = '' !== $format && file_exists( $file . '.' . $format ) ? size_format( filesize( $file . '.' . $format ) ) : '–';
-			$rows .= '<tr><td><a href="' . esc_url( (string) get_edit_post_link( $id, 'raw' ) ) . '">' . esc_html( wp_basename( $file ) ) . '</a></td><td>' . esc_html( size_format( filesize( $file ) ) ) . '</td><td>' . esc_html( ! empty( $meta['width'] ) ? $meta['width'] . ' × ' . $meta['height'] : '–' ) . '</td><td>' . esc_html( $copy ) . '</td></tr>';
+			if ( $file && file_exists( $file ) && filesize( $file ) > self::LIMIT ) { $big[ $id ] = $file; }
 		}
 		echo '<h3>' . esc_html__( 'Images over 500 KB', 'sidcraft-search-boost-suite' ) . '</h3>';
-		if ( '' === $rows ) {
+		if ( ! $big ) {
 			echo '<p>' . esc_html__( 'None among the 500 most recent images stored on this site.', 'sidcraft-search-boost-suite' ) . '</p>';
 			return;
 		}
-		echo '<p>' . esc_html__( 'Checked: the 500 most recent images stored on this site.', 'sidcraft-search-boost-suite' ) . '</p><table class="widefat striped"><thead><tr><th>' . esc_html__( 'File', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Size', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Pixels', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Converted copy', 'sidcraft-search-boost-suite' ) . '</th></tr></thead><tbody>' . $rows . '</tbody></table>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- rows built from escaped parts.
+		$pages = (int) ceil( count( $big ) / 20 );
+		$paged = isset( $_GET['imgpage'] ) ? max( 1, min( $pages, (int) $_GET['imgpage'] ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification -- display only.
+		/* translators: %d: number of images */
+		echo '<p>' . esc_html( sprintf( __( '%d found among the 500 most recent images stored on this site.', 'sidcraft-search-boost-suite' ), count( $big ) ) ) . ' ' . esc_html__( 'Renaming a picture updates its address on your pages and redirects the old address. Back up your site before renaming many pictures.', 'sidcraft-search-boost-suite' ) . '</p>';
+		echo '<table class="widefat striped"><thead><tr><th>' . esc_html__( 'File', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Size', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Pixels', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Converted copy', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Used on', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Name and alt text', 'sidcraft-search-boost-suite' ) . '</th></tr></thead><tbody>';
+		foreach ( array_slice( $big, ( $paged - 1 ) * 20, 20, true ) as $id => $file ) {
+			$meta = wp_get_attachment_metadata( $id );
+			$copy = '' !== $format && file_exists( $file . '.' . $format ) ? size_format( filesize( $file . '.' . $format ) ) : '–';
+			echo '<tr><td style="word-break:break-all"><a href="' . esc_url( (string) get_edit_post_link( $id, 'raw' ) ) . '">' . esc_html( wp_basename( $file ) ) . '</a></td><td>' . esc_html( size_format( filesize( $file ) ) ) . '</td><td>' . esc_html( ! empty( $meta['width'] ) ? $meta['width'] . ' × ' . $meta['height'] : '–' ) . '</td><td>' . esc_html( $copy ) . '</td><td>' . Sidcraft_RankBoost_ImageRename::used_cell( $id ) . '</td><td>' . Sidcraft_RankBoost_ImageRename::form( $id, $paged ) . '</td></tr>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- both cells escape their parts.
+		}
+		echo '</tbody></table>';
+		if ( $pages > 1 ) {
+			echo '<div class="tablenav"><div class="tablenav-pages">' . wp_kses_post( (string) paginate_links( array( 'base' => add_query_arg( 'imgpage', '%#%', admin_url( 'admin.php?page=sidcraft-search-boost-suite&tab=imageopt' ) ), 'format' => '', 'total' => $pages, 'current' => $paged ) ) ) . '</div></div>';
+		}
 	}
 }
