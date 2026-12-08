@@ -65,6 +65,7 @@ class Sidcraft_RankBoost_ImageOpt {
 			add_action( 'admin_init', function () { register_setting( 'sidcraft_rankboost_imageopt_group', self::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( __CLASS__, 'sanitize' ), 'default' => self::defaults() ) ); } );
 			add_action( 'admin_post_sidcraft_rankboost_imageopt', array( __CLASS__, 'convert_batch' ) );
 			add_action( 'admin_post_sidcraft_rankboost_imageresize', array( __CLASS__, 'resize_batch' ) );
+			add_action( 'wp_ajax_sidcraft_rankboost_imagestep', array( __CLASS__, 'ajax_step' ) );
 			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['imageopt'] = __( 'Image Optimization', 'sidcraft-search-boost-suite' ); return $t; } );
 			add_action( 'sidcraft_rankboost_render_tab_imageopt', array( __CLASS__, 'render_tab' ) );
 		}
@@ -244,6 +245,115 @@ class Sidcraft_RankBoost_ImageOpt {
 		return $n >= 10 && $n <= 300 ? $n : 20;
 	}
 
+	const STEP = 10; // Pictures per request in the progress-bar runner, small enough for a modest server.
+
+	/** One small step of the progress-bar runner: handles up to 10 pictures and reports how many are left. */
+	public static function ajax_step() {
+		if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( array( 'message' => __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ), 403 ); }
+		check_ajax_referer( self::NONCE, 'nonce' );
+		if ( function_exists( 'set_time_limit' ) ) { @set_time_limit( 60 ); } // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged, Squiz.PHP.DiscouragedFunctions.Discouraged -- ten pictures need a little time.
+		$kind  = isset( $_POST['kind'] ) && 'resize' === $_POST['kind'] ? 'resize' : 'convert'; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- checked above; compared with a fixed word.
+		$o     = self::all();
+		$done  = 0;
+		$error = '';
+		if ( 'resize' === $kind ) {
+			$ids = array_slice( Sidcraft_RankBoost_ImageResize::waiting( $o['max_width'], $o['cdn'] ), 0, self::STEP );
+			foreach ( $ids as $id ) {
+				$res = Sidcraft_RankBoost_ImageResize::resize( $id, $o['max_width'], $o['cdn'] );
+				if ( is_wp_error( $res ) ) { $error = $res->get_error_message(); } else { $done++; }
+			}
+			$left = count( Sidcraft_RankBoost_ImageResize::waiting( $o['max_width'], $o['cdn'] ) );
+		} else {
+			if ( '' === $o['format'] ) { wp_send_json_error( array( 'message' => __( 'Choose WebP or AVIF in step 2 and save first.', 'sidcraft-search-boost-suite' ) ) ); }
+			foreach ( array_slice( self::to_convert( $o ), 0, self::STEP ) as $id ) {
+				if ( $o['cdn'] && Sidcraft_RankBoost_ImageCDN::items( $id ) ) {
+					$res = Sidcraft_RankBoost_ImageCDN::sync( $id, $o['format'] );
+					if ( is_wp_error( $res ) ) { $error = $res->get_error_message(); } else { $done++; update_post_meta( $id, self::DONE, $o['format'] ); }
+				} else {
+					self::convert( $id, $o['format'] );
+					$done++;
+				}
+			}
+			$left = count( self::to_convert( $o ) );
+		}
+		wp_send_json_success( array( 'done' => $done, 'left' => $left, 'error' => $error ) );
+	}
+
+	/** Progress bar that works through the library ten pictures at a time. */
+	private static function runner( $kind, $label, $left ) {
+		$id = 'sidcraft-run-' . $kind;
+		echo '<div id="' . esc_attr( $id ) . '" class="sidcraft-run" data-kind="' . esc_attr( $kind ) . '" data-left="' . (int) $left . '" style="margin:10px 0;max-width:860px">';
+		echo '<button type="button" class="button button-primary sidcraft-run-go">' . esc_html( $label ) . '</button> ';
+		echo '<button type="button" class="button sidcraft-run-stop" style="display:none">' . esc_html__( 'Stop', 'sidcraft-search-boost-suite' ) . '</button>';
+		echo '<div class="sidcraft-run-bar" style="display:none;margin-top:8px;height:18px;background:#dcdcde;border-radius:3px;overflow:hidden"><div style="height:100%;width:0;background:#2271b1;transition:width .3s"></div></div>';
+		echo '<p class="sidcraft-run-msg" aria-live="polite" style="margin:6px 0 0"></p></div>';
+		self::runner_script();
+	}
+
+	private static function runner_script() {
+		static $once = false;
+		if ( $once ) { return; }
+		$once = true;
+		$cfg  = wp_json_encode( array(
+			'url'   => admin_url( 'admin-ajax.php' ),
+			'nonce' => wp_create_nonce( self::NONCE ),
+			'step'  => self::STEP,
+			't'     => array(
+				'running' => __( 'Working: %1$d of %2$d done (%3$d left)…', 'sidcraft-search-boost-suite' ),
+				'finished' => __( 'Finished. Nothing is waiting.', 'sidcraft-search-boost-suite' ),
+				'stopped'  => __( 'Stopped. %d still waiting; press the button to continue.', 'sidcraft-search-boost-suite' ),
+				'stuck'    => __( 'Stopped: the same pictures keep failing (%d left). Check the notice below, then try again.', 'sidcraft-search-boost-suite' ),
+				'server'   => __( 'The server did not answer (error %s). Waiting a little, then trying again…', 'sidcraft-search-boost-suite' ),
+				'giveup'   => __( 'Stopped after repeated server errors. Wait a minute and press the button to continue.', 'sidcraft-search-boost-suite' ),
+			),
+		) );
+		?>
+		<script>
+		(function(){
+			var C = <?php echo $cfg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_json_encode output. ?>;
+			function f(t){ var a = Array.prototype.slice.call(arguments,1), i = 0; return t.replace(/%(\d\$)?[ds]/g, function(){ return a[i++]; }); }
+			document.querySelectorAll('.sidcraft-run').forEach(function(box){
+				var go = box.querySelector('.sidcraft-run-go'), stop = box.querySelector('.sidcraft-run-stop'),
+					bar = box.querySelector('.sidcraft-run-bar'), fill = bar.firstChild, msg = box.querySelector('.sidcraft-run-msg'),
+					kind = box.getAttribute('data-kind'), halt = false;
+				function ui(on){ go.style.display = on ? 'none' : ''; stop.style.display = on ? '' : 'none'; bar.style.display = 'block'; }
+				stop.addEventListener('click', function(){ halt = true; stop.disabled = true; });
+				go.addEventListener('click', function(){
+					var total = parseInt(box.getAttribute('data-left'), 10) || 0, left = total, fails = 0, same = 0, last = -1;
+					halt = false; stop.disabled = false; ui(true);
+					function end(text){ ui(false); msg.textContent = text; go.disabled = left === 0; }
+					function next(){
+						if (halt) { return end(f(C.t.stopped, left)); }
+						var fd = new FormData();
+						fd.append('action', 'sidcraft_rankboost_imagestep'); fd.append('nonce', C.nonce); fd.append('kind', kind);
+						fetch(C.url, { method: 'POST', credentials: 'same-origin', body: fd }).then(function(r){
+							if (!r.ok) { throw { code: r.status }; }
+							return r.json();
+						}).then(function(j){
+							if (!j || !j.success) { throw { code: 0, text: j && j.data && j.data.message }; }
+							fails = 0; left = j.data.left;
+							var d = Math.max(0, total - left); fill.style.width = (total ? Math.min(100, d * 100 / total) : 100) + '%';
+							msg.textContent = f(C.t.running, d, total, left) + (j.data.error ? ' ' + j.data.error : '');
+							if (left === 0) { fill.style.width = '100%'; return end(C.t.finished); }
+							same = (left === last) ? same + 1 : 0; last = left;
+							if (same >= 3) { return end(f(C.t.stuck, left)); }
+							setTimeout(next, 800);
+						}).catch(function(e){
+							if (e && e.text) { return end(e.text); }
+							fails++;
+							if (fails >= 5) { return end(C.t.giveup); }
+							msg.textContent = f(C.t.server, (e && e.code) || 'network');
+							setTimeout(next, 3000 * fails);
+						});
+					}
+					next();
+				});
+			});
+		})();
+		</script>
+		<?php
+	}
+
 	/** Red warning shown under each batch button. */
 	private static function batch_warning() {
 		echo '<p style="color:#d63638;font-weight:600;max-width:860px;margin-top:10px">' . esc_html__( 'WARNING: Run small batches unless your server has plenty of resources. A batch that is too large can make your server give a 500 or 504 error. If that happens, choose a smaller number.', 'sidcraft-search-boost-suite' ) . '</p>';
@@ -384,6 +494,8 @@ class Sidcraft_RankBoost_ImageOpt {
 			/* translators: %d: number of images */
 			echo '<p>' . esc_html( sprintf( __( '%d JPEG and PNG images have not been processed yet.', 'sidcraft-search-boost-suite' ), $left ) ) . '</p>';
 			if ( $left ) {
+				self::runner( 'convert', __( 'Convert all, 10 at a time (progress bar)', 'sidcraft-search-boost-suite' ), $left );
+				echo '<p class="description">' . esc_html__( 'Or run one batch of your own size:', 'sidcraft-search-boost-suite' ) . '</p>';
 				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sidcraft_rankboost_imageopt">';
 				wp_nonce_field( self::NONCE );
 				self::batch_picker();
@@ -397,6 +509,8 @@ class Sidcraft_RankBoost_ImageOpt {
 		/* translators: 1: number of images 2: width limit in pixels 3: file size limit, for example 500 KB */
 		echo '<p>' . esc_html( sprintf( __( '%1$d JPEG and PNG images have not been checked against the %2$d pixel limit and the %3$s size limit above. Larger ones get a smaller copy that is shown instead; the original file is kept, so this uses more storage, not less.', 'sidcraft-search-boost-suite' ), $sizing, $o['max_width'], size_format( self::limit() ) ) ) . '</p>';
 		if ( $sizing ) {
+			self::runner( 'resize', __( 'Resize all, 10 at a time (progress bar)', 'sidcraft-search-boost-suite' ), $sizing );
+			echo '<p class="description">' . esc_html__( 'Or run one batch of your own size:', 'sidcraft-search-boost-suite' ) . '</p>';
 			echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sidcraft_rankboost_imageresize">';
 			wp_nonce_field( self::NONCE );
 			self::batch_picker();
