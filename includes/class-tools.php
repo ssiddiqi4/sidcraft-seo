@@ -277,14 +277,21 @@ class Sidcraft_RankBoost_Tools {
 	public static function render_trends() {
 		$geo = isset( $_GET['geo'] ) ? strtoupper( sanitize_key( wp_unslash( $_GET['geo'] ) ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display only; checked against a list.
 		$cs = self::countries(); if ( ! isset( $cs[ $geo ] ) ) { $loc = strtoupper( substr( (string) get_locale(), 3, 2 ) ); $geo = isset( $cs[ $loc ] ) ? $loc : 'US'; }
-		echo '<p style="max-width:860px">' . esc_html__( 'See what people are searching for right now, and compare how interest in your phrases changes over time. Google offers no official data feed for this, so the numbers come from the public Google Trends pages and nothing from your site is sent.', 'sidcraft-search-boost-suite' ) . '</p>';
+		echo '<p style="max-width:860px">' . esc_html__( 'See what people are searching for right now, and compare how interest in your phrases changes over time. Google offers no official data feed for this, so the numbers come from the public Google Trends pages. Nothing is sent to Google until you press a button; then Google can see your server’s IP address and the country you chose, and nothing else from your site.', 'sidcraft-search-boost-suite' ) . '</p>';
 		echo '<h2>' . esc_html__( 'Compare phrases', 'sidcraft-search-boost-suite' ) . '</h2>';
 		echo '<form method="get" action="https://trends.google.com/trends/explore" target="_blank" rel="noopener"><p><input type="text" name="q" class="regular-text" maxlength="200" placeholder="' . esc_attr__( 'up to 5 phrases, separated by commas', 'sidcraft-search-boost-suite' ) . '"> ';
 		echo '<select name="geo"><option value="">' . esc_html__( 'Worldwide', 'sidcraft-search-boost-suite' ) . '</option>'; foreach ( $cs as $c => $n ) { echo '<option value="' . esc_attr( $c ) . '" ' . selected( $geo, $c, false ) . '>' . esc_html( $n ) . '</option>'; } echo '</select> ';
 		echo '<select name="date"><option value="today 12-m">' . esc_html__( 'Past 12 months', 'sidcraft-search-boost-suite' ) . '</option><option value="today 3-m">' . esc_html__( 'Past 90 days', 'sidcraft-search-boost-suite' ) . '</option><option value="now 7-d">' . esc_html__( 'Past 7 days', 'sidcraft-search-boost-suite' ) . '</option><option value="today 5-y">' . esc_html__( 'Past 5 years', 'sidcraft-search-boost-suite' ) . '</option></select> ';
 		echo '<button class="button button-primary">' . esc_html__( 'Open in Google Trends', 'sidcraft-search-boost-suite' ) . '</button></p></form>';
-		echo '<h2>' . esc_html__( 'Trending now', 'sidcraft-search-boost-suite' ) . '</h2><form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="sidcraft-search-boost-suite"><input type="hidden" name="tab" value="trends"><select name="geo">';
+		echo '<h2>' . esc_html__( 'Trending now', 'sidcraft-search-boost-suite' ) . '</h2><form method="get" action="' . esc_url( admin_url( 'admin.php' ) ) . '"><input type="hidden" name="page" value="sidcraft-search-boost-suite"><input type="hidden" name="tab" value="trends"><input type="hidden" name="show" value="1"><input type="hidden" name="_wpnonce" value="' . esc_attr( wp_create_nonce( 'sidcraft_rankboost_trends' ) ) . '"><select name="geo">';
 		foreach ( $cs as $c => $n ) { echo '<option value="' . esc_attr( $c ) . '" ' . selected( $geo, $c, false ) . '>' . esc_html( $n ) . '</option>'; } echo '</select> <button class="button">' . esc_html__( 'Show', 'sidcraft-search-boost-suite' ) . '</button></form>';
+		// Nothing is sent to Google until the owner presses the button (or a list from an earlier press is still saved here).
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- the nonce is checked on the next line.
+		$asked = isset( $_GET['show'], $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'sidcraft_rankboost_trends' );
+		if ( ! $asked && ! is_array( get_transient( 'sidcraft_rankboost_trends_' . $geo ) ) ) {
+			echo '<p style="max-width:700px"><em>' . esc_html__( 'The list is not loaded until you press Show. Pressing it contacts Google (trends.google.com): Google can see your server’s IP address and the country you chose. Nothing else from your site is sent.', 'sidcraft-search-boost-suite' ) . '</em></p>';
+			return;
+		}
 		$l = self::trends_list( $geo );
 		if ( is_wp_error( $l ) ) { echo '<p><em>' . esc_html( $l->get_error_message() ) . '</em></p>'; return; }
 		echo '<table class="widefat striped" style="max-width:700px;margin-top:10px"><thead><tr><th>' . esc_html__( 'Search', 'sidcraft-search-boost-suite' ) . '</th><th>' . esc_html__( 'Searches (about)', 'sidcraft-search-boost-suite' ) . '</th><th></th></tr></thead><tbody>';

@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.8.0
+Stable tag: 3.8.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -245,6 +245,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.8.1 =
+* Review fixes: the Google Trends list is no longer loaded when you open the tab; it is requested only after you press Show, with a note that Google can see your server's IP address and chosen country. "Also write llms.txt as a real file" (and `wp sidcraft-seo llms`) no longer overwrites a llms.txt that this plugin did not write unless you tick "Replace it" (or pass --replace), and then keeps a private copy first. The free-text ".htaccess extra lines" box is removed; only the plugin's own gzip and browser-cache lines are written. The readme now lists Google Trends and PageSpeed Insights.
 
 = 3.8.0 =
 * New: Page Quality (Search Boost Suite > Page Quality). Every page with at least 5 measured visits gets a score from 0 to 100 (Good, Fair or Low) from real reading: active time (the clock stops after 30 seconds without a scroll, tap, key or mouse move), how far down the article was read, quick exits (under 15 seconds without going on) and click-through to another page. Robots are never counted and recent visits weigh more. The table joins each page with Google Search Console clicks, impressions and position, and can be filtered, sorted and downloaded as CSV.

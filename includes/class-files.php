@@ -15,7 +15,7 @@ class Sidcraft_RankBoost_Files {
 			'robots_mode' => 'auto', 'robots_text' => '', 'ai' => array(),
 			'llms_on' => 0, 'llms_intro' => '', 'llms_pages' => '', 'llms_posts' => 10, 'llms_file' => 0,
 			'feed_credit' => 0, 'feed_thumb' => 0, 'feed_noindex' => 1, 'feed_comments_off' => 0, 'feed_archives_off' => 0, 'feed_delay' => 0,
-			'ht_gzip' => 0, 'ht_cache' => 0, 'ht_custom' => '',
+			'ht_gzip' => 0, 'ht_cache' => 0,
 		);
 	}
 
@@ -50,7 +50,6 @@ class Sidcraft_RankBoost_Files {
 		$lp = array(); foreach ( preg_split( '/\R/', (string) ( $in['llms_pages'] ?? '' ) ) as $l ) { $l = trim( $l ); if ( '' !== $l && count( $lp ) < 40 ) { $lp[] = ctype_digit( $l ) ? $l : esc_url_raw( $l ); } } $o['llms_pages'] = implode( "\n", array_filter( $lp ) );
 		$o['llms_posts'] = max( 0, min( 50, (int) ( $in['llms_posts'] ?? 10 ) ) );
 		$o['feed_delay'] = max( 0, min( 1440, (int) ( $in['feed_delay'] ?? 0 ) ) );
-		$o['ht_custom'] = substr( trim( str_replace( array( "\r", "\0" ), '', wp_strip_all_tags( (string) ( $in['ht_custom'] ?? '' ) ) ) ), 0, 4000 );
 		return $o;
 	}
 
@@ -123,6 +122,34 @@ class Sidcraft_RankBoost_Files {
 		return $t;
 	}
 
+	const LLMS_MARK = '<!-- written by sidcraft-search-boost-suite -->';
+
+	public static function llms_path() { require_once ABSPATH . 'wp-admin/includes/file.php'; return trailingslashit( get_home_path() ) . 'llms.txt'; }
+
+	/**
+	 * Write llms.txt as a real file in the site folder. A file that this plugin did not write is never touched unless the owner
+	 * has explicitly asked to replace it, and then a copy is kept first. Returns array( written (bool), message ).
+	 */
+	public static function write_llms_file( $replace = false ) {
+		$f = self::llms_path();
+		delete_transient( 'sidcraft_rankboost_llms' );
+		if ( file_exists( $f ) ) {
+			$cur = (string) file_get_contents( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own check of a local file.
+			if ( false === strpos( $cur, self::LLMS_MARK ) ) {
+				if ( ! $replace ) { return array( false, __( 'A file named llms.txt already exists in the site folder and was not written by this plugin, so it was left alone. Tick “Replace it” if you want it replaced; a copy is kept first.', 'sidcraft-search-boost-suite' ) ); }
+				$up  = wp_upload_dir(); $dir = trailingslashit( $up['basedir'] ) . 'sidcraft-search-boost-suite/';
+				wp_mkdir_p( $dir );
+				file_put_contents( $dir . 'index.php', "<?php\n// Silence." ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- keeps the folder from being listed.
+				file_put_contents( $dir . '.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- keeps the copy private.
+				if ( false === file_put_contents( $dir . 'llms-' . gmdate( 'Ymd-His' ) . '.bak.php', "<?php exit; ?>\n" . $cur ) ) { return array( false, __( 'The existing llms.txt could not be copied first, so it was left alone.', 'sidcraft-search-boost-suite' ) ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a private copy in the uploads folder.
+			}
+		} elseif ( ! wp_is_writable( dirname( $f ) ) ) {
+			return array( false, __( 'The site folder is not writable. llms.txt is still served automatically.', 'sidcraft-search-boost-suite' ) );
+		}
+		if ( false === file_put_contents( $f, rtrim( self::llms_text() ) . "\n\n" . self::LLMS_MARK . "\n" ) ) { return array( false, __( 'The site folder is not writable. llms.txt is still served automatically.', 'sidcraft-search-boost-suite' ) ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a public text file in the site folder, written only on request.
+		return array( true, __( 'llms.txt written to the site folder.', 'sidcraft-search-boost-suite' ) );
+	}
+
 	public static function serve_llms() {
 		if ( ! self::on( 'llms_on' ) ) { return; }
 		$path = isset( $_SERVER['REQUEST_URI'] ) ? (string) wp_parse_url( esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ), PHP_URL_PATH ) : '';
@@ -142,7 +169,6 @@ class Sidcraft_RankBoost_Files {
 		$s = self::all(); $l = array();
 		if ( $s['ht_gzip'] ) { $l = array_merge( $l, array( '<IfModule mod_deflate.c>', 'AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml application/javascript application/json application/xml image/svg+xml', '</IfModule>' ) ); }
 		if ( $s['ht_cache'] ) { $l = array_merge( $l, array( '<IfModule mod_expires.c>', 'ExpiresActive On', 'ExpiresByType image/jpeg "access plus 1 year"', 'ExpiresByType image/png "access plus 1 year"', 'ExpiresByType image/webp "access plus 1 year"', 'ExpiresByType image/avif "access plus 1 year"', 'ExpiresByType image/svg+xml "access plus 1 month"', 'ExpiresByType text/css "access plus 1 month"', 'ExpiresByType application/javascript "access plus 1 month"', 'ExpiresByType font/woff2 "access plus 1 year"', '</IfModule>' ) ); }
-		if ( '' !== trim( $s['ht_custom'] ) ) { foreach ( preg_split( '/\n/', $s['ht_custom'] ) as $x ) { $x = trim( $x ); if ( '' !== $x && ! preg_match( '/php_value|php_flag|<\?|AddHandler|SetHandler|auth(user|group)file|require\s+all\s+denied\s*$/i', $x ) ) { $l[] = $x; } } }
 		return $l;
 	}
 
@@ -206,8 +232,8 @@ class Sidcraft_RankBoost_Files {
 			case 'ht_remove': $e = self::ht_apply( true ); $msg = '' === $e ? __( 'The Search Boost Suite lines were removed from .htaccess.', 'sidcraft-search-boost-suite' ) : $e; break;
 			case 'sync_bv': $r = self::sync_botvanguard(); $msg = $r ? ( 'allow' === $r ? __( 'AI crawlers are set to “allowed”, like in BotVanguard.', 'sidcraft-search-boost-suite' ) : __( 'AI crawlers are set to “blocked”, like in BotVanguard.', 'sidcraft-search-boost-suite' ) ) : __( 'BotVanguard is not active.', 'sidcraft-search-boost-suite' ); break;
 			case 'llms_file':
-				$f = trailingslashit( get_home_path() ) . 'llms.txt'; delete_transient( 'sidcraft_rankboost_llms' );
-				$msg = false !== file_put_contents( $f, self::llms_text() ) ? __( 'llms.txt written to the site folder.', 'sidcraft-search-boost-suite' ) : __( 'The site folder is not writable. llms.txt is still served automatically.', 'sidcraft-search-boost-suite' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a public text file in the site folder.
+				$r = self::write_llms_file( ! empty( $_POST['replace'] ) ); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce was checked above.
+				$msg = $r[1];
 				break;
 		}
 		set_transient( 'sidcraft_rankboost_files_msg', $msg, 60 );
@@ -251,12 +277,15 @@ class Sidcraft_RankBoost_Files {
 		else {
 			echo '<p style="max-width:820px">' . esc_html__( 'Only the lines between the Search Boost Suite markers are ever touched. After a change the plugin loads your home page; if the server stops answering, the old file is put back at once. A copy of the file is also kept before every change.', 'sidcraft-search-boost-suite' ) . '</p>';
 			echo wp_kses( $chk( 'ht_gzip', __( 'Compress text files (gzip / deflate)', 'sidcraft-search-boost-suite' ) ) . $chk( 'ht_cache', __( 'Let browsers keep images, CSS, JavaScript and fonts for a long time', 'sidcraft-search-boost-suite' ) ), $kses );
-			echo '<p>' . esc_html__( 'Extra lines (advanced; PHP and handler directives are refused)', 'sidcraft-search-boost-suite' ) . '<br><textarea name="' . $n . '[ht_custom]" rows="4" class="large-text code">' . esc_textarea( $s['ht_custom'] ) . '</textarea></p>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		}
 		submit_button();
 		echo '</form>';
 		if ( self::ht_supported() ) { self::btn( 'ht_apply', __( 'Write the saved choices to .htaccess now', 'sidcraft-search-boost-suite' ), 'button' ); self::btn( 'ht_remove', __( 'Remove the Search Boost Suite lines', 'sidcraft-search-boost-suite' ), 'button', __( 'Remove the lines from .htaccess?', 'sidcraft-search-boost-suite' ) ); }
 		if ( class_exists( 'Botvanguard_Settings' ) ) { self::btn( 'sync_bv', __( 'Match AI crawlers to BotVanguard', 'sidcraft-search-boost-suite' ) ); }
-		self::btn( 'llms_file', __( 'Also write llms.txt as a real file', 'sidcraft-search-boost-suite' ) );
+		echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="margin-top:10px">';
+		wp_nonce_field( 'sidcraft_rankboost_files' );
+		echo '<input type="hidden" name="action" value="sidcraft_rankboost_files"><input type="hidden" name="do" value="llms_file">';
+		echo '<label style="display:block;margin-bottom:6px"><input type="checkbox" name="replace" value="1"> ' . esc_html__( 'Replace an existing llms.txt that this plugin did not write (a copy is kept first)', 'sidcraft-search-boost-suite' ) . '</label>';
+		echo '<button class="button">' . esc_html__( 'Also write llms.txt as a real file', 'sidcraft-search-boost-suite' ) . '</button></form>';
 	}
 }

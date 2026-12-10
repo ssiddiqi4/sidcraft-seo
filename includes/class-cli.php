@@ -129,10 +129,16 @@ class Sidcraft_RankBoost_Cli {
 	}
 
 	/**
-	 * Write llms.txt into the site folder.
+	 * Write llms.txt into the site folder. An existing llms.txt that this plugin did not write is left alone unless you add --replace
+	 * (a copy is kept first).
+	 *
+	 * ## OPTIONS
+	 *
+	 * [--replace]
+	 * : Replace an existing llms.txt that was not written by this plugin.
 	 */
-	public function llms() {
-		require_once ABSPATH . 'wp-admin/includes/file.php'; delete_transient( 'sidcraft_rankboost_llms' ); $f = trailingslashit( get_home_path() ) . 'llms.txt';
-		false !== file_put_contents( $f, Sidcraft_RankBoost_Files::llms_text() ) ? WP_CLI::success( 'Written to ' . $f ) : WP_CLI::error( 'Could not write ' . $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a public text file in the site folder.
+	public function llms( $args = array(), $assoc = array() ) {
+		$r = Sidcraft_RankBoost_Files::write_llms_file( ! empty( $assoc['replace'] ) );
+		$r[0] ? WP_CLI::success( $r[1] ) : WP_CLI::error( $r[1] );
 	}
 }
