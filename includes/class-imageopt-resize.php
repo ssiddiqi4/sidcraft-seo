@@ -7,6 +7,7 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
  */
 class Sidcraft_RankBoost_ImageResize {
 	const CHECKED  = '_sidcraft_rankboost_sized'; // Width limit the picture was last checked against.
+	const FAILED   = '_sidcraft_rankboost_sizefail'; // "width limit|reason" when the last attempt on this picture failed.
 	const REPLACED = '_sidcraft_rankboost_oldfull'; // File names that were the full size before.
 
 	/** What a picture was checked against: the pixel limit and the heavy-picture size, so changing either checks it again. */
@@ -37,8 +38,37 @@ class Sidcraft_RankBoost_ImageResize {
 		add_filter( 'the_content', array( __CLASS__, 'swap' ), 9 );
 	}
 
-	/** Resize one picture. Returns "resized", "kept" (nothing to do), "skipped" (left for later) or WP_Error. */
+	/** Resize one picture and remember a failure, so one broken file cannot hold up the rest. Returns "resized", "kept", "skipped" or WP_Error. */
 	public static function resize( $id, $max, $cdn ) {
+		$res = self::resize_one( $id, $max, $cdn );
+		if ( is_wp_error( $res ) ) {
+			update_post_meta( $id, self::FAILED, self::key( $max ) . '|' . $res->get_error_message() );
+		} else {
+			delete_post_meta( $id, self::FAILED );
+		}
+		return $res;
+	}
+
+	/** Pictures whose last attempt failed at the current width limit: id => reason. */
+	public static function failed( $max ) {
+		global $wpdb;
+		$key  = self::key( $max );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT post_id, meta_value FROM {$wpdb->postmeta} WHERE meta_key = %s AND meta_value LIKE %s", self::FAILED, $wpdb->esc_like( $key . '|' ) . '%' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- a small lookup on the settings screen.
+		$out  = array();
+		foreach ( (array) $rows as $r ) {
+			if ( get_post( (int) $r->post_id ) ) { $out[ (int) $r->post_id ] = substr( $r->meta_value, strlen( $key ) + 1 ); }
+		}
+		return $out;
+	}
+
+	/** Forget the failures so those pictures are tried again. */
+	public static function retry_failed() {
+		global $wpdb;
+		$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => self::FAILED ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/** Resize one picture. Returns "resized", "kept" (nothing to do), "skipped" (left for later) or WP_Error. */
+	private static function resize_one( $id, $max, $cdn ) {
 		$meta = wp_get_attachment_metadata( $id );
 		$key  = self::key( $max );
 		if ( empty( $meta['width'] ) || empty( $meta['height'] ) || ! in_array( get_post_mime_type( $id ), array( 'image/jpeg', 'image/png' ), true ) ) {
@@ -123,6 +153,8 @@ class Sidcraft_RankBoost_ImageResize {
 			// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- finds pictures not yet checked; only on this screen.
 			'meta_query' => array( 'relation' => 'OR', array( 'key' => self::CHECKED, 'compare' => 'NOT EXISTS' ), array( 'key' => self::CHECKED, 'value' => self::key( $max ), 'compare' => '!=' ) ),
 		) );
+		$bad = self::failed( $max );
+		if ( $bad ) { $ids = array_values( array_diff( $ids, array_keys( $bad ) ) ); }
 		if ( $cdn || ! Sidcraft_RankBoost_ImageCDN::available() ) { return $ids; }
 		SidCM_DB::prime( $ids );
 		return array_values( array_filter( $ids, function ( $id ) { return ! Sidcraft_RankBoost_ImageCDN::items( $id ); } ) );

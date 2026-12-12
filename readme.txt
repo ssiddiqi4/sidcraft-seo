@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.8.1
+Stable tag: 3.8.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -245,6 +245,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.8.2 =
+* Fix: one picture that cannot be resized (for example its file is missing) used to be tried again and again, so the progress bar stopped with "the same pictures keep failing" and showed no reason. Now such a picture is set aside after one failed try, the rest carry on to the end, and a list under the button names each picture (with a link), the reason, and a Try these again button. The stop message also shows the reason and the file name.
 
 = 3.8.1 =
 * Review fixes: the Google Trends list is no longer loaded when you open the tab; it is requested only after you press Show, with a note that Google can see your server's IP address and chosen country. "Also write llms.txt as a real file" (and `wp sidcraft-seo llms`) no longer overwrites a llms.txt that this plugin did not write unless you tick "Replace it" (or pass --replace), and then keeps a private copy first. The free-text ".htaccess extra lines" box is removed; only the plugin's own gzip and browser-cache lines are written. The readme now lists Google Trends and PageSpeed Insights.

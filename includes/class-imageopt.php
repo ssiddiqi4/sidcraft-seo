@@ -65,6 +65,7 @@ class Sidcraft_RankBoost_ImageOpt {
 			add_action( 'admin_init', function () { register_setting( 'sidcraft_rankboost_imageopt_group', self::OPTION, array( 'type' => 'array', 'sanitize_callback' => array( __CLASS__, 'sanitize' ), 'default' => self::defaults() ) ); } );
 			add_action( 'admin_post_sidcraft_rankboost_imageopt', array( __CLASS__, 'convert_batch' ) );
 			add_action( 'admin_post_sidcraft_rankboost_imageresize', array( __CLASS__, 'resize_batch' ) );
+			add_action( 'admin_post_sidcraft_rankboost_imageresize_retry', array( __CLASS__, 'resize_retry' ) );
 			add_action( 'wp_ajax_sidcraft_rankboost_imagestep', array( __CLASS__, 'ajax_step' ) );
 			add_filter( 'sidcraft_rankboost_tabs', function ( $t ) { $t['imageopt'] = __( 'Image Optimization', 'sidcraft-search-boost-suite' ); return $t; } );
 			add_action( 'sidcraft_rankboost_render_tab_imageopt', array( __CLASS__, 'render_tab' ) );
@@ -260,7 +261,7 @@ class Sidcraft_RankBoost_ImageOpt {
 			$ids = array_slice( Sidcraft_RankBoost_ImageResize::waiting( $o['max_width'], $o['cdn'] ), 0, self::STEP );
 			foreach ( $ids as $id ) {
 				$res = Sidcraft_RankBoost_ImageResize::resize( $id, $o['max_width'], $o['cdn'] );
-				if ( is_wp_error( $res ) ) { $error = $res->get_error_message(); } else { $done++; }
+				if ( is_wp_error( $res ) ) { $error = self::picture_name( $id ) . ': ' . $res->get_error_message(); } else { $done++; }
 			}
 			$left = count( Sidcraft_RankBoost_ImageResize::waiting( $o['max_width'], $o['cdn'] ) );
 		} else {
@@ -278,6 +279,32 @@ class Sidcraft_RankBoost_ImageOpt {
 			$left = count( self::to_convert( $o ) );
 		}
 		wp_send_json_success( array( 'done' => $done, 'left' => $left, 'error' => $error ) );
+	}
+
+	/** "photo.jpg (ID 123)" for messages. */
+	private static function picture_name( $id ) {
+		$f = get_post_meta( $id, '_wp_attached_file', true );
+		return ( $f ? wp_basename( $f ) : get_the_title( $id ) ) . ' (ID ' . (int) $id . ')';
+	}
+
+	/** Lists pictures that could not be resized, with the reason and a link to each, and a button to try them again. */
+	private static function failed_list( $max ) {
+		$bad = Sidcraft_RankBoost_ImageResize::failed( $max );
+		if ( ! $bad ) { return; }
+		echo '<div class="notice notice-warning inline" style="max-width:860px"><p><strong>' . esc_html( sprintf( /* translators: %d: number of pictures */ _n( '%d picture could not be resized and was set aside:', '%d pictures could not be resized and were set aside:', count( $bad ), 'sidcraft-search-boost-suite' ), count( $bad ) ) ) . '</strong></p><ul style="list-style:disc;margin-left:20px">';
+		foreach ( array_slice( $bad, 0, 50, true ) as $id => $why ) {
+			echo '<li><a href="' . esc_url( get_edit_post_link( $id ) ) . '">' . esc_html( self::picture_name( $id ) ) . '</a>: ' . esc_html( $why ) . '</li>';
+		}
+		echo '</ul><form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '"><input type="hidden" name="action" value="sidcraft_rankboost_imageresize_retry">';
+		wp_nonce_field( self::NONCE );
+		submit_button( __( 'Try these again', 'sidcraft-search-boost-suite' ), 'secondary', 'submit', false );
+		echo '</form></div>';
+	}
+
+	public static function resize_retry() {
+		self::guard();
+		Sidcraft_RankBoost_ImageResize::retry_failed();
+		self::back( __( 'The set-aside pictures will be tried again.', 'sidcraft-search-boost-suite' ) );
 	}
 
 	/** Progress bar that works through the library ten pictures at a time. */
@@ -303,7 +330,7 @@ class Sidcraft_RankBoost_ImageOpt {
 				'running' => __( 'Working: %1$d of %2$d done (%3$d left)…', 'sidcraft-search-boost-suite' ),
 				'finished' => __( 'Finished. Nothing is waiting. Reloading the page to show the result…', 'sidcraft-search-boost-suite' ),
 				'stopped'  => __( 'Stopped. %d still waiting; press the button to continue.', 'sidcraft-search-boost-suite' ),
-				'stuck'    => __( 'Stopped: the same pictures keep failing (%d left). Check the notice below, then try again.', 'sidcraft-search-boost-suite' ),
+				'stuck'    => __( 'Stopped: the same pictures keep failing (%d left).', 'sidcraft-search-boost-suite' ),
 				'server'   => __( 'The server did not answer (error %s). Waiting a little, then trying again…', 'sidcraft-search-boost-suite' ),
 				'giveup'   => __( 'Stopped after repeated server errors. Wait a minute and press the button to continue.', 'sidcraft-search-boost-suite' ),
 			),
@@ -320,7 +347,7 @@ class Sidcraft_RankBoost_ImageOpt {
 				function ui(on){ go.style.display = on ? 'none' : ''; stop.style.display = on ? '' : 'none'; bar.style.display = 'block'; }
 				stop.addEventListener('click', function(){ halt = true; stop.disabled = true; });
 				go.addEventListener('click', function(){
-					var total = parseInt(box.getAttribute('data-left'), 10) || 0, left = total, fails = 0, same = 0, last = -1;
+					var total = parseInt(box.getAttribute('data-left'), 10) || 0, left = total, fails = 0, same = 0, last = -1, lasterr = '';
 					halt = false; stop.disabled = false; ui(true);
 					function end(text){ ui(false); msg.textContent = text; go.disabled = left === 0; }
 					function next(){
@@ -332,12 +359,12 @@ class Sidcraft_RankBoost_ImageOpt {
 							return r.json();
 						}).then(function(j){
 							if (!j || !j.success) { throw { code: 0, text: j && j.data && j.data.message }; }
-							fails = 0; left = j.data.left;
+							fails = 0; left = j.data.left; if (j.data.error) { lasterr = j.data.error; }
 							var d = Math.max(0, total - left); fill.style.width = (total ? Math.min(100, d * 100 / total) : 100) + '%';
 							msg.textContent = f(C.t.running, d, total, left) + (j.data.error ? ' ' + j.data.error : '');
 							if (left === 0) { fill.style.width = '100%'; end(C.t.finished); setTimeout(function(){ location.reload(); }, 1500); return; }
 							same = (left === last) ? same + 1 : 0; last = left;
-							if (same >= 3) { return end(f(C.t.stuck, left)); }
+							if (same >= 3) { return end(f(C.t.stuck, left) + (lasterr ? ' ' + lasterr : '')); }
 							setTimeout(next, 800);
 						}).catch(function(e){
 							if (e && e.text) { return end(e.text); }
@@ -408,7 +435,7 @@ class Sidcraft_RankBoost_ImageOpt {
 		$start   = time();
 		foreach ( Sidcraft_RankBoost_ImageResize::waiting( $o['max_width'], $o['cdn'] ) as $id ) {
 			$res = Sidcraft_RankBoost_ImageResize::resize( $id, $o['max_width'], $o['cdn'] );
-			if ( is_wp_error( $res ) ) { $error = $res->get_error_message(); }
+			if ( is_wp_error( $res ) ) { $error = self::picture_name( $id ) . ': ' . $res->get_error_message(); }
 			if ( 'resized' === $res ) { $resized++; }
 			if ( ++$done >= $size || time() - $start >= $limit ) { break; }
 		}
@@ -509,6 +536,7 @@ class Sidcraft_RankBoost_ImageOpt {
 		echo '<h3>' . esc_html__( 'Resize images already in the library', 'sidcraft-search-boost-suite' ) . '</h3>';
 		/* translators: 1: number of images 2: width limit in pixels 3: file size limit, for example 500 KB */
 		echo '<p>' . esc_html( sprintf( __( '%1$d JPEG and PNG images have not been checked against the %2$d pixel limit and the %3$s size limit above. Larger ones get a smaller copy that is shown instead; the original file is kept, so this uses more storage, not less.', 'sidcraft-search-boost-suite' ), $sizing, $o['max_width'], size_format( self::limit() ) ) ) . '</p>';
+		self::failed_list( $o['max_width'] );
 		if ( $sizing ) {
 			self::runner( 'resize', __( 'Resize all, 10 at a time (progress bar)', 'sidcraft-search-boost-suite' ), $sizing );
 			echo '<p class="description">' . esc_html__( 'Or run one batch of your own size:', 'sidcraft-search-boost-suite' ) . '</p>';
