@@ -477,7 +477,7 @@ class Sidcraft_RankBoost_SchemaBuilder {
 		}
 		echo '<p><strong>' . esc_html__( 'Custom JSON-LD (advanced)', 'sidcraft-search-boost-suite' ) . '</strong><br><textarea name="sbs_jsonld" rows="5" class="large-text code" placeholder=\'{"@type":"Service","name":"…"}\'>' . esc_textarea( (string) get_post_meta( $post->ID, self::LD, true ) ) . '</textarea><br><span class="description">' . esc_html__( 'A valid JSON object (or a list). It is added to the page’s structured data. Invalid JSON is ignored.', 'sidcraft-search-boost-suite' ) . '</span></p>';
 		echo '<p class="description">' . esc_html__( 'Test the result with Google’s Rich Results Test. Only complete data is printed.', 'sidcraft-search-boost-suite' ) . '</p>';
-		wp_print_inline_script_tag( '(function(){var s=document.getElementById("sbs-schema-type");if(!s)return;function u(){document.querySelectorAll(".sbs-schema-fields").forEach(function(d){d.style.display=d.dataset.type===s.value?"block":"none"})}s.addEventListener("change",u)})();' );
+		Sidcraft_RankBoost_Util::inline_js( 'schemabuilder', '(function(){var s=document.getElementById("sbs-schema-type");if(!s)return;function u(){document.querySelectorAll(".sbs-schema-fields").forEach(function(d){d.style.display=d.dataset.type===s.value?"block":"none"})}s.addEventListener("change",u)})();' );
 	}
 
 	public static function on_save( $post_id, $post ) {

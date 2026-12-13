@@ -382,7 +382,7 @@ class Sidcraft_RankBoost_ImageOpt {
 			});
 		})();
 JS;
-		wp_print_inline_script_tag( str_replace( '__CFG__', $cfg, $js ) );
+		Sidcraft_RankBoost_Util::inline_js( 'runner', str_replace( '__CFG__', $cfg, $js ) );
 	}
 
 	/** Red warning shown under each batch button. */

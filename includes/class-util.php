@@ -3,6 +3,17 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /** Small helpers shared by every module. */
 class Sidcraft_RankBoost_Util {
+	/**
+	 * Add a small piece of inline JavaScript the WordPress way: a script handle without a file is registered and enqueued, and the code is attached to it with
+	 * wp_add_inline_script(). It prints in the footer of the current screen, after the markup it works on.
+	 */
+	public static function inline_js( $handle, $js ) {
+		$handle = 'sidcraft-sbs-' . sanitize_key( $handle );
+		if ( ! wp_script_is( $handle, 'registered' ) ) { wp_register_script( $handle, false, array(), SIDCRAFT_RANKBOOST_VERSION, true ); }
+		wp_enqueue_script( $handle );
+		wp_add_inline_script( $handle, $js );
+	}
+
 	/** Sanitise decoded input in depth: every key and every text value is cleaned, nested lists included. Numbers and booleans pass through. */
 	public static function clean_deep( $v, $depth = 0 ) {
 		if ( $depth > 8 ) { return null; }
