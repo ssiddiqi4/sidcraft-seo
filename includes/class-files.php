@@ -122,6 +122,20 @@ class Sidcraft_RankBoost_Files {
 		return $t;
 	}
 
+	/** Closed folder for backup copies (uploads/sidcraft-search-boost-suite/private/). It is separate from the minified files in min/, which visitors must be able to load. */
+	public static function private_dir() {
+		$up  = wp_upload_dir();
+		$base = trailingslashit( $up['basedir'] ) . 'sidcraft-search-boost-suite/';
+		$dir  = $base . 'private/';
+		wp_mkdir_p( $dir );
+		file_put_contents( $dir . 'index.php', "<?php\n// Silence." ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- keeps the folder from being listed.
+		file_put_contents( $dir . '.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- keeps the copies private.
+		// Older versions put this rule one level up, where it also blocked the public minified files. Remove it when it is exactly ours.
+		$old = $base . '.htaccess';
+		if ( is_file( $old ) && "Deny from all\n" === (string) file_get_contents( $old ) ) { wp_delete_file( $old ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own two-line file.
+		return $dir;
+	}
+
 	const LLMS_MARK = '<!-- written by sidcraft-search-boost-suite -->';
 
 	public static function llms_path() { require_once ABSPATH . 'wp-admin/includes/file.php'; return trailingslashit( get_home_path() ) . 'llms.txt'; }
@@ -137,10 +151,7 @@ class Sidcraft_RankBoost_Files {
 			$cur = (string) file_get_contents( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own check of a local file.
 			if ( false === strpos( $cur, self::LLMS_MARK ) ) {
 				if ( ! $replace ) { return array( false, __( 'A file named llms.txt already exists in the site folder and was not written by this plugin, so it was left alone. Tick “Replace it” if you want it replaced; a copy is kept first.', 'sidcraft-search-boost-suite' ) ); }
-				$up  = wp_upload_dir(); $dir = trailingslashit( $up['basedir'] ) . 'sidcraft-search-boost-suite/';
-				wp_mkdir_p( $dir );
-				file_put_contents( $dir . 'index.php', "<?php\n// Silence." ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- keeps the folder from being listed.
-				file_put_contents( $dir . '.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- keeps the copy private.
+				$dir = self::private_dir();
 				if ( false === file_put_contents( $dir . 'llms-' . gmdate( 'Ymd-His' ) . '.bak.php', "<?php exit; ?>\n" . $cur ) ) { return array( false, __( 'The existing llms.txt could not be copied first, so it was left alone.', 'sidcraft-search-boost-suite' ) ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a private copy in the uploads folder.
 			}
 		} elseif ( ! wp_is_writable( dirname( $f ) ) ) {
@@ -177,7 +188,7 @@ class Sidcraft_RankBoost_Files {
 		if ( ! self::ht_supported() ) { return __( 'This server does not use .htaccess or the file cannot be written.', 'sidcraft-search-boost-suite' ); }
 		require_once ABSPATH . 'wp-admin/includes/misc.php';
 		$file = self::ht_path(); $before = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our backup of a local file.
-		$up = wp_upload_dir(); $dir = trailingslashit( $up['basedir'] ) . 'sidcraft-search-boost-suite/'; wp_mkdir_p( $dir ); file_put_contents( $dir . 'index.php', "<?php\n// Silence." ); file_put_contents( $dir . '.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- backup folder, closed to visitors.
+		$dir = self::private_dir();
 		$bk = $dir . 'htaccess-' . gmdate( 'Ymd-His' ) . '.bak.php'; file_put_contents( $bk, "<?php exit; ?>\n" . $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		$lines = $remove ? array() : self::ht_lines();
 		if ( ! insert_with_markers( $file, self::MARK, $lines ) ) { return __( 'The .htaccess file could not be written.', 'sidcraft-search-boost-suite' ); }

@@ -169,7 +169,7 @@ class Sidcraft_RankBoost_ImageResize {
 			if ( ! is_array( $replaced ) || ! $replaced ) { return $m[0]; }
 			$tag   = $m[0];
 			$rel   = (string) get_post_meta( $id, '_wp_attached_file', true );
-			$new   = wp_basename( $rel );
+			$new   = esc_attr( wp_basename( $rel ) ); // The name is put into markup, so it is escaped here.
 			$items = Sidcraft_RankBoost_ImageCDN::items( $id );
 			$dir   = '.' === dirname( $rel ) ? '' : dirname( $rel ) . '/';
 			foreach ( $replaced as $old ) {

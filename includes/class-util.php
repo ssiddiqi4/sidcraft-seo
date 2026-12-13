@@ -3,6 +3,25 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 
 /** Small helpers shared by every module. */
 class Sidcraft_RankBoost_Util {
+	/** Sanitise decoded input in depth: every key and every text value is cleaned, nested lists included. Numbers and booleans pass through. */
+	public static function clean_deep( $v, $depth = 0 ) {
+		if ( $depth > 8 ) { return null; }
+		if ( is_array( $v ) ) {
+			$out = array();
+			foreach ( $v as $k => $x ) { $out[ is_string( $k ) ? sanitize_text_field( $k ) : $k ] = self::clean_deep( $x, $depth + 1 ); }
+			return $out;
+		}
+		if ( is_string( $v ) ) { return sanitize_textarea_field( $v ); }
+		return is_scalar( $v ) ? $v : null;
+	}
+
+	/** A JSON string sent in a POST field, decoded and cleaned in depth. Call it only after the nonce and capability were checked. Returns an array. */
+	public static function post_json( $key ) {
+		$raw = isset( $_POST[ $key ] ) && is_string( $_POST[ $key ] ) ? wp_unslash( $_POST[ $key ] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- the caller checked the nonce; the decoded value is sanitised by clean_deep().
+		$in  = '' === $raw ? array() : json_decode( $raw, true );
+		return is_array( $in ) ? self::clean_deep( $in ) : array();
+	}
+
 
 
 	/* ---------- multibyte-safe string helpers (work even when mbstring is missing) ---------- */

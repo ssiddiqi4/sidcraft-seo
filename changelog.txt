@@ -1,5 +1,12 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.8.3 =
+* Review fixes: generating the sitemap no longer sends page addresses to IndexNow unless IndexNow and "send the whole sitemap" are both switched on; the sitemap REST route now says nothing was sent when they are off.
+* Review fixes: the sidebar routes (insights, AI fix, link suggestions, SEO data) now need the "Edit SEO fields" capability as well as permission to edit the post.
+* Review fixes: image file names are escaped before they are put into page markup; JSON sent by the plugin's screens (bulk editor, link rules, schema templates, chat) is cleaned key by key and value by value; SCRIPT_NAME is sanitised.
+* Fix: backup copies of .htaccess and llms.txt now go to a closed uploads/sidcraft-search-boost-suite/private/ folder. The "deny all" rule that older versions put one level up also blocked the minified CSS and JavaScript the plugin serves; it is removed when found.
+* Change: the plugin no longer prints raw script and style tags. The small admin scripts and the breadcrumb style go through WordPress's own functions (wp_print_inline_script_tag, wp_add_inline_style).
+
 = 3.8.2 =
 * Fix: one picture that cannot be resized (for example its file is missing) used to be tried again and again, so the progress bar stopped with "the same pictures keep failing" and showed no reason. Now such a picture is set aside after one failed try, the rest carry on to the end, and a list under the button names each picture (with a link), the reason, and a Try these again button. The stop message also shows the reason and the file name.
 

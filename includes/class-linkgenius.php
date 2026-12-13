@@ -24,7 +24,7 @@ class Sidcraft_RankBoost_LinkGenius {
 		add_action( 'deleted_post', array( __CLASS__, 'flush' ) );
 		add_filter( 'the_content', array( __CLASS__, 'autolink' ), 22 );
 		add_action( 'rest_api_init', function () {
-			register_rest_route( 'sidcraft-rankboost/v1', '/post/(?P<id>\d+)/links', array( 'methods' => 'GET', 'callback' => function ( $r ) { return array( 'items' => self::suggest( (int) $r['id'], 8 ) ); }, 'permission_callback' => function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ); } ) );
+			register_rest_route( 'sidcraft-rankboost/v1', '/post/(?P<id>\d+)/links', array( 'methods' => 'GET', 'callback' => function ( $r ) { return array( 'items' => self::suggest( (int) $r['id'], 8 ) ); }, 'permission_callback' => function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ) && current_user_can( 'sidcraft_rankboost_edit_seo' ); } ) );
 		} );
 	}
 
@@ -252,7 +252,7 @@ class Sidcraft_RankBoost_LinkGenius {
 			case 'undo': $r = self::undo( (int) $s( 'id', 12 ) ); $r = is_wp_error( $r ) ? $r : array( 'ok' => 1 ); break;
 			case 'ai_anchor': if ( ! Sidcraft_RankBoost_Llm::ready() ) { $r = new WP_Error( 'sbs_nokey', __( 'Add an AI key in the AI Setup tab first.', 'sidcraft-search-boost-suite' ) ); } else { $r = self::ai_anchor( (int) $s( 'id', 12 ), (int) $s( 'target', 12 ) ); } break;
 			case 'variations': if ( ! Sidcraft_RankBoost_Llm::ready() ) { $r = new WP_Error( 'sbs_nokey', __( 'Add an AI key in the AI Setup tab first.', 'sidcraft-search-boost-suite' ) ); } else { $r = self::variations( $s( 'kw', 120 ) ); $r = is_wp_error( $r ) ? $r : array( 'items' => $r ); } break;
-			case 'save_rules': $in = isset( $_POST['rules'] ) ? json_decode( wp_unslash( $_POST['rules'] ), true ) : array(); $clean = self::sanitize_rules( is_array( $in ) ? $in : array() ); update_option( self::RULES, $clean, false ); $r = array( 'n' => count( $clean ) ); break; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- decoded and every field sanitized in sanitize_rules().
+			case 'save_rules': $in = Sidcraft_RankBoost_Util::post_json( 'rules' ); $clean = self::sanitize_rules( is_array( $in ) ? $in : array() ); update_option( self::RULES, $clean, false ); $r = array( 'n' => count( $clean ) ); break; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- decoded and every field sanitized in sanitize_rules().
 			case 'save_settings': update_option( self::OPTION, array( 'auto_on' => empty( $_POST['auto_on'] ) ? 0 : 1, 'cap' => max( 1, min( 30, (int) $s( 'cap', 3 ) ) ) ), false ); $r = array( 'ok' => 1 ); break; // phpcs:ignore WordPress.Security.NonceVerification
 			case 'bulk_find': $r = array( 'items' => self::find_url( $s( 'old', 500 ) ) ); break;
 			case 'bulk_do':

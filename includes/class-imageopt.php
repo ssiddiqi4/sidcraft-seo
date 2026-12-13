@@ -335,10 +335,9 @@ class Sidcraft_RankBoost_ImageOpt {
 				'giveup'   => __( 'Stopped after repeated server errors. Wait a minute and press the button to continue.', 'sidcraft-search-boost-suite' ),
 			),
 		) );
-		?>
-		<script>
+		$js = <<<'JS'
 		(function(){
-			var C = <?php echo $cfg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wp_json_encode output. ?>;
+			var C = __CFG__;
 			function f(t){ var a = Array.prototype.slice.call(arguments,1), i = 0; return t.replace(/%(\d\$)?[ds]/g, function(){ return a[i++]; }); }
 			document.querySelectorAll('.sidcraft-run').forEach(function(box){
 				var go = box.querySelector('.sidcraft-run-go'), stop = box.querySelector('.sidcraft-run-stop'),
@@ -378,8 +377,8 @@ class Sidcraft_RankBoost_ImageOpt {
 				});
 			});
 		})();
-		</script>
-		<?php
+JS;
+		wp_print_inline_script_tag( str_replace( '__CFG__', $cfg, $js ) );
 	}
 
 	/** Red warning shown under each batch button. */

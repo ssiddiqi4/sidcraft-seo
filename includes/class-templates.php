@@ -275,6 +275,6 @@ class Sidcraft_RankBoost_Templates {
 		submit_button();
 		echo '</form>';
 		do_action( 'sidcraft_rankboost_appearance_after' );
-		echo '<script>(function(){var last=null;document.querySelectorAll(".sbs-tpl").forEach(function(i){i.addEventListener("focus",function(){last=i})});document.querySelectorAll(".sbs-var").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();var t=last||document.querySelector(".sbs-tpl");if(!t)return;var s=t.selectionStart||t.value.length;t.value=t.value.slice(0,s)+a.dataset.v+t.value.slice(s);t.focus()})})})();</script>';
+		wp_print_inline_script_tag( '(function(){var last=null;document.querySelectorAll(".sbs-tpl").forEach(function(i){i.addEventListener("focus",function(){last=i})});document.querySelectorAll(".sbs-var").forEach(function(a){a.addEventListener("click",function(e){e.preventDefault();var t=last||document.querySelector(".sbs-tpl");if(!t)return;var s=t.selectionStart||t.value.length;t.value=t.value.slice(0,s)+a.dataset.v+t.value.slice(s);t.focus()})})})();' );
 	}
 }

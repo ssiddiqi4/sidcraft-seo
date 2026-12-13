@@ -138,7 +138,7 @@ class Sidcraft_RankBoost_SchemaTpl {
 		check_ajax_referer( self::NONCE ); if ( ! current_user_can( 'manage_options' ) ) { wp_send_json_error( array( 'message' => __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ), 403 ); }
 		$do = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : '';
 		if ( 'save' === $do ) {
-			$in = isset( $_POST['templates'] ) ? json_decode( wp_unslash( $_POST['templates'] ), true ) : array(); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- decoded and cleaned field by field in sanitize().
+			$in = Sidcraft_RankBoost_Util::post_json( 'templates' );
 			list( $clean, $problems ) = self::sanitize( is_array( $in ) ? $in : array() );
 			if ( $problems ) { wp_send_json_error( array( 'message' => implode( ' ', $problems ) ) ); }
 			update_option( self::OPTION, $clean, false ); wp_send_json_success( array( 'n' => count( $clean ), 'templates' => $clean ) );

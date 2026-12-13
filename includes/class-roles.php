@@ -93,7 +93,7 @@ class Sidcraft_RankBoost_Roles {
 		static $area = null; if ( null !== $area ) { return $area; }
 		$area = '';
 		$g = function ( $k ) { return isset( $_REQUEST[ $k ] ) && is_string( $_REQUEST[ $k ] ) ? sanitize_key( wp_unslash( $_REQUEST[ $k ] ) ) : ''; }; // phpcs:ignore WordPress.Security.NonceVerification -- only used to decide which area a request belongs to; each handler still checks its own nonce.
-		$script = isset( $_SERVER['SCRIPT_NAME'] ) ? basename( (string) wp_unslash( $_SERVER['SCRIPT_NAME'] ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared with fixed names only.
+		$script = isset( $_SERVER['SCRIPT_NAME'] ) ? basename( sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) ) ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- compared with fixed names only.
 		if ( 'admin.php' === $script && 'sidcraft-search-boost-suite' === $g( 'page' ) ) { $t = $g( 'tab' ) ?: 'overview'; $area = self::tab_areas()[ $t ] ?? ''; }
 		elseif ( 'options.php' === $script ) { $area = self::option_areas()[ $g( 'option_page' ) ] ?? ''; }
 		elseif ( 'admin-ajax.php' === $script ) { $area = self::action_areas()[ $g( 'action' ) ] ?? ''; }

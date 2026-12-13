@@ -7,7 +7,7 @@ class Sidcraft_RankBoost_Rest {
 
 	public static function init() { add_action( 'rest_api_init', array( __CLASS__, 'routes' ) ); }
 
-	private static function can_post() { return function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ); }; }
+	private static function can_post() { return function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ) && current_user_can( 'sidcraft_rankboost_edit_seo' ); }; }
 	private static function admin() { return function () { return current_user_can( 'manage_options' ); }; }
 
 	public static function routes() {

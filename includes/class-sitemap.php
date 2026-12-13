@@ -403,6 +403,10 @@ class Sidcraft_RankBoost_Sitemap {
 			/* translators: %d: number of files */
 			$msg .= ' ' . ( is_wp_error( $w ) ? $w->get_error_message() : sprintf( _n( '%d file written to your site folder (sitemap.xml).', '%d files written to your site folder (sitemap.xml and its parts).', $w['files'], 'sidcraft-search-boost-suite' ), $w['files'] ) );
 		}
+		// Page addresses go to IndexNow only when the owner switched IndexNow and the whole-sitemap sending on.
+		if ( ! Sidcraft_RankBoost_Settings::on( 'indexnow' ) || ! Sidcraft_RankBoost_Settings::on( 'sitemap_autosend' ) ) {
+			return $msg . ' ' . __( 'Nothing was sent to IndexNow (it is off). For Google, add the sitemap address once in Search Console.', 'sidcraft-search-boost-suite' );
+		}
 		$sent = Sidcraft_RankBoost_IndexNow::submit_all();
 		if ( is_wp_error( $sent ) ) { $msg .= ' ' . $sent->get_error_message(); }
 		else { $msg .= ' ' . __( 'Bing, Yandex and the other IndexNow search engines were told. For Google, add the sitemap address once in Search Console.', 'sidcraft-search-boost-suite' ); }

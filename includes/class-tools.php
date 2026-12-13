@@ -148,7 +148,7 @@ class Sidcraft_RankBoost_Tools {
 		$file = Sidcraft_RankBoost_Files::ht_path(); $before = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our backup of a local file.
 		$lines = $remove ? array() : self::ht_lines(); $after = self::ht_compose( $before, $lines );
 		if ( $after === $before ) { return ''; }
-		$up = wp_upload_dir(); $dir = trailingslashit( $up['basedir'] ) . 'sidcraft-search-boost-suite/'; wp_mkdir_p( $dir ); file_put_contents( $dir . 'index.php', "<?php\n// Silence." ); file_put_contents( $dir . '.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- backup folder, closed to visitors.
+		$dir = Sidcraft_RankBoost_Files::private_dir();
 		file_put_contents( $dir . 'htaccess-' . gmdate( 'Ymd-His' ) . '.bak.php', "<?php exit; ?>\n" . $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		if ( false === file_put_contents( $file, $after ) ) { return __( 'The .htaccess file could not be written.', 'sidcraft-search-boost-suite' ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		if ( $lines ) {

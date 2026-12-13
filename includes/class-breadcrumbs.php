@@ -63,7 +63,7 @@ class Sidcraft_RankBoost_Breadcrumbs {
 			$html .= '<li' . ( $last ? ' aria-current="page"' : '' ) . '>' . ( ! $last && '' !== (string) $it[1] ? '<a href="' . esc_url( $it[1] ) . '">' . esc_html( $it[0] ) . '</a>' : '<span>' . esc_html( $it[0] ) . '</span>' ) . ( $last ? '' : '<span class="sbc-sep" aria-hidden="true"> ' . esc_html( $s['sep'] ) . ' </span>' ) . '</li>';
 		}
 		$html .= '</ol></nav>';
-		if ( ! empty( $s['style'] ) ) { $html .= '<style>.sidcraft-breadcrumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;font-size:.9em}.sidcraft-breadcrumbs li{display:inline-flex;align-items:center}.sidcraft-breadcrumbs .sbc-sep{opacity:.5;padding:0 .35em}</style>'; }
+		if ( ! empty( $s['style'] ) ) { self::print_style(); }
 		return $html;
 	}
 
@@ -94,6 +94,14 @@ class Sidcraft_RankBoost_Breadcrumbs {
 		foreach ( array( 'show_home' => __( 'Show the Home link', 'sidcraft-search-boost-suite' ), 'show_current' => __( 'Show the current page (not a link)', 'sidcraft-search-boost-suite' ), 'style' => __( 'Use the plugin’s simple styling', 'sidcraft-search-boost-suite' ) ) as $k => $l ) { echo '<label style="display:block;margin:3px 0"><input type="checkbox" name="' . $n . '[' . esc_attr( $k ) . ']" value="1" ' . checked( ! empty( $s[ $k ] ), true, false ) . '> ' . esc_html( $l ) . '</label>'; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 		submit_button( __( 'Save breadcrumbs', 'sidcraft-search-boost-suite' ) ); echo '</form>';
 	}
+	/** The small default look, added once through WordPress's style queue (it prints in the footer when the breadcrumbs sit in the content). */
+	private static function print_style() {
+		if ( wp_style_is( 'sidcraft-sbs-breadcrumbs', 'enqueued' ) ) { return; }
+		wp_register_style( 'sidcraft-sbs-breadcrumbs', false, array(), SIDCRAFT_RANKBOOST_VERSION );
+		wp_enqueue_style( 'sidcraft-sbs-breadcrumbs' );
+		wp_add_inline_style( 'sidcraft-sbs-breadcrumbs', '.sidcraft-breadcrumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;font-size:.9em}.sidcraft-breadcrumbs li{display:inline-flex;align-items:center}.sidcraft-breadcrumbs .sbc-sep{opacity:.5;padding:0 .35em}' );
+	}
+
 }
 
 /** Template function for themes. */

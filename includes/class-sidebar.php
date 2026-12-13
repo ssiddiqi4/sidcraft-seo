@@ -32,8 +32,8 @@ class Sidcraft_RankBoost_Sidebar {
 	}
 
 	public static function routes() {
-		register_rest_route( 'sidcraft-rankboost/v1', '/post/(?P<id>\d+)/audit', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'audit' ), 'permission_callback' => function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ); } ) );
-		register_rest_route( 'sidcraft-rankboost/v1', '/post/(?P<id>\d+)/insights', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'insights' ), 'permission_callback' => function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ); } ) );
+		register_rest_route( 'sidcraft-rankboost/v1', '/post/(?P<id>\d+)/audit', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'audit' ), 'permission_callback' => function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ) && current_user_can( 'sidcraft_rankboost_edit_seo' ); } ) );
+		register_rest_route( 'sidcraft-rankboost/v1', '/post/(?P<id>\d+)/insights', array( 'methods' => 'GET', 'callback' => array( __CLASS__, 'insights' ), 'permission_callback' => function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ) && current_user_can( 'sidcraft_rankboost_edit_seo' ); } ) );
 	}
 
 	public static function audit( $req ) {

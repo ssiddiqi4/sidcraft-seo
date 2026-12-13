@@ -14,7 +14,7 @@ class Sidcraft_RankBoost_ContentAI {
 		add_action( 'rest_api_init', function () {
 			register_rest_route( 'sidcraft-rankboost/v1', '/post/(?P<id>\d+)/ai-fix', array(
 				'methods' => 'POST', 'callback' => array( __CLASS__, 'rest_fix' ),
-				'permission_callback' => function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ); },
+				'permission_callback' => function ( $r ) { return current_user_can( 'edit_post', (int) $r['id'] ) && current_user_can( 'sidcraft_rankboost_edit_seo' ); },
 			) );
 		} );
 	}
@@ -243,16 +243,16 @@ class Sidcraft_RankBoost_ContentAI {
 			case 'list_meta': $r = array( 'rows' => self::missing_meta( (int) $s( 'offset', 8 ) ) ); break;
 			case 'make_meta': $r = self::make_meta( (int) $s( 'id', 12 ) ); break;
 			case 'apply_meta':
-				$rows = array(); $in = isset( $_POST['rows'] ) ? json_decode( wp_unslash( $_POST['rows'] ), true ) : array(); // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- decoded and every field sanitized in Bulk::save_rows().
+				$rows = array(); $in = Sidcraft_RankBoost_Util::post_json( 'rows' );
 				foreach ( (array) $in as $x ) { if ( is_array( $x ) && ! empty( $x['id'] ) ) { $rows[] = array( 'id' => (int) $x['id'], 'title' => (string) ( $x['title'] ?? '' ), 'desc' => (string) ( $x['desc'] ?? '' ) ); } }
 				$r = array( 'n' => Sidcraft_RankBoost_Bulk::save_rows( array_slice( $rows, 0, 60 ) ) ); break;
 			case 'list_alt': $r = array( 'rows' => self::missing_alt( (int) $s( 'offset', 8 ) ) ); break;
 			case 'make_alt': $r = self::make_alt( (int) $s( 'id', 12 ) ); break;
 			case 'apply_alt':
-				$in = isset( $_POST['rows'] ) ? json_decode( wp_unslash( $_POST['rows'] ), true ) : array(); $n = 0; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- decoded; each value sanitized below.
+				$in = Sidcraft_RankBoost_Util::post_json( 'rows' ); $n = 0; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- decoded; each value sanitized below.
 				foreach ( array_slice( (array) $in, 0, 60 ) as $x ) { $id = (int) ( $x['id'] ?? 0 ); $alt = sanitize_text_field( (string) ( $x['alt'] ?? '' ) ); if ( $id && '' !== $alt && 'attachment' === get_post_type( $id ) && current_user_can( 'edit_post', $id ) ) { update_post_meta( $id, '_wp_attachment_image_alt', $alt ); $n++; } }
 				$r = array( 'n' => $n ); break;
-			case 'chat': $in = isset( $_POST['messages'] ) ? json_decode( wp_unslash( $_POST['messages'] ), true ) : array(); $r = self::chat( is_array( $in ) ? $in : array() ); $r = is_wp_error( $r ) ? $r : array( 'text' => $r ); break; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- decoded; fields trimmed and used as text only.
+			case 'chat': $in = Sidcraft_RankBoost_Util::post_json( 'messages' ); $r = self::chat( is_array( $in ) ? $in : array() ); $r = is_wp_error( $r ) ? $r : array( 'text' => $r ); break; // phpcs:ignore WordPress.Security.NonceVerification, WordPress.Security.ValidatedSanitizedInput -- decoded; fields trimmed and used as text only.
 			case 'test': $r = Sidcraft_RankBoost_Llm::text( 'Reply with the single word OK.', 'Say OK.', array( 'max' => 20 ) ); $r = is_wp_error( $r ) ? $r : array( 'text' => sanitize_text_field( $r ) ); break;
 			default: $r = new WP_Error( 'sbs_do', 'Unknown action' );
 		}
