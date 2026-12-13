@@ -327,10 +327,14 @@ class Sidcraft_RankBoost_ImageOpt {
 			'nonce' => wp_create_nonce( self::NONCE ),
 			'step'  => self::STEP,
 			't'     => array(
+				/* translators: 1: pictures done, 2: total, 3: pictures left */
 				'running' => __( 'Working: %1$d of %2$d done (%3$d left)…', 'sidcraft-search-boost-suite' ),
 				'finished' => __( 'Finished. Nothing is waiting. Reloading the page to show the result…', 'sidcraft-search-boost-suite' ),
+				/* translators: %d: pictures still waiting */
 				'stopped'  => __( 'Stopped. %d still waiting; press the button to continue.', 'sidcraft-search-boost-suite' ),
+				/* translators: %d: pictures left */
 				'stuck'    => __( 'Stopped: the same pictures keep failing (%d left).', 'sidcraft-search-boost-suite' ),
+				/* translators: %s: HTTP error code */
 				'server'   => __( 'The server did not answer (error %s). Waiting a little, then trying again…', 'sidcraft-search-boost-suite' ),
 				'giveup'   => __( 'Stopped after repeated server errors. Wait a minute and press the button to continue.', 'sidcraft-search-boost-suite' ),
 			),

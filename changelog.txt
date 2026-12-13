@@ -5,6 +5,7 @@
 * Review fixes: the sidebar routes (insights, AI fix, link suggestions, SEO data) now need the "Edit SEO fields" capability as well as permission to edit the post.
 * Review fixes: image file names are escaped before they are put into page markup; JSON sent by the plugin's screens (bulk editor, link rules, schema templates, chat) is cleaned key by key and value by value; SCRIPT_NAME is sanitised.
 * Fix: backup copies of .htaccess and llms.txt now go to a closed uploads/sidcraft-search-boost-suite/private/ folder. The "deny all" rule that older versions put one level up also blocked the minified CSS and JavaScript the plugin serves; it is removed when found.
+* Plugin Check clean-up: translator comments on the progress-bar texts, the picture retry uses delete_post_meta_by_key, and the Page Quality redirect target is sanitised before it is trimmed.
 * Change: the plugin no longer prints raw script and style tags. The small admin scripts and the breadcrumb style go through WordPress's own functions (wp_print_inline_script_tag, wp_add_inline_style).
 
 = 3.8.2 =

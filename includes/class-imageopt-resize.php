@@ -63,8 +63,7 @@ class Sidcraft_RankBoost_ImageResize {
 
 	/** Forget the failures so those pictures are tried again. */
 	public static function retry_failed() {
-		global $wpdb;
-		$wpdb->delete( $wpdb->postmeta, array( 'meta_key' => self::FAILED ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		delete_post_meta_by_key( self::FAILED );
 	}
 
 	/** Resize one picture. Returns "resized", "kept" (nothing to do), "skipped" (left for later) or WP_Error. */

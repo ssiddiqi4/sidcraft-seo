@@ -149,7 +149,7 @@ class Sidcraft_VS_Quality {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- guard() has checked the nonce.
 		$what = isset( $_POST['what'] ) ? sanitize_key( wp_unslash( $_POST['what'] ) ) : '';
 		$ids  = isset( $_POST['ids'] ) && is_array( $_POST['ids'] ) ? array_values( array_unique( array_filter( array_map( 'absint', wp_unslash( $_POST['ids'] ) ) ) ) ) : array();
-		$to   = isset( $_POST['target'] ) ? esc_url_raw( trim( wp_unslash( $_POST['target'] ) ) ) : '';
+		$to   = isset( $_POST['target'] ) ? trim( esc_url_raw( wp_unslash( $_POST['target'] ) ) ) : '';
 		$keep = array();
 		foreach ( array( 'days', 'status', 's', 'sort', 'dir', 'paged' ) as $k ) { $keep[ $k ] = isset( $_POST[ $k ] ) ? sanitize_text_field( wp_unslash( $_POST[ $k ] ) ) : ''; }
 		// phpcs:enable
