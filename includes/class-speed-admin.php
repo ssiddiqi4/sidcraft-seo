@@ -37,7 +37,7 @@ class Sidcraft_RankBoost_Speed_Admin {
 
 	public static function render() {
 		$sec = isset( $_GET['sec'] ) ? sanitize_key( wp_unslash( $_GET['sec'] ) ) : 'cache'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen switch.
-		$secs = array( 'cache' => __( 'Cache & minify', 'sidcraft-search-boost-suite' ), 'database' => __( 'Database', 'sidcraft-search-boost-suite' ), 'debug' => __( 'Performance & debug', 'sidcraft-search-boost-suite' ) );
+		$secs = array( 'cache' => __( 'Cache & minify', 'sidcraft-search-boost-suite' ), 'database' => __( 'Database', 'sidcraft-search-boost-suite' ), 'tweaks' => __( 'Tweaks & loading', 'sidcraft-search-boost-suite' ), 'debug' => __( 'Performance & debug', 'sidcraft-search-boost-suite' ) );
 		if ( ! isset( $secs[ $sec ] ) ) { $sec = 'cache'; }
 		echo '<div style="margin:14px 0 18px;display:flex;flex-wrap:wrap;gap:8px">';
 		foreach ( $secs as $k => $l ) { echo '<a class="button ' . ( $k === $sec ? 'button-primary' : 'button-secondary' ) . '" style="font-size:14px;padding:4px 18px;height:auto;line-height:2" href="' . esc_url( self::url( $k ) ) . '"' . ( $k === $sec ? ' aria-current="page"' : '' ) . '>' . esc_html( $l ) . '</a>'; }
@@ -82,6 +82,70 @@ class Sidcraft_RankBoost_Speed_Admin {
 		echo '<p><label><strong>' . esc_html__( 'Keep at most this many revisions per post', 'sidcraft-search-boost-suite' ) . '</strong> <input type="number" min="0" max="100" name="revisions_max" value="' . esc_attr( $o['revisions_max'] ) . '" style="width:70px"></label> <span class="description">' . esc_html__( '0 = WordPress default (unlimited).', 'sidcraft-search-boost-suite' ) . '</span></p>';
 		echo '<p><button class="button button-primary">' . esc_html__( 'Save', 'sidcraft-search-boost-suite' ) . '</button></p></form>';
 		echo '<p class="description">' . esc_html__( 'Saving clears the cache and the minified files. If another caching plugin is active, use only one cache.', 'sidcraft-search-boost-suite' ) . '</p>';
+	}
+
+
+	/* ----------------------------------------------------- tweaks & loading */
+
+	private static function area( $name, $label, $val, $ph = '', $help = '', $rows = 3 ) {
+		echo '<p><label for="sbs-t-' . esc_attr( $name ) . '"><strong>' . esc_html( $label ) . '</strong></label><br><textarea id="sbs-t-' . esc_attr( $name ) . '" name="' . esc_attr( $name ) . '" rows="' . (int) $rows . '" cols="60" class="code" placeholder="' . esc_attr( $ph ) . '">' . esc_textarea( $val ) . '</textarea>' . ( '' !== $help ? '<br><span class="description">' . esc_html( $help ) . '</span>' : '' ) . '</p>';
+	}
+
+	private static function sec_tweaks() {
+		$o = Sidcraft_RankBoost_Tweaks::all(); $woo = class_exists( 'WooCommerce' );
+		echo '<p>' . esc_html__( 'Small switches that remove things most sites never use, plus ways to load scripts later. Everything is off until you tick it. Saving clears the page cache. If something on your site looks wrong after a change, untick it again.', 'sidcraft-search-boost-suite' ) . '</p>';
+		self::form_open( 'save_tweaks' );
+		echo '<h2>' . esc_html__( 'Remove what you do not use', 'sidcraft-search-boost-suite' ) . '</h2>';
+		self::check( 'no_jqmigrate', __( 'Remove jQuery Migrate', 'sidcraft-search-boost-suite' ), $o['no_jqmigrate'], __( 'A compatibility script for very old plugins. Untick it if an old slider or form stops working.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_gfonts', __( 'Do not load Google Fonts', 'sidcraft-search-boost-suite' ), $o['no_gfonts'], __( 'Removes stylesheets and hints that point to fonts.googleapis.com and fonts.gstatic.com, so visitors’ browsers do not contact Google (a privacy and speed gain). Text then uses your fallback font.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_gmaps', __( 'Do not load the Google Maps API', 'sidcraft-search-boost-suite' ), $o['no_gmaps'], __( 'Only tick this if you do not show a map anywhere.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_globalstyles', __( 'Remove WordPress global styles', 'sidcraft-search-boost-suite' ), $o['no_globalstyles'], __( 'Drops the inline "global-styles" CSS. Do not tick this on a block (full-site editing) theme: it uses those styles.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'sep_blockstyles', __( 'Load block styles only for blocks used on the page', 'sidcraft-search-boost-suite' ), $o['sep_blockstyles'], __( 'Each block’s CSS is loaded only when that block appears, instead of one big file.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_pwmeter', __( 'Remove the password strength meter', 'sidcraft-search-boost-suite' ), $o['no_pwmeter'], __( 'Saves about 400 KB on pages that load it. Kept on account and checkout pages.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'blank_favicon', __( 'Blank favicon when you have none', 'sidcraft-search-boost-suite' ), $o['blank_favicon'], __( 'Stops browsers asking for a favicon.ico that does not exist (a wasted 404 request).', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_selfping', __( 'Stop self pingbacks', 'sidcraft-search-boost-suite' ), $o['no_selfping'], __( 'A post that links to another of your posts no longer pings itself.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_xmlrpc', __( 'Turn off XML-RPC', 'sidcraft-search-boost-suite' ), $o['no_xmlrpc'], __( 'Closes xmlrpc.php, a common target for password-guessing. Do not tick it if you publish through the WordPress mobile app, Jetpack or an old remote editor.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_feeds', __( 'Turn off the standard RSS feeds', 'sidcraft-search-boost-suite' ), $o['no_feeds'], __( 'Feed addresses (/feed/, comments feed, category feeds) send visitors to your home page. Your podcast feed is not touched.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_feed_links', __( 'Remove the feed links from the page head', 'sidcraft-search-boost-suite' ), $o['no_feed_links'], __( 'Keeps feeds working but stops advertising them in every page.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_rest_links', __( 'Remove the REST API links from the page head', 'sidcraft-search-boost-suite' ), $o['no_rest_links'], __( 'The API keeps working; it just is not advertised.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'rest_loggedout', __( 'REST API for logged-in users only', 'sidcraft-search-boost-suite' ), $o['rest_loggedout'], __( 'Visitors who are not logged in get an error from /wp-json/. Some plugins and headless sites need it public: list their route starts below.', 'sidcraft-search-boost-suite' ) );
+		self::area( 'rest_allow', __( 'Still allow these REST routes for everyone (route starts)', 'sidcraft-search-boost-suite' ), $o['rest_allow'], "contact-form-7\nwc/store", __( 'One per line, for example contact-form-7 or wp/v2/posts.', 'sidcraft-search-boost-suite' ), 3 );
+		self::check( 'no_comments', __( 'Turn off comments everywhere', 'sidcraft-search-boost-suite' ), $o['no_comments'], __( 'Comments and pingbacks are closed on every post type, the Comments menu and the admin-bar bubble are hidden. Existing comments are kept in the database, just not shown.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_comment_url', __( 'Remove the website field from the comment form', 'sidcraft-search-boost-suite' ), $o['no_comment_url'], __( 'Takes away the main target of comment spam links and removes the commenter link from names.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'no_revisions', __( 'Do not save revisions at all', 'sidcraft-search-boost-suite' ), $o['no_revisions'], __( 'Overrides the revision limit on the Cache & minify screen. You will not be able to roll a post back.', 'sidcraft-search-boost-suite' ) );
+		echo '<p><label><strong>' . esc_html__( 'Autosave every', 'sidcraft-search-boost-suite' ) . '</strong> <input type="number" min="0" max="3600" step="10" name="autosave" value="' . esc_attr( (int) $o['autosave'] ) . '" style="width:80px"> ' . esc_html__( 'seconds', 'sidcraft-search-boost-suite' ) . '</label> <span class="description">' . esc_html__( '0 = WordPress default (60 seconds). Allowed 60 to 3600.', 'sidcraft-search-boost-suite' ) . '</span></p>';
+		echo '<h2>' . esc_html__( 'WooCommerce', 'sidcraft-search-boost-suite' ) . '</h2>';
+		if ( ! $woo ) { echo '<p class="description">' . esc_html__( 'WooCommerce is not active on this site, so these switches do nothing.', 'sidcraft-search-boost-suite' ) . '</p>'; }
+		self::check( 'woo_frag', __( 'Turn off cart fragments', 'sidcraft-search-boost-suite' ), $o['woo_frag'], __( 'Stops the cart-count request that runs on every page. The mini-cart then updates only on cart and checkout pages.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'woo_scripts', __( 'Load WooCommerce scripts and styles only on shop pages', 'sidcraft-search-boost-suite' ), $o['woo_scripts'], __( 'Shop, product, cart, checkout and account pages keep everything; other pages stop loading it. Untick it if a product shortcode or block on a normal page loses its style.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'woo_widgets', __( 'Remove the WooCommerce widgets', 'sidcraft-search-boost-suite' ), $o['woo_widgets'], __( 'Tidies the Widgets screen if you never use them.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'woo_status', __( 'Remove the WooCommerce status box from the dashboard', 'sidcraft-search-boost-suite' ), $o['woo_status'], __( 'It runs slow queries each time the dashboard opens.', 'sidcraft-search-boost-suite' ) );
+		echo '<h2>' . esc_html__( 'Load scripts later', 'sidcraft-search-boost-suite' ) . '</h2>';
+		self::check( 'defer_js', __( 'Defer JavaScript files', 'sidcraft-search-boost-suite' ), $o['defer_js'], __( 'Scripts download in the background and run after the page is read, so they stop blocking it. Test your site afterwards; use the box below for scripts that must not wait.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'defer_jquery', __( 'Also defer jQuery', 'sidcraft-search-boost-suite' ), $o['defer_jquery'], __( 'Only if nothing prints inline jQuery code in the page; otherwise leave unticked.', 'sidcraft-search-boost-suite' ) );
+		self::area( 'defer_exclude', __( 'Do not defer (script handle or part of the file address)', 'sidcraft-search-boost-suite' ), $o['defer_exclude'], "jquery-core\n/plugins/my-slider/" );
+		self::check( 'delay_js', __( 'Delay scripts until the visitor touches the page', 'sidcraft-search-boost-suite' ), $o['delay_js'], __( 'Scripts that match the list below (analytics, chat, pixels) wait for the first mouse move, key press, tap or scroll. Pages score better and load faster. Not applied to logged-in editors.', 'sidcraft-search-boost-suite' ) );
+		self::area( 'delay_match', __( 'Delay a script when its address or code contains', 'sidcraft-search-boost-suite' ), $o['delay_match'], "gtag\nfbq(", __( 'One per line. Only matching scripts are delayed; everything else runs as usual.', 'sidcraft-search-boost-suite' ), 5 );
+		echo '<p><label><strong>' . esc_html__( 'Run them anyway after', 'sidcraft-search-boost-suite' ) . '</strong> <input type="number" min="0" max="30" name="delay_timeout" value="' . esc_attr( (int) $o['delay_timeout'] ) . '" style="width:70px"> ' . esc_html__( 'seconds without interaction', 'sidcraft-search-boost-suite' ) . '</label> <span class="description">' . esc_html__( '0 = wait for the visitor (bots that never touch the page will not run them).', 'sidcraft-search-boost-suite' ) . '</span></p>';
+		self::check( 'lazy_iframes', __( 'Lazy-load iframes (embeds, maps, videos)', 'sidcraft-search-boost-suite' ), $o['lazy_iframes'], __( 'Adds loading="lazy" to iframes in post content.', 'sidcraft-search-boost-suite' ) );
+		self::check( 'lazy_video', __( 'Do not preload video files', 'sidcraft-search-boost-suite' ), $o['lazy_video'], __( 'Adds preload="none" to video tags so a video downloads only when played.', 'sidcraft-search-boost-suite' ) );
+		echo '<h2>' . esc_html__( 'Resource hints and speculative loading', 'sidcraft-search-boost-suite' ) . '</h2>';
+		self::area( 'dns_prefetch', __( 'DNS prefetch (one address per line)', 'sidcraft-search-boost-suite' ), $o['dns_prefetch'], '//www.googletagmanager.com' );
+		self::area( 'preconnect', __( 'Preconnect (add " crossorigin" at the end for fonts)', 'sidcraft-search-boost-suite' ), $o['preconnect'], "https://cdn.example.com\nhttps://fonts.example.com crossorigin" );
+		self::area( 'preload', __( 'Preload these files (CSS, JS, fonts, images)', 'sidcraft-search-boost-suite' ), $o['preload'], "https://example.com/wp-content/themes/mine/font.woff2\nhttps://example.com/hero.webp", __( 'Full addresses, one per line. The type is taken from the file ending. Use sparingly: only files needed at the top of the page.', 'sidcraft-search-boost-suite' ) );
+		echo '<p><label><strong>' . esc_html__( 'Speculative loading', 'sidcraft-search-boost-suite' ) . '</strong> <select name="spec">';
+		foreach ( array( '' => __( 'WordPress default', 'sidcraft-search-boost-suite' ), 'prefetch' => __( 'Prefetch the next page', 'sidcraft-search-boost-suite' ), 'prerender' => __( 'Prerender the next page (fastest)', 'sidcraft-search-boost-suite' ) ) as $k => $l ) { echo '<option value="' . esc_attr( $k ) . '"' . selected( $o['spec'], $k, false ) . '>' . esc_html( $l ) . '</option>'; }
+		echo '</select> <select name="spec_eager">';
+		foreach ( array( 'conservative' => __( 'on mouse-down', 'sidcraft-search-boost-suite' ), 'moderate' => __( 'on hover', 'sidcraft-search-boost-suite' ), 'eager' => __( 'as soon as links are seen', 'sidcraft-search-boost-suite' ) ) as $k => $l ) { echo '<option value="' . esc_attr( $k ) . '"' . selected( $o['spec_eager'], $k, false ) . '>' . esc_html( $l ) . '</option>'; }
+		echo '</select></label><br><span class="description">' . esc_html__( 'Needs WordPress 6.8 or newer and a Chrome-based browser. The browser opens the page a visitor is about to click before they click it.', 'sidcraft-search-boost-suite' ) . '</span></p>';
+		echo '<h2>' . esc_html__( 'Login address', 'sidcraft-search-boost-suite' ) . '</h2>';
+		echo '<p><label><strong>' . esc_html( home_url( '/' ) ) . '</strong><input type="text" name="login_slug" value="' . esc_attr( $o['login_slug'] ) . '" placeholder="my-login" style="margin-left:4px;width:200px"></label><br><span class="description">' . esc_html__( 'Leave empty for the normal address. When set, wp-login.php shows a "not found" page to anyone not logged in, and you log in at the new address. Bookmark it before saving. If you lock yourself out, add define( \'SIDCRAFT_SBS_LOGIN_OFF\', true ); to wp-config.php, or rename this plugin’s folder over FTP.', 'sidcraft-search-boost-suite' ) . '</span></p>';
+		echo '<h2>' . esc_html__( 'Your own code in the page', 'sidcraft-search-boost-suite' ) . '</h2>';
+		if ( ! current_user_can( 'unfiltered_html' ) ) { echo '<p class="description">' . esc_html__( 'Your account is not allowed to edit raw code (the unfiltered_html capability), so these boxes keep what is saved.', 'sidcraft-search-boost-suite' ) . '</p>'; }
+		self::area( 'code_head', __( 'In the head (before </head>)', 'sidcraft-search-boost-suite' ), $o['code_head'], '<script>…</script>', __( 'Verification tags, pixels, fonts. Not shown in the admin area.', 'sidcraft-search-boost-suite' ), 4 );
+		self::area( 'code_body', __( 'After the opening <body>', 'sidcraft-search-boost-suite' ), $o['code_body'], '<noscript>…</noscript>', __( 'Needs a theme that calls wp_body_open().', 'sidcraft-search-boost-suite' ), 3 );
+		self::area( 'code_footer', __( 'Before </body>', 'sidcraft-search-boost-suite' ), $o['code_footer'], '<script>…</script>', '', 4 );
+		echo '<p><button class="button button-primary">' . esc_html__( 'Save', 'sidcraft-search-boost-suite' ) . '</button></p></form>';
 	}
 
 	/* ---------------------------------------------------------- database */
@@ -266,6 +330,7 @@ class Sidcraft_RankBoost_Speed_Admin {
 		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified above by check_admin_referer().
 		switch ( $do ) {
 			case 'save_cache': Sidcraft_RankBoost_Speed::save( wp_unslash( $_POST ), 'cache' ); $msg = __( 'Saved. The cache was cleared.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every field is sanitised in Speed::save().
+			case 'save_tweaks': Sidcraft_RankBoost_Tweaks::save( wp_unslash( $_POST ) ); $sec = 'tweaks'; $msg = __( 'Saved. The cache was cleared.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised key by key in save().
 			case 'save_db': Sidcraft_RankBoost_Speed::save( wp_unslash( $_POST ), 'db' ); $sec = 'database'; $msg = __( 'Saved.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			case 'save_debug': Sidcraft_RankBoost_Speed::save( wp_unslash( $_POST ), 'debug' ); $sec = 'debug'; $msg = __( 'Saved.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			case 'clear_cache': $n = Sidcraft_RankBoost_Cache::clear_all(); $msg = sprintf( /* translators: %d: number of files */ __( 'Page cache cleared (%d files).', 'sidcraft-search-boost-suite' ), $n ); break;

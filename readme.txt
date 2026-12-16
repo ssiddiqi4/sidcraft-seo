@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.8.3
+Stable tag: 3.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -245,6 +245,13 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.9.0 =
+* New: "Tweaks & loading" screen under Speed & Database. Switches for removing jQuery Migrate, Google Fonts, the Google Maps API, WordPress global styles, the password strength meter, the missing-favicon request, self pingbacks, XML-RPC, the standard RSS feeds and feed links, REST API links, comments, the comment website field and revisions; an autosave interval; REST API for logged-in users only (with an allow list).
+* New: WooCommerce switches: no cart fragments, scripts and styles only on shop pages, no WooCommerce widgets, no dashboard status box.
+* New: defer JavaScript (with exclusions), delay analytics/chat scripts until the first visitor interaction, lazy-load iframes, no video preload.
+* New: DNS prefetch, preconnect and preload lists, and speculative loading (prefetch or prerender).
+* New: custom login address (wp-login.php answers "not found"; SIDCRAFT_SBS_LOGIN_OFF in wp-config.php switches it off) and your own code for the head, body and footer.
 
 = 3.8.3 =
 * Review fixes: generating the sitemap no longer sends page addresses to IndexNow unless IndexNow and "send the whole sitemap" are both switched on; the sitemap REST route now says nothing was sent when they are off.
