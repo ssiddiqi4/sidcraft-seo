@@ -1,5 +1,8 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.10.0 =
+* New: Script Manager (Speed & Database). Switch off a script or stylesheet on every page, on every page except some, or only on some (path, wildcard or regex), for logged-in or logged-out visitors, on desktop or mobile. Testing mode applies rules to administrators only. "Scan scripts" in the admin bar lists what a page loads and starts a rule in one click. ?sbs_sm_off=1 shows a page with all rules off.
+
 = 3.9.0 =
 * New: "Tweaks & loading" screen under Speed & Database. Switches for removing jQuery Migrate, Google Fonts, the Google Maps API, WordPress global styles, the password strength meter, the missing-favicon request, self pingbacks, XML-RPC, the standard RSS feeds and feed links, REST API links, comments, the comment website field and revisions; an autosave interval; REST API for logged-in users only (with an allow list).
 * New: WooCommerce switches: no cart fragments, scripts and styles only on shop pages, no WooCommerce widgets, no dashboard status box.

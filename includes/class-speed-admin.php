@@ -37,7 +37,7 @@ class Sidcraft_RankBoost_Speed_Admin {
 
 	public static function render() {
 		$sec = isset( $_GET['sec'] ) ? sanitize_key( wp_unslash( $_GET['sec'] ) ) : 'cache'; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen switch.
-		$secs = array( 'cache' => __( 'Cache & minify', 'sidcraft-search-boost-suite' ), 'database' => __( 'Database', 'sidcraft-search-boost-suite' ), 'tweaks' => __( 'Tweaks & loading', 'sidcraft-search-boost-suite' ), 'debug' => __( 'Performance & debug', 'sidcraft-search-boost-suite' ) );
+		$secs = array( 'cache' => __( 'Cache & minify', 'sidcraft-search-boost-suite' ), 'database' => __( 'Database', 'sidcraft-search-boost-suite' ), 'tweaks' => __( 'Tweaks & loading', 'sidcraft-search-boost-suite' ), 'scripts' => __( 'Script manager', 'sidcraft-search-boost-suite' ), 'debug' => __( 'Performance & debug', 'sidcraft-search-boost-suite' ) );
 		if ( ! isset( $secs[ $sec ] ) ) { $sec = 'cache'; }
 		echo '<div style="margin:14px 0 18px;display:flex;flex-wrap:wrap;gap:8px">';
 		foreach ( $secs as $k => $l ) { echo '<a class="button ' . ( $k === $sec ? 'button-primary' : 'button-secondary' ) . '" style="font-size:14px;padding:4px 18px;height:auto;line-height:2" href="' . esc_url( self::url( $k ) ) . '"' . ( $k === $sec ? ' aria-current="page"' : '' ) . '>' . esc_html( $l ) . '</a>'; }
@@ -90,6 +90,8 @@ class Sidcraft_RankBoost_Speed_Admin {
 	private static function area( $name, $label, $val, $ph = '', $help = '', $rows = 3 ) {
 		echo '<p><label for="sbs-t-' . esc_attr( $name ) . '"><strong>' . esc_html( $label ) . '</strong></label><br><textarea id="sbs-t-' . esc_attr( $name ) . '" name="' . esc_attr( $name ) . '" rows="' . (int) $rows . '" cols="60" class="code" placeholder="' . esc_attr( $ph ) . '">' . esc_textarea( $val ) . '</textarea>' . ( '' !== $help ? '<br><span class="description">' . esc_html( $help ) . '</span>' : '' ) . '</p>';
 	}
+
+	private static function sec_scripts() { Sidcraft_RankBoost_ScriptManager::render(); }
 
 	private static function sec_tweaks() {
 		$o = Sidcraft_RankBoost_Tweaks::all(); $woo = class_exists( 'WooCommerce' );
@@ -331,6 +333,7 @@ class Sidcraft_RankBoost_Speed_Admin {
 		switch ( $do ) {
 			case 'save_cache': Sidcraft_RankBoost_Speed::save( wp_unslash( $_POST ), 'cache' ); $msg = __( 'Saved. The cache was cleared.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- every field is sanitised in Speed::save().
 			case 'save_tweaks': Sidcraft_RankBoost_Tweaks::save( wp_unslash( $_POST ) ); $sec = 'tweaks'; $msg = __( 'Saved. The cache was cleared.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised key by key in save().
+			case 'sm_testing': case 'sm_add': case 'sm_del': case 'sm_toggle': case 'sm_clear_seen': $sec = 'scripts'; $msg = Sidcraft_RankBoost_ScriptManager::handle( $do, wp_unslash( $_POST ) ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- sanitised field by field in handle().
 			case 'save_db': Sidcraft_RankBoost_Speed::save( wp_unslash( $_POST ), 'db' ); $sec = 'database'; $msg = __( 'Saved.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			case 'save_debug': Sidcraft_RankBoost_Speed::save( wp_unslash( $_POST ), 'debug' ); $sec = 'debug'; $msg = __( 'Saved.', 'sidcraft-search-boost-suite' ); break; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
 			case 'clear_cache': $n = Sidcraft_RankBoost_Cache::clear_all(); $msg = sprintf( /* translators: %d: number of files */ __( 'Page cache cleared (%d files).', 'sidcraft-search-boost-suite' ), $n ); break;

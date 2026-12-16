@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Sidcraft Search Boost Suite
  * Description:       Hands-off SEO for WordPress pages and posts: automatic titles and descriptions, social cards, structured data, sitemap, redirects, image alt text, instant search-engine notification and a daily self-audit, speed tools and private visitor statistics. Works out of the box with no setup.
- * Version:           3.9.0
+ * Version:           3.10.0
  * Requires at least: 6.2
  * Requires PHP:      7.4
  * Author:            Suhaib Siddiqi
@@ -18,7 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SIDCRAFT_RANKBOOST_VERSION', '3.9.0' );
+define( 'SIDCRAFT_RANKBOOST_VERSION', '3.10.0' );
 define( 'SIDCRAFT_RANKBOOST_FILE', __FILE__ );
 define( 'SIDCRAFT_RANKBOOST_DIR', plugin_dir_path( __FILE__ ) );
 
@@ -94,6 +94,7 @@ require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-editor.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-minify.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-speed.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-tweaks.php';
+require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-scriptmanager.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-cache.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-dbclean.php';
 require_once SIDCRAFT_RANKBOOST_DIR . 'includes/class-dbbackup.php';
@@ -145,6 +146,7 @@ add_action(
 		Sidcraft_RankBoost_Unlinked::init();
 		Sidcraft_RankBoost_Speed::init();
 		Sidcraft_RankBoost_Tweaks::init();
+		Sidcraft_RankBoost_ScriptManager::init();
 		Sidcraft_RankBoost_Cache::init();
 		Sidcraft_RankBoost_Bar::init();
 		Sidcraft_RankBoost_Minify::init();
