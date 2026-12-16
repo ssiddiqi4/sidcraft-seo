@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.10.2
+Stable tag: 3.10.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -245,6 +245,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.10.3 =
+* Removed the boxes for adding your own code to the head, body and footer. Code saved there is no longer printed.
 
 = 3.10.2 =
 * Security and review fixes: the broken-link scan, speed test and competitor check follow a redirect from your own address only while it stays on your site. Another website is contacted by the link scan only when "check links to other websites" is on.

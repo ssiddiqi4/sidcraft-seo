@@ -142,11 +142,6 @@ class Sidcraft_RankBoost_Speed_Admin {
 		echo '</select></label><br><span class="description">' . esc_html__( 'Needs WordPress 6.8 or newer and a Chrome-based browser. The browser opens the page a visitor is about to click before they click it.', 'sidcraft-search-boost-suite' ) . '</span></p>';
 		echo '<h2>' . esc_html__( 'Login address', 'sidcraft-search-boost-suite' ) . '</h2>';
 		echo '<p><label><strong>' . esc_html( home_url( '/' ) ) . '</strong><input type="text" name="login_slug" value="' . esc_attr( $o['login_slug'] ) . '" placeholder="my-login" style="margin-left:4px;width:200px"></label><br><span class="description">' . esc_html__( 'Leave empty for the normal address. When set, wp-login.php shows a "not found" page to anyone not logged in, and you log in at the new address. Bookmark it before saving. If you lock yourself out, add define( \'SIDCRAFT_SBS_LOGIN_OFF\', true ); to wp-config.php, or rename this plugin’s folder over FTP.', 'sidcraft-search-boost-suite' ) . '</span></p>';
-		echo '<h2>' . esc_html__( 'Your own code in the page', 'sidcraft-search-boost-suite' ) . '</h2>';
-		if ( ! current_user_can( 'unfiltered_html' ) ) { echo '<p class="description">' . esc_html__( 'Your account is not allowed to edit raw code (the unfiltered_html capability), so these boxes keep what is saved.', 'sidcraft-search-boost-suite' ) . '</p>'; }
-		self::area( 'code_head', __( 'In the head (before </head>)', 'sidcraft-search-boost-suite' ), $o['code_head'], '<script>…</script>', __( 'Verification tags, pixels, fonts. Not shown in the admin area.', 'sidcraft-search-boost-suite' ), 4 );
-		self::area( 'code_body', __( 'After the opening <body>', 'sidcraft-search-boost-suite' ), $o['code_body'], '<noscript>…</noscript>', __( 'Needs a theme that calls wp_body_open().', 'sidcraft-search-boost-suite' ), 3 );
-		self::area( 'code_footer', __( 'Before </body>', 'sidcraft-search-boost-suite' ), $o['code_footer'], '<script>…</script>', '', 4 );
 		echo '<p><button class="button button-primary">' . esc_html__( 'Save', 'sidcraft-search-boost-suite' ) . '</button></p></form>';
 	}
 

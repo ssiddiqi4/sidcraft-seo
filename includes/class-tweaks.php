@@ -23,7 +23,7 @@ class Sidcraft_RankBoost_Tweaks {
 			'defer_js' => 0, 'defer_jquery' => 0, 'defer_exclude' => '', 'delay_js' => 0, 'delay_match' => "gtag\ngoogletagmanager\ngoogle-analytics\nfbq(\nconnect.facebook.net\nhotjar\nclarity.ms", 'delay_timeout' => 0,
 			'lazy_iframes' => 0, 'lazy_video' => 0, 'dns_prefetch' => '', 'preconnect' => '', 'preload' => '', 'spec' => '', 'spec_eager' => 'moderate',
 			// Login address and code.
-			'login_slug' => '', 'code_head' => '', 'code_body' => '', 'code_footer' => '',
+			'login_slug' => '',
 		);
 	}
 
@@ -33,14 +33,12 @@ class Sidcraft_RankBoost_Tweaks {
 	}
 
 	private static function lists() { return array( 'rest_allow', 'defer_exclude', 'delay_match', 'dns_prefetch', 'preconnect', 'preload' ); }
-	private static function codes() { return array( 'code_head', 'code_body', 'code_footer' ); }
 
 	public static function save( $in ) {
 		$old = self::all(); $d = self::defaults(); $o = array();
 		foreach ( $d as $k => $def ) {
 			$v = isset( $in[ $k ] ) ? $in[ $k ] : null;
 			if ( in_array( $k, self::lists(), true ) ) { $o[ $k ] = implode( "\n", array_slice( Sidcraft_RankBoost_Speed::lines( is_string( $v ) ? sanitize_textarea_field( $v ) : '' ), 0, 100 ) ); }
-			elseif ( in_array( $k, self::codes(), true ) ) { $o[ $k ] = current_user_can( 'unfiltered_html' ) ? ( is_string( $v ) ? trim( self::without_http_equiv( $v ) ) : '' ) : $old[ $k ]; }
 			elseif ( 'autosave' === $k ) { $n = (int) $v; $o[ $k ] = 0 === $n ? 0 : max( 60, min( 3600, $n ) ); }
 			elseif ( 'delay_timeout' === $k ) { $o[ $k ] = max( 0, min( 30, (int) $v ) ); }
 			elseif ( 'spec' === $k ) { $o[ $k ] = in_array( $v, array( '', 'prefetch', 'prerender' ), true ) ? $v : ''; }
@@ -91,16 +89,9 @@ class Sidcraft_RankBoost_Tweaks {
 		if ( '' !== $o['dns_prefetch'] || '' !== $o['preconnect'] ) { add_filter( 'wp_resource_hints', array( __CLASS__, 'hints' ), 10, 2 ); }
 		if ( '' !== $o['preload'] ) { add_action( 'wp_head', array( __CLASS__, 'preload' ), 2 ); }
 		if ( '' !== $o['spec'] ) { add_filter( 'wp_speculation_rules_configuration', array( __CLASS__, 'spec' ) ); }
-		if ( '' !== $o['code_head'] ) { add_action( 'wp_head', function () { self::code( 'code_head' ); }, 99 ); }
-		if ( '' !== $o['code_body'] ) { add_action( 'wp_body_open', function () { self::code( 'code_body' ); } ); }
-		if ( '' !== $o['code_footer'] ) { add_action( 'wp_footer', function () { self::code( 'code_footer' ); }, 99 ); }
 		if ( $o['delay_js'] || $o['no_gfonts'] ) { add_action( 'template_redirect', array( __CLASS__, 'buffer_start' ), 0 ); }
 	}
 
-	/** Refresh and other http-equiv tags are never printed: they can silently send visitors to another site. */
-	public static function without_http_equiv( $code ) { return (string) preg_replace( '/<meta\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*?\bhttp-equiv\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>/i', '', (string) $code ); }
-
-	private static function code( $k ) { echo "\n" . self::without_http_equiv( self::all()[ $k ] ) . "\n"; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- code the site owner (unfiltered_html) typed on purpose.
 
 	/* --------------------------------------------------------------- clean-ups */
 

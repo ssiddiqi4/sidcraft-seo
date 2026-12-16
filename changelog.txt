@@ -1,5 +1,8 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.10.3 =
+* Removed the boxes for adding your own code to the head, body and footer. Code saved there is no longer printed.
+
 = 3.10.2 =
 * Security and review fixes: the broken-link scan, speed test and competitor check follow a redirect from your own address only while it stays on your site. Another website is contacted by the link scan only when "check links to other websites" is on.
 * Security: copies of .htaccess and llms.txt are now kept in the database (download them on the Robots, llms.txt & feeds screen), and database clean-up copies are plain .sql files with unguessable names. The plugin no longer writes any .php file; copies and stubs made by older versions are converted or removed.
