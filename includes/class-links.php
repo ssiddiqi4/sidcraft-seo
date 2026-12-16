@@ -47,9 +47,7 @@ class Sidcraft_RankBoost_Links {
 	}
 
 	private static function is_internal( $url ) {
-		$home = preg_replace( '#^www\.#', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
-		$host = preg_replace( '#^www\.#', '', (string) wp_parse_url( $url, PHP_URL_HOST ) );
-		return '' !== $host && $host === $home;
+		return Sidcraft_RankBoost_Util::same_site( $url );
 	}
 
 	/* ---------- checking one link ---------- */
@@ -65,11 +63,11 @@ class Sidcraft_RankBoost_Links {
 
 	public static function check( $url, $allow_external ) {
 		$url = preg_replace( '/#.*$/', '', $url );
-		if ( self::is_internal( $url ) ) { return self::check_internal( $url ); }
+		if ( self::is_internal( $url ) ) { return self::check_internal( $url, $allow_external ); }
 		return $allow_external ? self::check_external( $url ) : null;
 	}
 
-	private static function check_internal( $url ) {
+	private static function check_internal( $url, $allow_external ) {
 		$path = Sidcraft_RankBoost_Redirects::normalize( $url );
 		if ( '/' === $path || '' === $path ) { return null; }
 		if ( preg_match( '#^/(?:wp-admin|wp-login|wp-json|wp-includes|feed|comments)#', $path ) ) { return null; }
@@ -86,16 +84,22 @@ class Sidcraft_RankBoost_Links {
 		}
 		// Not a post or page we know: ask the site itself (covers archives, shop pages, custom routes).
 		// Each of these ties up a second PHP worker, so they are cached, capped per run and skipped while the server is busy.
-		$lk = 'sidcraft_rankboost_lb2_' . md5( $url );
+		$lk = 'sidcraft_rankboost_lb3_' . md5( $url . '|' . (int) $allow_external );
 		$hit = get_transient( $lk );
 		if ( is_array( $hit ) ) { return $hit ? $hit : null; }
 		if ( self::$loopbacks >= 5 || Sidcraft_RankBoost_Audit::busy() ) { return null; }
 		++self::$loopbacks;
-		// Follow redirects: a link that redirects to a working page works for visitors, so it is not broken.
-		$res = wp_remote_head( $url, array( 'timeout' => 4, 'redirection' => 3, 'sslverify' => (bool) apply_filters( 'sidcraft_rankboost_loopback_sslverify', false ), 'headers' => array( 'X-Sidcraft-Linkcheck' => '1' ) ) );
+		// Follow redirects while they stay on this site: a link that redirects to a working page is not broken.
+		$res = Sidcraft_RankBoost_Util::local_request( 'HEAD', $url, array( 'timeout' => 4, 'sslverify' => (bool) apply_filters( 'sidcraft_rankboost_loopback_sslverify', false ), 'headers' => array( 'X-Sidcraft-Linkcheck' => '1' ) ) );
 		if ( is_wp_error( $res ) ) { return null; }
 		$code = (int) wp_remote_retrieve_response_code( $res );
 		$out  = array();
+		$to   = $code >= 300 && $code < 400 ? wp_remote_retrieve_header( $res, 'location' ) : '';
+		if ( is_string( $to ) && '' !== $to ) {
+			// The address sends visitors to another website. That website is only contacted when the owner switched external checking on.
+			$to = WP_Http::make_absolute_url( $to, $url );
+			if ( ! self::is_internal( $to ) && $allow_external ) { return self::check_external( $to ); }
+		}
 		if ( 404 === $code || 410 === $code ) { $out = array( 'missing', Sidcraft_RankBoost_Redirects::guess( $path ) ); }
 		set_transient( $lk, $out, 6 * HOUR_IN_SECONDS );
 		return $out ? $out : null;

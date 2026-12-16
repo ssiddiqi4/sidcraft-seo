@@ -161,6 +161,7 @@ class Sidcraft_RankBoost_ContentAI {
 	/** Several options for one field of a page: title, desc, focus, intro, faq. Returns array( options ) or WP_Error. */
 	public static function fix( $post_id, $what ) {
 		$post = get_post( $post_id ); if ( ! $post ) { return new WP_Error( 'sbs_nf', 'Not found' ); }
+		if ( ! current_user_can( 'edit_post', $post->ID ) ) { return new WP_Error( 'sbs_cap', __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ); }
 		$focus = trim( (string) Sidcraft_RankBoost_Meta::focus_for_post( $post->ID ) ); $body = self::post_snip( $post, 4000 );
 		$spec = array(
 			'title' => 'Write 5 SEO titles of 45 to 60 characters. Put the main phrase near the start. Specific, not clickbait.',
@@ -184,12 +185,13 @@ class Sidcraft_RankBoost_ContentAI {
 		$q = new WP_Query( array( 'post_type' => Sidcraft_RankBoost_Util::post_types(), 'post_status' => 'publish', 'posts_per_page' => 30, 'offset' => (int) $offset, 'orderby' => 'modified', 'order' => 'DESC', 'no_found_rows' => true, 'fields' => 'ids',
 			'meta_query' => array( 'relation' => 'OR', array( 'key' => '_sidcraft_rankboost_desc', 'compare' => 'NOT EXISTS' ), array( 'key' => '_sidcraft_rankboost_desc', 'value' => '' ) ) ) );
 		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-		$o = array(); foreach ( $q->posts as $id ) { $o[] = array( 'id' => (int) $id, 'title' => get_the_title( $id ), 'seo_title' => (string) get_post_meta( $id, '_sidcraft_rankboost_title', true ), 'desc' => '' ); }
+		$o = array(); foreach ( $q->posts as $id ) { if ( ! current_user_can( 'edit_post', $id ) ) { continue; } $o[] = array( 'id' => (int) $id, 'title' => get_the_title( $id ), 'seo_title' => (string) get_post_meta( $id, '_sidcraft_rankboost_title', true ), 'desc' => '' ); }
 		return $o;
 	}
 
 	public static function make_meta( $post_id ) {
 		$post = get_post( $post_id ); if ( ! $post ) { return new WP_Error( 'sbs_nf', 'Not found' ); }
+		if ( ! current_user_can( 'edit_post', $post->ID ) ) { return new WP_Error( 'sbs_cap', __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ); }
 		$focus = trim( (string) Sidcraft_RankBoost_Meta::focus_for_post( $post->ID ) );
 		$j = Sidcraft_RankBoost_Llm::json( Sidcraft_RankBoost_Llm::persona(), 'Write one SEO title (45 to 60 characters, main phrase near the start) and one meta description (130 to 155 characters) for this page. Title: ' . Sidcraft_RankBoost_Llm::data( get_the_title( $post ) ) . ' Main phrase: ' . Sidcraft_RankBoost_Llm::data( $focus ) . ' Text: ' . Sidcraft_RankBoost_Llm::data( self::post_snip( $post, 3000 ) ) . ' Return {"title":"","desc":""}.', array( 'max' => 400 ) );
 		if ( is_wp_error( $j ) ) { return $j; }
@@ -202,14 +204,14 @@ class Sidcraft_RankBoost_ContentAI {
 		$q = new WP_Query( array( 'post_type' => 'attachment', 'post_status' => 'inherit', 'post_mime_type' => array( 'image/jpeg', 'image/png', 'image/gif', 'image/webp' ), 'posts_per_page' => 30, 'offset' => (int) $offset, 'no_found_rows' => true, 'fields' => 'ids',
 			'meta_query' => array( 'relation' => 'OR', array( 'key' => '_wp_attachment_image_alt', 'compare' => 'NOT EXISTS' ), array( 'key' => '_wp_attachment_image_alt', 'value' => '' ) ) ) );
 		// phpcs:enable WordPress.DB.SlowDBQuery.slow_db_query_meta_query
-		$o = array(); foreach ( $q->posts as $id ) { $t = wp_get_attachment_image_src( $id, 'thumbnail' ); $o[] = array( 'id' => (int) $id, 'thumb' => $t ? $t[0] : '', 'name' => wp_basename( (string) get_attached_file( $id ) ) ); }
+		$o = array(); foreach ( $q->posts as $id ) { if ( ! current_user_can( 'edit_post', $id ) ) { continue; } $t = wp_get_attachment_image_src( $id, 'thumbnail' ); $o[] = array( 'id' => (int) $id, 'thumb' => $t ? $t[0] : '', 'name' => wp_basename( (string) get_attached_file( $id ) ) ); }
 		return $o;
 	}
 
 	public static function make_alt( $att_id ) {
 		if ( ! current_user_can( 'edit_post', $att_id ) ) { return new WP_Error( 'sbs_cap', 'Not allowed.' ); }
 		$img = Sidcraft_RankBoost_Llm::image( $att_id ); if ( is_wp_error( $img ) ) { return $img; }
-		$parent = (int) wp_get_post_parent_id( $att_id ); $ctx = $parent ? ' The image is used on a page titled ' . Sidcraft_RankBoost_Llm::data( get_the_title( $parent ) ) . '.' : '';
+		$parent = (int) wp_get_post_parent_id( $att_id ); $ctx = $parent && current_user_can( 'edit_post', $parent ) ? ' The image is used on a page titled ' . Sidcraft_RankBoost_Llm::data( get_the_title( $parent ) ) . '.' : '';
 		$t = Sidcraft_RankBoost_Llm::text( 'You write alt text for web images. One plain sentence under 125 characters that says what is in the picture, without "image of" or "picture of". Do not guess names of people. Reply with the alt text only.', 'Describe this image for its alt attribute.' . $ctx, array( 'image' => $img, 'max' => 120 ) );
 		if ( is_wp_error( $t ) ) { return $t; }
 		return array( 'id' => (int) $att_id, 'alt' => Sidcraft_RankBoost_Util::truncate( sanitize_text_field( trim( $t, " \t\n\r\0\x0B\"'" ) ), 125 ) );

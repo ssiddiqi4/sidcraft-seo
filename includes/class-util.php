@@ -274,4 +274,39 @@ class Sidcraft_RankBoost_Util {
 	public static function word_count( $text ) {
 		return count( preg_split( '/\s+/u', trim( $text ), -1, PREG_SPLIT_NO_EMPTY ) );
 	}
+
+	/** True when the address is a web address on this site's own host (www. or not) and carries no user name. */
+	public static function same_site( $url ) {
+		$p    = wp_parse_url( (string) $url );
+		$home = preg_replace( '#^www\.#', '', strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
+		if ( ! is_array( $p ) || empty( $p['host'] ) || isset( $p['user'] ) || isset( $p['pass'] ) ) { return false; }
+		if ( isset( $p['scheme'] ) && ! in_array( strtolower( $p['scheme'] ), array( 'http', 'https' ), true ) ) { return false; }
+		return preg_replace( '#^www\.#', '', strtolower( $p['host'] ) ) === $home;
+	}
+
+	/**
+	 * Request a page of this site. Redirects are followed only while they stay on this site; a redirect that
+	 * leads somewhere else is returned as it is (3xx with its Location header), so nothing is sent to another server.
+	 */
+	public static function local_request( $method, $url, array $args = array(), $max = 3 ) {
+		$args['method']      = $method;
+		$args['redirection'] = 0;
+		for ( $i = 0; ; $i++ ) {
+			$res = wp_remote_request( $url, $args );
+			if ( is_wp_error( $res ) || $i >= $max ) { return $res; }
+			$code = (int) wp_remote_retrieve_response_code( $res );
+			$to   = $code >= 300 && $code < 400 ? wp_remote_retrieve_header( $res, 'location' ) : '';
+			$to   = is_array( $to ) ? (string) end( $to ) : (string) $to;
+			if ( '' === $to ) { return $res; }
+			$to = WP_Http::make_absolute_url( $to, $url );
+			if ( ! self::same_site( $to ) ) { return $res; }
+			$url = $to;
+		}
+	}
+
+	/** An empty index.html keeps an uploads folder from being listed (no PHP files are written there). */
+	public static function index_file( $dir ) {
+		$f = trailingslashit( $dir ) . 'index.html';
+		if ( ! is_file( $f ) && is_dir( $dir ) ) { file_put_contents( $f, '' ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- uploads folder.
+	}
 }

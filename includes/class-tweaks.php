@@ -40,7 +40,7 @@ class Sidcraft_RankBoost_Tweaks {
 		foreach ( $d as $k => $def ) {
 			$v = isset( $in[ $k ] ) ? $in[ $k ] : null;
 			if ( in_array( $k, self::lists(), true ) ) { $o[ $k ] = implode( "\n", array_slice( Sidcraft_RankBoost_Speed::lines( is_string( $v ) ? sanitize_textarea_field( $v ) : '' ), 0, 100 ) ); }
-			elseif ( in_array( $k, self::codes(), true ) ) { $o[ $k ] = current_user_can( 'unfiltered_html' ) ? ( is_string( $v ) ? trim( $v ) : '' ) : $old[ $k ]; }
+			elseif ( in_array( $k, self::codes(), true ) ) { $o[ $k ] = current_user_can( 'unfiltered_html' ) ? ( is_string( $v ) ? trim( self::without_http_equiv( $v ) ) : '' ) : $old[ $k ]; }
 			elseif ( 'autosave' === $k ) { $n = (int) $v; $o[ $k ] = 0 === $n ? 0 : max( 60, min( 3600, $n ) ); }
 			elseif ( 'delay_timeout' === $k ) { $o[ $k ] = max( 0, min( 30, (int) $v ) ); }
 			elseif ( 'spec' === $k ) { $o[ $k ] = in_array( $v, array( '', 'prefetch', 'prerender' ), true ) ? $v : ''; }
@@ -97,7 +97,10 @@ class Sidcraft_RankBoost_Tweaks {
 		if ( $o['delay_js'] || $o['no_gfonts'] ) { add_action( 'template_redirect', array( __CLASS__, 'buffer_start' ), 0 ); }
 	}
 
-	private static function code( $k ) { echo "\n" . self::all()[ $k ] . "\n"; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- code the site owner (unfiltered_html) typed on purpose.
+	/** Refresh and other http-equiv tags are never printed: they can silently send visitors to another site. */
+	public static function without_http_equiv( $code ) { return (string) preg_replace( '/<meta\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*?\bhttp-equiv\b(?:"[^"]*"|\'[^\']*\'|[^\'">])*>/i', '', (string) $code ); }
+
+	private static function code( $k ) { echo "\n" . self::without_http_equiv( self::all()[ $k ] ) . "\n"; } // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- code the site owner (unfiltered_html) typed on purpose.
 
 	/* --------------------------------------------------------------- clean-ups */
 

@@ -106,7 +106,7 @@ class Sidcraft_RankBoost_Cache {
 
 	private static function guard_dir() {
 		$d = self::dir(); $root = dirname( $d );
-		if ( ! is_file( $root . '/index.php' ) ) { Sidcraft_RankBoost_Minify::write( $root . '/index.php', "<?php\n// Silence is golden.\n" ); }
+		Sidcraft_RankBoost_Util::index_file( $root );
 	}
 
 	/* --------------------------------------------------------- clearing */

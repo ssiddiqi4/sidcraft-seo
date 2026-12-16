@@ -131,6 +131,7 @@ class Sidcraft_RankBoost_LinkGenius {
 		$d = $idx[ $target_id ]; $ph = self::phrases( $target_id, $d ); $out = array();
 		foreach ( $idx as $id => $x ) {
 			if ( (int) $id === (int) $target_id ) { continue; }
+			if ( post_password_required( $id ) && ! current_user_can( 'edit_post', $id ) ) { continue; }
 			$html = (string) get_post_field( 'post_content', $id ); if ( '' === $html || self::links_to( $html, $d['u'] ) ) { continue; }
 			foreach ( $ph as $p ) { $f = self::find( $html, $p[0] ); if ( $f ) { $out[] = array( 'source' => (int) $id, 'title' => $x['t'], 'anchor' => $f[0], 'snippet' => $f[1], 'url' => $d['u'], 'kind' => $p[1] ); break; } }
 			if ( count( $out ) >= $limit ) { break; }
@@ -141,6 +142,8 @@ class Sidcraft_RankBoost_LinkGenius {
 	/** Ask the AI to pick the best words in the page to link to another page. The answer must exist in the text, or it is ignored. */
 	public static function ai_anchor( $post_id, $target_id ) {
 		$post = get_post( $post_id ); $t = get_post( $target_id ); if ( ! $post || ! $t ) { return new WP_Error( 'sbs_nf', 'Not found' ); }
+		// Both pages' text goes to the AI service: the user must be able to edit the source, and the target must be theirs to edit or already public.
+		if ( ! current_user_can( 'edit_post', $post->ID ) || ! ( current_user_can( 'edit_post', $t->ID ) || ( is_post_publicly_viewable( $t ) && '' === $t->post_password ) ) ) { return new WP_Error( 'sbs_cap', __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ); }
 		$j = Sidcraft_RankBoost_Llm::json( Sidcraft_RankBoost_Llm::persona(), 'Pick the best 2 to 5 words in the TEXT to use as link text pointing to the target page. They must appear in the TEXT exactly, in one place, and read naturally; avoid exact repetition of the target title. Target title: ' . Sidcraft_RankBoost_Llm::data( get_the_title( $t ) ) . ' Target summary: ' . Sidcraft_RankBoost_Llm::data( Sidcraft_RankBoost_Util::sub( Sidcraft_RankBoost_Util::post_text( $t ), 0, 600 ) ) . ' TEXT: ' . Sidcraft_RankBoost_Llm::data( Sidcraft_RankBoost_Util::sub( self::plain_linkable( $post->post_content ), 0, 6000 ) ) . ' Return {"anchor":"..."}.', array( 'max' => 100 ) );
 		if ( is_wp_error( $j ) ) { return $j; }
 		$a = trim( sanitize_text_field( (string) ( $j['anchor'] ?? '' ) ) ); $f = '' !== $a ? self::find( $post->post_content, $a ) : null;
@@ -247,7 +250,7 @@ class Sidcraft_RankBoost_LinkGenius {
 		if ( in_array( $do, $admin, true ) && ! current_user_can( 'manage_options' ) ) { wp_send_json_error( array( 'message' => __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ), 403 ); }
 		switch ( $do ) {
 			case 'suggest': $id = (int) $s( 'id', 12 ); $r = current_user_can( 'edit_post', $id ) ? array( 'items' => self::suggest( $id ) ) : new WP_Error( 'sbs_cap', 'Not allowed.' ); break;
-			case 'inbound': $r = array( 'items' => self::inbound( (int) $s( 'id', 12 ) ) ); break;
+			case 'inbound': $id = (int) $s( 'id', 12 ); $r = current_user_can( 'edit_post', $id ) ? array( 'items' => self::inbound( $id ) ) : new WP_Error( 'sbs_cap', __( 'Not allowed.', 'sidcraft-search-boost-suite' ) ); break;
 			case 'apply': $r = self::apply( (int) $s( 'id', 12 ), $s( 'anchor', 200 ), $s( 'url', 500 ), ! empty( $_POST['tab'] ) ); $r = is_wp_error( $r ) ? $r : array( 'ok' => 1 ); break; // phpcs:ignore WordPress.Security.NonceVerification
 			case 'undo': $r = self::undo( (int) $s( 'id', 12 ) ); $r = is_wp_error( $r ) ? $r : array( 'ok' => 1 ); break;
 			case 'ai_anchor': if ( ! Sidcraft_RankBoost_Llm::ready() ) { $r = new WP_Error( 'sbs_nokey', __( 'Add an AI key in the AI Setup tab first.', 'sidcraft-search-boost-suite' ) ); } else { $r = self::ai_anchor( (int) $s( 'id', 12 ), (int) $s( 'target', 12 ) ); } break;

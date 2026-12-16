@@ -242,7 +242,7 @@ class Sidcraft_RankBoost_Visibility {
 
 	/** Twelve questions to start with, written from what the site is about. */
 	public static function suggest_prompts() {
-		$titles = array(); foreach ( get_posts( array( 'post_type' => array( 'page', 'post' ), 'post_status' => 'publish', 'numberposts' => 25, 'orderby' => 'modified' ) ) as $p ) { $titles[] = get_the_title( $p ); }
+		$titles = array(); foreach ( get_posts( array( 'post_type' => array( 'page', 'post' ), 'post_status' => 'publish', 'has_password' => false, 'numberposts' => 25, 'orderby' => 'modified' ) ) as $p ) { $titles[] = get_the_title( $p ); }
 		$j = Sidcraft_RankBoost_Llm::json( Sidcraft_RankBoost_Llm::persona(), 'Write 12 questions a potential customer would type into an AI assistant (ChatGPT, Gemini, Claude, Perplexity) where a good answer could name or recommend this business. Mix: 8 generic questions about the problem or the category WITHOUT the brand name, 2 comparisons, 2 that mention the brand by name. Site pages: ' . Sidcraft_RankBoost_Llm::data( implode( '; ', $titles ) ) . ' Return {"questions":["..."]}.', array( 'max' => 900 ) );
 		if ( is_wp_error( $j ) ) { return $j; }
 		$o = array(); foreach ( (array) ( $j['questions'] ?? array() ) as $q ) { $q = trim( sanitize_text_field( (string) $q ) ); if ( '' !== $q ) { $o[] = $q; } }
