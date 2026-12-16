@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.10.0
+Stable tag: 3.10.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -245,6 +245,9 @@ No. See "External services" for the one optional request the plugin makes (Index
 8. Settings: every automatic feature has an on/off switch.
 
 == Changelog ==
+
+= 3.10.1 =
+* Plugin Check clean-up: the custom login address no longer uses a global variable to remember that the request is for it.
 
 = 3.10.0 =
 * New: Script Manager (Speed & Database). Switch off a script or stylesheet on every page, on every page except some, or only on some (path, wildcard or regex), for logged-in or logged-out visitors, on desktop or mobile. Testing mode applies rules to administrators only. "Scan scripts" in the admin bar lists what a page loads and starts a rule in one click. ?sbs_sm_off=1 shows a page with all rules off.

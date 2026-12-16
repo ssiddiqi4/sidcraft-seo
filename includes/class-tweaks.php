@@ -8,7 +8,8 @@ if ( ! defined( 'ABSPATH' ) ) { exit; }
 class Sidcraft_RankBoost_Tweaks {
 
 	const OPTION = 'sidcraft_rankboost_tweaks';
-	const FLAG   = 'sbs_login_ok';
+	/** True when this request is for the custom login address. */
+	public static $login_ok = false;
 
 	public static function defaults() {
 		return array(
@@ -262,8 +263,8 @@ class Sidcraft_RankBoost_Tweaks {
 			$path = trim( (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '', PHP_URL_PATH ), '/' ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- parsed as a path only.
 			$home = trim( (string) wp_parse_url( home_url(), PHP_URL_PATH ), '/' );
 			if ( '' !== $home && 0 === strpos( $path, $home ) ) { $path = trim( substr( $path, strlen( $home ) ), '/' ); }
-			$GLOBALS[ self::FLAG ] = false;
-			if ( $path === $slug ) { $GLOBALS[ self::FLAG ] = true; $GLOBALS['pagenow'] = 'wp-login.php'; add_action( 'wp_loaded', array( __CLASS__, 'serve_login' ), 1 ); return; }
+			self::$login_ok = false;
+			if ( $path === $slug ) { self::$login_ok = true; $GLOBALS['pagenow'] = 'wp-login.php'; add_action( 'wp_loaded', array( __CLASS__, 'serve_login' ), 1 ); return; }
 			$script = isset( $_SERVER['SCRIPT_NAME'] ) ? basename( sanitize_text_field( wp_unslash( $_SERVER['SCRIPT_NAME'] ) ) ) : '';
 			if ( ( 'wp-login.php' === $script || 'wp-login.php' === basename( $path ) ) && ! is_user_logged_in() ) { self::hide( $path ); }
 		}, 9999 );
