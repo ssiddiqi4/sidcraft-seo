@@ -52,6 +52,16 @@ class Sidcraft_RankBoost_Redirects {
 		add_action( 'template_redirect', array( __CLASS__, 'handle' ), 0 );
 		add_action( 'template_redirect', array( __CLASS__, 'handle_404' ), 99 );
 		add_action( 'post_updated', array( __CLASS__, 'on_post_updated' ), 10, 3 );
+		add_action( 'transition_post_status', array( __CLASS__, 'on_publish' ), 10, 3 );
+	}
+
+	/** A page published at an address that has an automatic redirect: the redirect goes, so the page can be reached. */
+	public static function on_publish( $new, $old, $post ) {
+		if ( 'publish' !== $new || 'publish' === $old || ! in_array( $post->post_type, Sidcraft_RankBoost_Util::post_types(), true ) ) { return; }
+		$url = get_permalink( $post );
+		if ( ! $url ) { return; }
+		global $wpdb;
+		$wpdb->delete( self::table(), array( 'source' => self::normalize( $url ), 'auto' => 1 ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 	}
 
 	/** Normalise a request path or URL to "/path" without query string or trailing slash. */
@@ -228,11 +238,16 @@ class Sidcraft_RankBoost_Redirects {
 		global $wpdb;
 		$path = self::normalize( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
 		$now  = gmdate( 'Y-m-d H:i:s' );
-		$row  = $wpdb->get_row( $wpdb->prepare( "SELECT id, target, code FROM %i WHERE source = %s AND kind = 'exact' AND (active_from IS NULL OR active_from <= %s) AND (active_to IS NULL OR active_to >= %s)", self::table(), $path, $now, $now ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table, redirect lookups must be live.
+		$row  = $wpdb->get_row( $wpdb->prepare( "SELECT id, target, code, auto FROM %i WHERE source = %s AND kind = 'exact' AND (active_from IS NULL OR active_from <= %s) AND (active_to IS NULL OR active_to >= %s)", self::table(), $path, $now, $now ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table, redirect lookups must be live.
 		if ( ! $row ) {
 			$m = self::match_rule( isset( $_SERVER['REQUEST_URI'] ) ? esc_url_raw( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '' );
 			if ( ! $m ) { return; }
 			$row = (object) array( 'id' => (int) $m[0]['id'], 'target' => $m[1], 'code' => (int) $m[0]['code'] );
+		}
+		// An automatic redirect (made when a slug changed) must never hide a page that now lives at that address: that sent visitors round in circles.
+		if ( ! empty( $row->auto ) && is_singular() && self::normalize( (string) get_permalink( get_queried_object_id() ) ) === $path ) {
+			$wpdb->delete( self::table(), array( 'id' => (int) $row->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
+			return;
 		}
 		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET hits = hits + 1, last_hit = %s WHERE id = %d', self::table(), current_time( 'mysql', true ), $row->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- custom plugin table.
 		if ( in_array( (int) $row->code, array( 410, 451 ), true ) ) { self::send_gone( (int) $row->code ); }

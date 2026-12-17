@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.10.1
+Stable tag: 3.10.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -246,7 +246,7 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 == Changelog ==
 
-= 3.10.1 =
+= 3.10.2 =
 * Plugin Check clean-up: the custom login address no longer uses a global variable to remember that the request is for it.
 
 = 3.10.0 =

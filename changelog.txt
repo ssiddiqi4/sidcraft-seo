@@ -1,5 +1,8 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.10.2 =
+* Fixed: a page could not be opened when an automatic redirect (made earlier when a page's address changed) still pointed away from that address, which showed "page isn't redirecting properly". Such a redirect is now removed when a page is published at the address, and when someone visits the address while a page lives there.
+
 = 3.10.1 =
 * Plugin Check clean-up: the custom login address no longer uses a global variable to remember that the request is for it.
 
