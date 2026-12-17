@@ -59,7 +59,7 @@ class Sidcraft_RankBoost_Files {
 		add_action( 'update_option_' . self::OPTION, array( __CLASS__, 'saved' ) );
 		foreach ( array( 'save_post', 'deleted_post', 'wp_update_nav_menu' ) as $h ) { add_action( $h, array( __CLASS__, 'bust_llms' ) ); }
 		self::feeds();
-		if ( is_admin() ) { add_action( 'admin_post_sidcraft_rankboost_files', array( __CLASS__, 'action' ) ); }
+		if ( is_admin() ) { add_action( 'admin_post_sidcraft_rankboost_files', array( __CLASS__, 'action' ) ); add_action( 'admin_init', array( __CLASS__, 'migrate_storage' ) ); }
 	}
 
 	public static function saved() { delete_transient( 'sidcraft_rankboost_llms' ); if ( class_exists( 'Sidcraft_RankBoost_Sitemap' ) ) { Sidcraft_RankBoost_Sitemap::bump(); } }
@@ -122,18 +122,53 @@ class Sidcraft_RankBoost_Files {
 		return $t;
 	}
 
-	/** Closed folder for backup copies (uploads/sidcraft-search-boost-suite/private/). It is separate from the minified files in min/, which visitors must be able to load. */
-	public static function private_dir() {
-		$up  = wp_upload_dir();
+	/* ---------- copies of .htaccess and llms.txt, kept in the database ---------- */
+
+	const COPIES = 'sidcraft_rankboost_file_copies';
+
+	public static function copies() { $c = get_option( self::COPIES, array() ); return is_array( $c ) ? $c : array(); }
+
+	/** Keep the text of a file before it is changed (the newest five of each kind). False when it could not be saved. */
+	public static function save_copy( $kind, $text, $time = 0 ) {
+		$all  = self::copies();
+		$all[] = array( 'id' => bin2hex( random_bytes( 8 ) ), 'kind' => $kind, 'time' => $time ? (int) $time : time(), 'text' => (string) $text );
+		usort( $all, static function ( $a, $b ) { return $b['time'] <=> $a['time']; } );
+		$n = array(); $keep = array();
+		foreach ( $all as $c ) { $n[ $c['kind'] ] = ( $n[ $c['kind'] ] ?? 0 ) + 1; if ( $n[ $c['kind'] ] <= 5 ) { $keep[] = $c; } }
+		return update_option( self::COPIES, $keep, false );
+	}
+
+	/**
+	 * Older versions kept copies as .php files in the uploads folder. Move their text into the database and delete them,
+	 * along with the other .php files this plugin once put there.
+	 */
+	public static function migrate_storage() {
+		if ( '1' === get_option( 'sidcraft_rankboost_storage', '' ) ) { return; }
+		$up = wp_get_upload_dir();
+		if ( ! empty( $up['error'] ) ) { return; }
 		$base = trailingslashit( $up['basedir'] ) . 'sidcraft-search-boost-suite/';
-		$dir  = $base . 'private/';
-		wp_mkdir_p( $dir );
-		file_put_contents( $dir . 'index.php', "<?php\n// Silence." ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- keeps the folder from being listed.
-		file_put_contents( $dir . '.htaccess', "Deny from all\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- keeps the copies private.
-		// Older versions put this rule one level up, where it also blocked the public minified files. Remove it when it is exactly ours.
-		$old = $base . '.htaccess';
-		if ( is_file( $old ) && "Deny from all\n" === (string) file_get_contents( $old ) ) { wp_delete_file( $old ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own two-line file.
-		return $dir;
+		$done = true;
+		foreach ( array( $base, $base . 'private/' ) as $dir ) {
+			foreach ( (array) glob( $dir . '*.bak.php' ) as $f ) {
+				if ( ! preg_match( '/^(htaccess|llms)-(\d{8}-\d{6})\.bak\.php$/', basename( $f ), $m ) ) { continue; }
+				$text = (string) preg_replace( '/^<\?php exit; \?>\R/', '', (string) file_get_contents( $f ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own copy.
+				$d    = DateTime::createFromFormat( 'Ymd-His', $m[2], new DateTimeZone( 'UTC' ) );
+				if ( self::save_copy( $m[1], $text, $d ? $d->getTimestamp() : 0 ) ) { wp_delete_file( $f ); } else { $done = false; }
+			}
+		}
+		// The "deny all" file of older versions also blocked the public minified files.
+		if ( is_file( $base . '.htaccess' ) && "Deny from all\n" === (string) file_get_contents( $base . '.htaccess' ) ) { wp_delete_file( $base . '.htaccess' ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own two-line file.
+		foreach ( array( $base, $base . 'private/', $base . 'backups/', trailingslashit( $up['basedir'] ) . 'sidcraft-social/' ) as $dir ) {
+			if ( is_file( $dir . 'index.php' ) ) { wp_delete_file( $dir . 'index.php' ); Sidcraft_RankBoost_Util::index_file( $dir ); }
+		}
+		if ( is_dir( $base . 'private' ) && ! (array) glob( $base . 'private/*.bak.php' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			WP_Filesystem();
+			global $wp_filesystem;
+			if ( $wp_filesystem ) { $wp_filesystem->delete( $base . 'private', true ); }
+		}
+		if ( ! Sidcraft_RankBoost_DbBackup::convert_old_copies() ) { $done = false; }
+		if ( $done ) { update_option( 'sidcraft_rankboost_storage', '1', true ); }
 	}
 
 	const LLMS_MARK = '<!-- written by sidcraft-search-boost-suite -->';
@@ -151,8 +186,7 @@ class Sidcraft_RankBoost_Files {
 			$cur = (string) file_get_contents( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own check of a local file.
 			if ( false === strpos( $cur, self::LLMS_MARK ) ) {
 				if ( ! $replace ) { return array( false, __( 'A file named llms.txt already exists in the site folder and was not written by this plugin, so it was left alone. Tick “Replace it” if you want it replaced; a copy is kept first.', 'sidcraft-search-boost-suite' ) ); }
-				$dir = self::private_dir();
-				if ( false === file_put_contents( $dir . 'llms-' . gmdate( 'Ymd-His' ) . '.bak.php', "<?php exit; ?>\n" . $cur ) ) { return array( false, __( 'The existing llms.txt could not be copied first, so it was left alone.', 'sidcraft-search-boost-suite' ) ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- a private copy in the uploads folder.
+				if ( ! self::save_copy( 'llms', $cur ) ) { return array( false, __( 'The existing llms.txt could not be copied first, so it was left alone.', 'sidcraft-search-boost-suite' ) ); }
 			}
 		} elseif ( ! wp_is_writable( dirname( $f ) ) ) {
 			return array( false, __( 'The site folder is not writable. llms.txt is still served automatically.', 'sidcraft-search-boost-suite' ) );
@@ -188,12 +222,11 @@ class Sidcraft_RankBoost_Files {
 		if ( ! self::ht_supported() ) { return __( 'This server does not use .htaccess or the file cannot be written.', 'sidcraft-search-boost-suite' ); }
 		require_once ABSPATH . 'wp-admin/includes/misc.php';
 		$file = self::ht_path(); $before = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our backup of a local file.
-		$dir = self::private_dir();
-		$bk = $dir . 'htaccess-' . gmdate( 'Ymd-His' ) . '.bak.php'; file_put_contents( $bk, "<?php exit; ?>\n" . $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		if ( ! self::save_copy( 'htaccess', $before ) ) { return __( 'A copy of .htaccess could not be saved first, so nothing was changed.', 'sidcraft-search-boost-suite' ); }
 		$lines = $remove ? array() : self::ht_lines();
 		if ( ! insert_with_markers( $file, self::MARK, $lines ) ) { return __( 'The .htaccess file could not be written.', 'sidcraft-search-boost-suite' ); }
 		if ( $lines ) {
-			$r = wp_remote_get( add_query_arg( 'sbs_ht', time(), home_url( '/' ) ), array( 'timeout' => 10, 'redirection' => 3, 'sslverify' => false, 'headers' => array( 'Cache-Control' => 'no-cache' ) ) );
+			$r = wp_remote_get( add_query_arg( 'sbs_ht', time(), home_url( '/' ) ), array( 'timeout' => 10, 'redirection' => 0, 'sslverify' => false, 'headers' => array( 'Cache-Control' => 'no-cache' ) ) );
 			$ok = ! is_wp_error( $r ) && (int) wp_remote_retrieve_response_code( $r ) > 0 && (int) wp_remote_retrieve_response_code( $r ) < 500;
 			if ( ! apply_filters( 'sidcraft_rankboost_ht_check', $ok ) ) { file_put_contents( $file, $before ); return __( 'The site stopped answering with these lines, so the previous .htaccess was put back. Nothing was changed.', 'sidcraft-search-boost-suite' ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		}
@@ -239,6 +272,19 @@ class Sidcraft_RankBoost_Files {
 		check_admin_referer( 'sidcraft_rankboost_files' );
 		$do = isset( $_POST['do'] ) ? sanitize_key( wp_unslash( $_POST['do'] ) ) : ''; $msg = '';
 		switch ( $do ) {
+			case 'copy_get':
+				$id = isset( $_POST['copy'] ) ? sanitize_key( wp_unslash( $_POST['copy'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- the nonce was checked above.
+				foreach ( self::copies() as $c ) {
+					if ( $c['id'] !== $id ) { continue; }
+					nocache_headers();
+					header( 'Content-Type: text/plain; charset=utf-8' );
+					header( 'Content-Disposition: attachment; filename="' . sanitize_file_name( $c['kind'] . '-' . gmdate( 'Ymd-His', (int) $c['time'] ) . '.txt' ) . '"' );
+					header( 'X-Content-Type-Options: nosniff' );
+					echo $c['text']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- a plain-text download.
+					exit;
+				}
+				$msg = __( 'That copy no longer exists.', 'sidcraft-search-boost-suite' );
+				break;
 			case 'ht_apply': $e = self::ht_apply( false ); $msg = '' === $e ? __( '.htaccess updated and checked: the site still answers.', 'sidcraft-search-boost-suite' ) : $e; break;
 			case 'ht_remove': $e = self::ht_apply( true ); $msg = '' === $e ? __( 'The Search Boost Suite lines were removed from .htaccess.', 'sidcraft-search-boost-suite' ) : $e; break;
 			case 'sync_bv': $r = self::sync_botvanguard(); $msg = $r ? ( 'allow' === $r ? __( 'AI crawlers are set to “allowed”, like in BotVanguard.', 'sidcraft-search-boost-suite' ) : __( 'AI crawlers are set to “blocked”, like in BotVanguard.', 'sidcraft-search-boost-suite' ) ) : __( 'BotVanguard is not active.', 'sidcraft-search-boost-suite' ); break;
@@ -298,5 +344,16 @@ class Sidcraft_RankBoost_Files {
 		echo '<input type="hidden" name="action" value="sidcraft_rankboost_files"><input type="hidden" name="do" value="llms_file">';
 		echo '<label style="display:block;margin-bottom:6px"><input type="checkbox" name="replace" value="1"> ' . esc_html__( 'Replace an existing llms.txt that this plugin did not write (a copy is kept first)', 'sidcraft-search-boost-suite' ) . '</label>';
 		echo '<button class="button">' . esc_html__( 'Also write llms.txt as a real file', 'sidcraft-search-boost-suite' ) . '</button></form>';
+		$copies = self::copies();
+		if ( $copies ) {
+			echo '<h2>' . esc_html__( 'Saved copies of .htaccess and llms.txt', 'sidcraft-search-boost-suite' ) . '</h2><p>';
+			foreach ( $copies as $c ) {
+				echo '<form method="post" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" style="display:inline-block;margin:0 8px 8px 0">';
+				wp_nonce_field( 'sidcraft_rankboost_files' );
+				echo '<input type="hidden" name="action" value="sidcraft_rankboost_files"><input type="hidden" name="do" value="copy_get"><input type="hidden" name="copy" value="' . esc_attr( $c['id'] ) . '">';
+				echo '<button class="button">' . esc_html( ( 'llms' === $c['kind'] ? 'llms.txt' : '.htaccess' ) . ' · ' . wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), (int) $c['time'] ) ) . '</button></form>';
+			}
+			echo '</p>';
+		}
 	}
 }

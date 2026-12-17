@@ -47,8 +47,10 @@ class Sidcraft_RankBoost_Compete {
 		$ck = 'sidcraft_rankboost_cmp_' . md5( $url . '|' . $keyword ); $hit = get_transient( $ck ); if ( is_array( $hit ) ) { return $hit; }
 		$own = Sidcraft_RankBoost_Util::lower( preg_replace( '/^www\./', '', (string) wp_parse_url( $url, PHP_URL_HOST ) ) ) === Sidcraft_RankBoost_Util::lower( preg_replace( '/^www\./', '', (string) wp_parse_url( home_url(), PHP_URL_HOST ) ) );
 		$args = array( 'timeout' => 15, 'redirection' => 4, 'limit_response_size' => 2000000, 'user-agent' => 'Mozilla/5.0 (compatible; SidcraftSearchBoost; +' . home_url( '/' ) . ')' );
-		$t0 = microtime( true ); $r = $own ? wp_remote_get( $url, $args ) : wp_safe_remote_get( $url, $args ); $ms = (int) round( ( microtime( true ) - $t0 ) * 1000 );
+		$t0 = microtime( true ); $r = $own ? Sidcraft_RankBoost_Util::local_request( 'GET', $url, $args ) : wp_safe_remote_get( $url, $args ); $ms = (int) round( ( microtime( true ) - $t0 ) * 1000 );
 		if ( is_wp_error( $r ) ) { return new WP_Error( 'sbs_c', sprintf( /* translators: 1: address 2: error */ __( 'Could not read %1$s: %2$s', 'sidcraft-search-boost-suite' ), $url, $r->get_error_message() ) ); }
+		$code = (int) wp_remote_retrieve_response_code( $r );
+		if ( $own && $code >= 300 && $code < 400 ) { return new WP_Error( 'sbs_c', sprintf( /* translators: %s: address */ __( '%s redirects to another website. Type the address it ends at.', 'sidcraft-search-boost-suite' ), $url ) ); }
 		$res = self::inspect_html( (string) wp_remote_retrieve_body( $r ), $url, $keyword ); $res['status'] = (int) wp_remote_retrieve_response_code( $r ); $res['ms'] = $ms; $res['https'] = 0 === strpos( $url, 'https://' ) ? 1 : 0;
 		set_transient( $ck, $res, 6 * HOUR_IN_SECONDS ); return $res;
 	}

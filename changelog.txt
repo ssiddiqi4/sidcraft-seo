@@ -1,7 +1,16 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
-= 3.10.2 =
+= 3.10.4 =
 * Fixed: a page could not be opened when an automatic redirect (made earlier when a page's address changed) still pointed away from that address, which showed "page isn't redirecting properly". Such a redirect is now removed when a page is published at the address, and when someone visits the address while a page lives there.
+
+= 3.10.3 =
+* Removed the boxes for adding your own code to the head, body and footer. Code saved there is no longer printed.
+
+= 3.10.2 =
+* Security and review fixes: the broken-link scan, speed test and competitor check follow a redirect from your own address only while it stays on your site. Another website is contacted by the link scan only when "check links to other websites" is on.
+* Security: copies of .htaccess and llms.txt are now kept in the database (download them on the Robots, llms.txt & feeds screen), and database clean-up copies are plain .sql files with unguessable names. The plugin no longer writes any .php file; copies and stubs made by older versions are converted or removed.
+* Security: "Other meta tags" keeps only name/property and content tags; http-equiv tags are dropped there and in the head, body and footer code boxes.
+* Security: AI link text, AI titles and descriptions, "pages that need links" and the missing-description lists now check that you may edit each page.
 
 = 3.10.1 =
 * Plugin Check clean-up: the custom login address no longer uses a global variable to remember that the request is for it.

@@ -118,7 +118,7 @@ class Sidcraft_RankBoost_Perf {
 	public static function speed_test() {
 		$home = home_url( '/' ); $rows = array();
 		foreach ( array( array( __( 'Fresh page (cache bypassed)', 'sidcraft-search-boost-suite' ), add_query_arg( 'sbs_t', wp_rand( 1000, 999999 ), $home ) ), array( __( 'Normal page, first visit', 'sidcraft-search-boost-suite' ), $home ), array( __( 'Normal page, second visit', 'sidcraft-search-boost-suite' ), $home ) ) as $t ) {
-			$s = microtime( true ); $res = wp_remote_get( $t[1], array( 'timeout' => 20, 'redirection' => 3, 'cookies' => array(), 'user-agent' => 'SidcraftRankBoost-Test' ) ); $ms = (int) round( ( microtime( true ) - $s ) * 1000 );
+			$s = microtime( true ); $res = Sidcraft_RankBoost_Util::local_request( 'GET', $t[1], array( 'timeout' => 20, 'cookies' => array(), 'user-agent' => 'SidcraftRankBoost-Test' ) ); $ms = (int) round( ( microtime( true ) - $s ) * 1000 );
 			if ( is_wp_error( $res ) ) { $rows[] = array( $t[0], 0, 0, $res->get_error_message() ); continue; }
 			$rows[] = array( $t[0], $ms, strlen( (string) wp_remote_retrieve_body( $res ) ), 'HIT' === wp_remote_retrieve_header( $res, 'x-sidcraft-cache' ) ? 'cached' : 'built by WordPress', (int) wp_remote_retrieve_response_code( $res ) );
 		}

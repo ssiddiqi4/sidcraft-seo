@@ -50,13 +50,20 @@ class Sidcraft_RankBoost_Extras {
 		return $o;
 	}
 
-	/** Only <meta> tags with plain attributes survive. */
+	/**
+	 * Verification tags only: each tag is rebuilt from its name (or property) and content. Everything else,
+	 * including http-equiv (which could redirect the home page) and charset, is dropped.
+	 */
 	public static function clean_meta_tags( $raw ) {
 		$out = array();
-		if ( preg_match_all( '/<meta\b[^>]*>/i', $raw, $m ) ) {
-			foreach ( array_slice( $m[0], 0, 20 ) as $tag ) {
-				$k = wp_kses( $tag, array( 'meta' => array( 'name' => true, 'content' => true, 'property' => true, 'http-equiv' => true ) ) );
-				if ( '' !== $k && preg_match( '/<meta\b/i', $k ) ) { $out[] = $k; }
+		if ( preg_match_all( '/<meta\b((?:"[^"]*"|\'[^\']*\'|[^\'">])*)>/i', (string) $raw, $m ) ) {
+			foreach ( array_slice( $m[1], 0, 20 ) as $attributes ) {
+				$a = array();
+				foreach ( wp_kses_hair( rtrim( $attributes, " /\t\r\n" ), wp_allowed_protocols() ) as $x ) { $a[ strtolower( $x['name'] ) ] = html_entity_decode( $x['value'], ENT_QUOTES, 'UTF-8' ); }
+				if ( isset( $a['http-equiv'] ) || ! isset( $a['content'] ) ) { continue; }
+				$key = isset( $a['name'] ) ? 'name' : ( isset( $a['property'] ) ? 'property' : '' );
+				if ( '' === $key || ! preg_match( '/^[A-Za-z0-9_.:\-]{1,100}$/', $a[ $key ] ) ) { continue; }
+				$out[] = '<meta ' . $key . '="' . esc_attr( $a[ $key ] ) . '" content="' . esc_attr( sanitize_text_field( $a['content'] ) ) . '" />';
 			}
 		}
 		return implode( "\n", $out );
@@ -380,7 +387,7 @@ class Sidcraft_RankBoost_Extras {
 		echo '<form method="post" action="options.php">'; settings_fields( 'sidcraft_rankboost_x_group' );
 		echo '<h2>' . esc_html__( 'Site verification', 'sidcraft-search-boost-suite' ) . '</h2><p>' . esc_html__( 'Paste the code, or the whole tag the service gives you. It is added to the home page only.', 'sidcraft-search-boost-suite' ) . '</p><table class="form-table" role="presentation">';
 		foreach ( array( 'v_google' => 'Google Search Console', 'v_bing' => 'Bing Webmaster Tools', 'v_baidu' => 'Baidu', 'v_yandex' => 'Yandex', 'v_pinterest' => 'Pinterest', 'v_norton' => 'Norton Safe Web' ) as $k => $l ) { $row( $l, $txt( $k ) ); }
-		$row( __( 'Other meta tags', 'sidcraft-search-boost-suite' ), '<textarea class="large-text code" rows="3" name="' . esc_attr( $n ) . '[v_custom]">' . esc_textarea( $o['v_custom'] ) . '</textarea><p class="description">' . esc_html__( 'Only <meta> tags are kept.', 'sidcraft-search-boost-suite' ) . '</p>' );
+		$row( __( 'Other meta tags', 'sidcraft-search-boost-suite' ), '<textarea class="large-text code" rows="3" name="' . esc_attr( $n ) . '[v_custom]">' . esc_textarea( $o['v_custom'] ) . '</textarea><p class="description">' . esc_html__( 'Only <meta> tags with a name or property and a content value are kept.', 'sidcraft-search-boost-suite' ) . '</p>' );
 		echo '</table><h2>' . esc_html__( 'Links', 'sidcraft-search-boost-suite' ) . '</h2><table class="form-table" role="presentation">';
 		$row( __( 'Links to other sites', 'sidcraft-search-boost-suite' ), $chk( 'ext_nofollow', __( 'Add rel="nofollow" to links to other websites', 'sidcraft-search-boost-suite' ) ) . $chk( 'ext_newtab', __( 'Open links to other websites in a new tab', 'sidcraft-search-boost-suite' ), __( 'Adds rel="noopener" too.', 'sidcraft-search-boost-suite' ) ) . '<p>' . esc_html__( 'Never change these websites (one per line):', 'sidcraft-search-boost-suite' ) . '</p><textarea class="regular-text" rows="3" name="' . esc_attr( $n ) . '[ext_exclude]">' . esc_textarea( $o['ext_exclude'] ) . '</textarea>' );
 		$row( __( 'Image links', 'sidcraft-search-boost-suite' ), $chk( 'img_nofollow', __( 'Add rel="nofollow" to links that go straight to an image file', 'sidcraft-search-boost-suite' ) ) );

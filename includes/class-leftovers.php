@@ -231,12 +231,11 @@ class Sidcraft_RankBoost_Leftovers {
 		// 1. Save a copy of what will be removed.
 		$dir = Sidcraft_RankBoost_DbBackup::dir();
 		if ( '' === $dir ) { return new WP_Error( 'dir', __( 'The safety copy could not be saved (the uploads folder is not writable), so nothing was removed.', 'sidcraft-search-boost-suite' ) ); }
-		$name = 'cleanup-' . gmdate( 'Ymd-His' ) . '-' . bin2hex( random_bytes( 8 ) ) . '.sql.php';
+		$name = Sidcraft_RankBoost_DbBackup::new_name(); // a plain data file with an unguessable name.
 		$fh   = fopen( $dir . '/' . $name, 'wb' );
 		if ( ! $fh ) { return new WP_Error( 'file', __( 'The safety copy could not be saved, so nothing was removed.', 'sidcraft-search-boost-suite' ) ); }
 		$bad   = false;
 		$write = static function ( $s ) use ( $fh, &$bad ) { if ( false === fwrite( $fh, $s ) ) { $bad = true; } };
-		$write( "<?php exit; ?>\n" ); // the copy is a .php file whose first line stops it, so it prints nothing even on a server that ignores the folder's access rules.
 		$write( Sidcraft_RankBoost_DbBackup::header_text( 'Copy of leftovers removed by Sidcraft Search Boost Suite: ' . ( $plan ? implode( ', ', array_map( static function ( $p ) { return $p[0]; }, $plan ) ) : 'tables' ) ) );
 		$ident = '`' . str_replace( '`', '``', $wpdb->options ) . '`';
 		foreach ( $plan as $s ) {

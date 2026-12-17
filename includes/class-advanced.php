@@ -94,14 +94,14 @@ class Sidcraft_RankBoost_Advanced {
 	public static function watermarked( $url ) {
 		$o = self::all(); if ( ! function_exists( 'imagecreatefromstring' ) || '' === $o['wm_logo'] ) { return ''; }
 		$src = self::local_path( $url ); $logo = self::local_path( $o['wm_logo'] ); if ( '' === $src || '' === $logo ) { return ''; }
-		$key = md5( $src . filemtime( $src ) . $logo . filemtime( $logo ) . $o['wm_pos'] . $o['wm_size'] ); $up = wp_get_upload_dir(); $dir = $up['basedir'] . '/sidcraft-social'; $file = $dir . '/' . $key . '.jpg'; $out = $up['baseurl'] . '/sidcraft-social/' . $key . '.jpg';
+		$key = md5( $src . filemtime( $src ) . $logo . filemtime( $logo ) . $o['wm_pos'] . $o['wm_size'] ); $up = wp_get_upload_dir(); $dir = $up['basedir'] . '/sidcraft-search-boost-suite/social'; $file = $dir . '/' . $key . '.jpg'; $out = $up['baseurl'] . '/sidcraft-search-boost-suite/social/' . $key . '.jpg';
 		if ( is_file( $file ) ) { return $out; }
 		$a = self::load( $src ); $b = self::load( $logo ); if ( ! $a || ! $b ) { return ''; }
 		$aw = imagesx( $a ); $ah = imagesy( $a ); $lw = max( 8, (int) round( $aw * $o['wm_size'] / 100 ) ); $lh = max( 8, (int) round( imagesy( $b ) * $lw / imagesx( $b ) ) );
 		$logo2 = imagecreatetruecolor( $lw, $lh ); imagealphablending( $logo2, false ); imagesavealpha( $logo2, true ); imagefill( $logo2, 0, 0, imagecolorallocatealpha( $logo2, 0, 0, 0, 127 ) ); imagecopyresampled( $logo2, $b, 0, 0, 0, 0, $lw, $lh, imagesx( $b ), imagesy( $b ) );
 		$m = (int) round( $aw * 0.03 ); $pos = array( 'tl' => array( $m, $m ), 'tr' => array( $aw - $lw - $m, $m ), 'bl' => array( $m, $ah - $lh - $m ), 'br' => array( $aw - $lw - $m, $ah - $lh - $m ), 'c' => array( (int) ( ( $aw - $lw ) / 2 ), (int) ( ( $ah - $lh ) / 2 ) ) )[ $o['wm_pos'] ];
 		$canvas = imagecreatetruecolor( $aw, $ah ); imagefill( $canvas, 0, 0, imagecolorallocate( $canvas, 255, 255, 255 ) ); imagecopy( $canvas, $a, 0, 0, 0, 0, $aw, $ah ); imagealphablending( $canvas, true ); imagecopy( $canvas, $logo2, max( 0, $pos[0] ), max( 0, $pos[1] ), 0, 0, $lw, $lh );
-		wp_mkdir_p( $dir ); if ( ! is_file( $dir . '/index.php' ) ) { file_put_contents( $dir . '/index.php', "<?php\n// Silence." ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- uploads folder.
+		wp_mkdir_p( $dir ); Sidcraft_RankBoost_Util::index_file( $dir );
 		$ok = imagejpeg( $canvas, $file, 86 ); foreach ( array( $a, $b, $logo2, $canvas ) as $g ) { imagedestroy( $g ); }
 		return $ok ? $out : '';
 	}

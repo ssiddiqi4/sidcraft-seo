@@ -132,7 +132,7 @@ class Sidcraft_RankBoost_DbBackup {
 		if ( ! empty( $up['error'] ) ) { return ''; }
 		$d = trailingslashit( $up['basedir'] ) . self::SUBDIR;
 		if ( ! wp_mkdir_p( $d ) ) { return ''; }
-		foreach ( array( 'index.php' => "<?php\n// Silence is golden.\n", '.htaccess' => "Require all denied\nDeny from all\n", 'web.config' => '<?xml version="1.0"?><configuration><system.webServer><authorization><deny users="*" /></authorization></system.webServer></configuration>' ) as $f => $body ) {
+		foreach ( array( 'index.html' => '', '.htaccess' => "Require all denied\nDeny from all\n", 'web.config' => '<?xml version="1.0"?><configuration><system.webServer><authorization><deny users="*" /></authorization></system.webServer></configuration>' ) as $f => $body ) {
 			if ( ! file_exists( $d . '/' . $f ) ) { file_put_contents( $d . '/' . $f, $body ); }
 		}
 		return $d;
@@ -142,21 +142,42 @@ class Sidcraft_RankBoost_DbBackup {
 	public static function saved() {
 		$d = self::dir(); $out = array();
 		if ( '' === $d ) { return $out; }
-		foreach ( (array) glob( $d . '/cleanup-*.sql*' ) as $f ) {
+		foreach ( (array) glob( $d . '/cleanup-*.sql' ) as $f ) {
 			if ( self::valid_name( basename( $f ) ) ) { $out[] = array( 'name' => basename( $f ), 'size' => (int) filesize( $f ), 'time' => (int) filemtime( $f ) ); }
 		}
 		usort( $out, static function ( $a, $b ) { return $b['time'] <=> $a['time']; } );
 		return $out;
 	}
 
-	public static function valid_name( $n ) { return is_string( $n ) && (bool) preg_match( '/^cleanup-\d{8}-\d{6}-[0-9a-f]{16}\.sql(\.php)?$/', $n ); }
+	public static function valid_name( $n ) { return is_string( $n ) && (bool) preg_match( '/^cleanup-\d{8}-\d{6}-[0-9a-f]{16,32}\.sql$/', $n ); }
+
+	/** A new copy's file name: the date and 128 random bits, so the address cannot be guessed. */
+	public static function new_name( $stamp = '' ) { return 'cleanup-' . ( '' !== $stamp ? $stamp : gmdate( 'Ymd-His' ) ) . '-' . bin2hex( random_bytes( 16 ) ) . '.sql'; }
+
+	/** Turn the .sql.php copies of older versions into plain .sql files with new names. False when one could not be converted. */
+	public static function convert_old_copies() {
+		$up = wp_get_upload_dir();
+		if ( ! empty( $up['error'] ) ) { return false; }
+		$old = (array) glob( trailingslashit( $up['basedir'] ) . self::SUBDIR . '/cleanup-*.sql.php' );
+		if ( ! $old ) { return true; }
+		$d = self::dir(); if ( '' === $d ) { return false; }
+		$ok = true;
+		foreach ( $old as $f ) {
+			if ( ! preg_match( '/^cleanup-(\d{8}-\d{6})-/', basename( $f ), $m ) ) { continue; }
+			$body = (string) preg_replace( '/^<\?php exit; \?>\R/', '', (string) file_get_contents( $f ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own saved copy.
+			$new  = $d . '/' . self::new_name( $m[1] );
+			if ( false === file_put_contents( $new, $body ) ) { $ok = false; continue; } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- our own saved copy, moved to a data file.
+			touch( $new, (int) filemtime( $f ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch -- keeps the list in date order.
+			wp_delete_file( $f );
+		}
+		return $ok;
+	}
 
 	public static function send_saved( $name ) {
 		if ( ! self::allowed() || ! self::valid_name( $name ) ) { wp_die( esc_html__( 'Not allowed.', 'sidcraft-search-boost-suite' ), 403 ); }
 		$f = self::dir() . '/' . $name;
 		if ( '' === self::dir() || ! is_file( $f ) ) { wp_die( esc_html__( 'That file no longer exists.', 'sidcraft-search-boost-suite' ), 404 ); }
 		$body = (string) file_get_contents( $f ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our own saved copy.
-		if ( '.php' === substr( $name, -4 ) ) { $body = (string) preg_replace( '/^<\?php exit; \?>\R/', '', $body ); $name = substr( $name, 0, -4 ); } // new copies start with a line that makes a direct web request print nothing.
 		nocache_headers();
 		header( 'Content-Type: application/sql; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="' . $name . '"' );

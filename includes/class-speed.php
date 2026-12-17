@@ -159,7 +159,7 @@ class Sidcraft_RankBoost_Speed {
 	public static function dir_stats( $dir ) {
 		$n = 0; $b = 0;
 		if ( ! is_dir( $dir ) ) { return array( 0, 0 ); }
-		foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) ) as $f ) { if ( $f->isFile() && 'index.php' !== $f->getFilename() ) { $n++; $b += $f->getSize(); } }
+		foreach ( new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $dir, FilesystemIterator::SKIP_DOTS ) ) as $f ) { if ( $f->isFile() && 'index.html' !== $f->getFilename() ) { $n++; $b += $f->getSize(); } }
 		return array( $n, $b );
 	}
 }

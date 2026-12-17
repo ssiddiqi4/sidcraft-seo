@@ -5,7 +5,7 @@ Tags: seo, schema, sitemap, redirects, alt text
 Requires at least: 6.2
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 3.10.2
+Stable tag: 3.10.4
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,7 +41,7 @@ This plugin can send page addresses to the **IndexNow** protocol endpoint so tha
 
 It is off until you tick "Tell Bing & other IndexNow search engines..." under **Sidcraft Search Boost Suite > Settings**, and you can turn it off again at any time. The plugin also serves a plain-text key file at `/{key}.txt` on your site, which IndexNow uses to confirm that you own the site.
 
-**Optional broken-link check of other websites.** If you tick "Broken-link scan also checks links to other websites" (off by default), the plugin sends a lightweight HEAD or GET request to each external address that appears in your content, to see whether it still exists. Only the linked address is requested, nothing about your site or visitors is sent, and only the HTTP status is read. With the option off, only links to your own site are checked, and those requests never leave your server.
+**Optional broken-link check of other websites.** If you tick "Broken-link scan also checks links to other websites" (off by default), the plugin sends a lightweight HEAD or GET request to each external address that appears in your content, to see whether it still exists. Only the linked address is requested, nothing about your site or visitors is sent, and only the HTTP status is read. With the option off, only links to your own site are checked. If one of your own addresses redirects to another website, the redirect is not followed, so those requests never leave your server.
 
 No other external services are used. No data is collected by the plugin author.
 
@@ -246,7 +246,16 @@ No. See "External services" for the one optional request the plugin makes (Index
 
 == Changelog ==
 
+= 3.10.4 =
+* Removed the boxes for adding your own code to the head, body and footer. Code saved there is no longer printed.
+
 = 3.10.2 =
+* Security and review fixes: the broken-link scan, speed test and competitor check follow a redirect from your own address only while it stays on your site. Another website is contacted by the link scan only when "check links to other websites" is on.
+* Security: copies of .htaccess and llms.txt are now kept in the database (download them on the Robots, llms.txt & feeds screen), and database clean-up copies are plain .sql files with unguessable names. The plugin no longer writes any .php file; copies and stubs made by older versions are converted or removed.
+* Security: "Other meta tags" keeps only name/property and content tags; http-equiv tags are dropped there and in the head, body and footer code boxes.
+* Security: AI link text, AI titles and descriptions, "pages that need links" and the missing-description lists now check that you may edit each page.
+
+= 3.10.1 =
 * Plugin Check clean-up: the custom login address no longer uses a global variable to remember that the request is for it.
 
 = 3.10.0 =

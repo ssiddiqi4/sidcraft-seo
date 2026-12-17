@@ -148,8 +148,7 @@ class Sidcraft_RankBoost_Tools {
 		$file = Sidcraft_RankBoost_Files::ht_path(); $before = (string) file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- our backup of a local file.
 		$lines = $remove ? array() : self::ht_lines(); $after = self::ht_compose( $before, $lines );
 		if ( $after === $before ) { return ''; }
-		$dir = Sidcraft_RankBoost_Files::private_dir();
-		file_put_contents( $dir . 'htaccess-' . gmdate( 'Ymd-His' ) . '.bak.php', "<?php exit; ?>\n" . $before ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+		if ( ! Sidcraft_RankBoost_Files::save_copy( 'htaccess', $before ) ) { return __( 'A copy of .htaccess could not be saved first, so nothing was changed.', 'sidcraft-search-boost-suite' ); }
 		if ( false === file_put_contents( $file, $after ) ) { return __( 'The .htaccess file could not be written.', 'sidcraft-search-boost-suite' ); } // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
 		if ( $lines ) {
 			$r = wp_remote_get( add_query_arg( 'sbs_ht', time(), home_url( '/' ) ), array( 'timeout' => 10, 'redirection' => 0, 'sslverify' => false, 'headers' => array( 'Cache-Control' => 'no-cache' ) ) );
