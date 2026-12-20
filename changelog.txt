@@ -1,5 +1,8 @@
 = Full changelog of Sidcraft Search Boost Suite =
 
+= 3.10.5 =
+* Review fix: the page output buffer used for "Do not load Google Fonts" and "Delay scripts" now uses WordPress's own template enhancement output buffer (WordPress 6.9 and newer) instead of opening one in the plugin. On older WordPress those two switches have no effect.
+
 = 3.10.4 =
 * Fixed: a page could not be opened when an automatic redirect (made earlier when a page's address changed) still pointed away from that address, which showed "page isn't redirecting properly". Such a redirect is now removed when a page is published at the address, and when someone visits the address while a page lives there.
 

@@ -89,7 +89,7 @@ class Sidcraft_RankBoost_Tweaks {
 		if ( '' !== $o['dns_prefetch'] || '' !== $o['preconnect'] ) { add_filter( 'wp_resource_hints', array( __CLASS__, 'hints' ), 10, 2 ); }
 		if ( '' !== $o['preload'] ) { add_action( 'wp_head', array( __CLASS__, 'preload' ), 2 ); }
 		if ( '' !== $o['spec'] ) { add_filter( 'wp_speculation_rules_configuration', array( __CLASS__, 'spec' ) ); }
-		if ( $o['delay_js'] || $o['no_gfonts'] ) { add_action( 'template_redirect', array( __CLASS__, 'buffer_start' ), 0 ); }
+		if ( $o['delay_js'] || $o['no_gfonts'] ) { add_filter( 'wp_template_enhancement_output_buffer', array( __CLASS__, 'buffer' ) ); } // WordPress 6.9 and newer: core opens and closes the buffer.
 	}
 
 
@@ -214,14 +214,11 @@ class Sidcraft_RankBoost_Tweaks {
 
 	/* --------------------------------------------- delay scripts, strip fonts */
 
-	public static function buffer_start() {
-		if ( is_admin() || is_feed() || is_embed() || is_customize_preview() || wp_doing_ajax() || is_user_logged_in() && current_user_can( 'edit_posts' ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) { return; }
-		if ( isset( $_GET['elementor-preview'] ) || isset( $_GET['fl_builder'] ) || isset( $_GET['et_fb'] ) || isset( $_GET['ct_builder'] ) ) { return; } // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: skip page-builder previews.
-		ob_start( array( __CLASS__, 'buffer' ) );
-	}
-
+	/** Runs on the finished page through core's template enhancement output buffer (WordPress 6.9 and newer). Older versions leave the page unchanged. */
 	public static function buffer( $html ) {
 		if ( ! is_string( $html ) || false === stripos( $html, '</html>' ) ) { return $html; }
+		if ( is_feed() || is_embed() || is_customize_preview() || wp_doing_ajax() || ( is_user_logged_in() && current_user_can( 'edit_posts' ) ) || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) { return $html; }
+		if ( isset( $_GET['elementor-preview'] ) || isset( $_GET['fl_builder'] ) || isset( $_GET['et_fb'] ) || isset( $_GET['ct_builder'] ) ) { return $html; } // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only: skip page-builder previews.
 		$o = self::all();
 		if ( $o['no_gfonts'] ) { $html = (string) preg_replace( '#<link\b[^>]*(?:fonts\.googleapis\.com|fonts\.gstatic\.com)[^>]*>\s*#i', '', $html ); }
 		if ( $o['delay_js'] ) { $html = self::delay( $html, Sidcraft_RankBoost_Speed::lines( $o['delay_match'] ), (int) $o['delay_timeout'] ); }
